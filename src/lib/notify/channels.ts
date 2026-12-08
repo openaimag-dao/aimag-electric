@@ -68,4 +68,53 @@ export const telegramChannel: NotifyChannel = {
   },
 };
 
-export const notifyChannels: NotifyChannel[] = [logChannel, telegramChannel];
+let warnedNoEmail = false;
+
+/**
+ * Email channel via the Resend HTTP API (https://resend.com) — no SDK, same
+ * plain-fetch style as telegramChannel. Needs RESEND_API_KEY and
+ * NOTIFY_EMAIL_TO; without both this is a no-op (warns once), not a fake
+ * send. NOTIFY_EMAIL_FROM defaults to Resend's shared sandbox sender, which
+ * works without verifying a domain — set it once aimag.kz is verified on
+ * Resend for a branded "from" address.
+ */
+export const emailChannel: NotifyChannel = {
+  name: "email",
+  async send(event) {
+    const apiKey = process.env.RESEND_API_KEY;
+    const to = process.env.NOTIFY_EMAIL_TO;
+    if (!apiKey || !to) {
+      if (!warnedNoEmail) {
+        logger.warn("notify.email_not_configured", {
+          hint: "Set RESEND_API_KEY and NOTIFY_EMAIL_TO to enable",
+        });
+        warnedNoEmail = true;
+      }
+      return;
+    }
+    const from = process.env.NOTIFY_EMAIL_FROM || "AIMAG ELECTRIC <onboarding@resend.dev>";
+    const link = event.link?.startsWith("/")
+      ? new URL(event.link, siteConfig.url).toString()
+      : event.link;
+    const text = [event.body, link].filter(Boolean).join("\n\n");
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ from, to, subject: event.title, text }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) {
+        logger.error("notify.email_failed", { status: res.status });
+      }
+    } catch {
+      // Fetch errors can contain the URL (including the API key). Never log them.
+      logger.error("notify.email_unavailable", { reason: "timeout_or_network" });
+    }
+  },
+};
+
+export const notifyChannels: NotifyChannel[] = [logChannel, telegramChannel, emailChannel];
