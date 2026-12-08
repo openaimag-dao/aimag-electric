@@ -52,8 +52,18 @@ const nextConfig: NextConfig = {
   // puppeteer-core/@sparticuz/chromium resolve native binaries at runtime —
   // let Node require() them directly instead of bundling through webpack.
   serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium"],
+  // Vercel's free tier allows 5,000 image transformations a month, and every
+  // unique (source, width, quality, format) combo — plus every re-transform
+  // after the cache expires — counts. So: one output format instead of two,
+  // a short list of widths (the srcset is built from imageSizes+deviceSizes),
+  // a single quality, and a 31-day cache so the same photo isn't re-encoded
+  // every minute (Next 15 defaults minimumCacheTTL to 60s).
   images: {
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp"],
+    deviceSizes: [640, 828, 1200],
+    imageSizes: [48, 96, 256, 384],
+    qualities: [75],
+    minimumCacheTTL: 2678400,
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
   // Both PDF routes resolve @sparticuz/chromium's binary via a computed path
