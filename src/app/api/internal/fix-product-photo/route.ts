@@ -1,0 +1,87 @@
+import { createHash } from "node:crypto";
+
+import { put } from "@vercel/blob";
+import sharp from "sharp";
+
+import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
+import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+/**
+ * One-time data-quality fix: many products in the original catalog import
+ * share a single "representative" photo across dozens of unrelated
+ * brands/models (e.g. one generic breaker photo used for 68 different
+ * circuit-breaker SKUs). This route lets a verified, correct photo be set
+ * for one specific product's image row — identified by its ProductImage id,
+ * never by matching the old (shared) URL, so fixing one product never
+ * touches the others that happened to share the same placeholder.
+ *
+ * Protected by a shared secret (not staff auth), same pattern as the
+ * now-removed /api/internal/migrate-product-images. Remove once the photo
+ * clean-up pass is done.
+ */
+export async function POST(request: Request) {
+  const secret = process.env.IMAGE_FIX_SECRET;
+  if (!secret || request.headers.get("x-fix-secret") !== secret) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as {
+    items?: { productImageId: string; sourceUrl: string }[];
+  };
+  const items = (body.items ?? []).slice(0, 20);
+  if (items.length === 0) {
+    return Response.json({ error: "no items" }, { status: 400 });
+  }
+
+  const results = await Promise.all(
+    items.map(async ({ productImageId, sourceUrl }) => {
+      try {
+        const existing = await prisma.productImage.findUnique({ where: { id: productImageId } });
+        if (!existing) throw new Error("productImage not found");
+
+        const res = await fetch(sourceUrl, {
+          signal: AbortSignal.timeout(15000),
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+          },
+        });
+        if (!res.ok) throw new Error(`source responded ${res.status}`);
+        const original = Buffer.from(await res.arrayBuffer());
+
+        const webp = await sharp(original)
+          .resize({ width: 1200, withoutEnlargement: true })
+          .webp({ quality: 75 })
+          .toBuffer();
+
+        const hash = createHash("sha1").update(productImageId).digest("hex").slice(0, 20);
+        const blob = await put(`product-images/fixed/${hash}.webp`, webp, {
+          access: "public",
+          contentType: "image/webp",
+          allowOverwrite: true,
+          token: BLOB_READ_WRITE_TOKEN,
+        });
+
+        await prisma.productImage.update({
+          where: { id: productImageId },
+          data: { url: blob.url },
+        });
+        return { ok: true as const, productImageId };
+      } catch (e) {
+        logger.error("fix_product_photo.failed", { productImageId, sourceUrl, error: String(e) });
+        return { ok: false as const, productImageId, error: String(e) };
+      }
+    })
+  );
+
+  const fixed = results.filter((r) => r.ok).map((r) => r.productImageId);
+  const failed = results
+    .filter((r): r is { ok: false; productImageId: string; error: string } => !r.ok)
+    .map(({ productImageId, error }) => ({ productImageId, error }));
+
+  return Response.json({ fixed: fixed.length, failed });
+}
