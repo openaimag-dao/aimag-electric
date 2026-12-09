@@ -1,4 +1,4 @@
-export { submitQuote, type QuoteActionState } from "./quote-actions";
+export { submitQuote, uploadQuoteAttachment, type QuoteActionState } from "./quote-actions";
 export {
   submitDataCenterQuote,
   uploadDataCenterSpec,
