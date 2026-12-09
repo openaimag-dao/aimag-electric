@@ -13,6 +13,7 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_SIZE, formatFileSize } from "@/lib/uploads";
+import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 
 function revalidate(id?: string) {
   revalidatePath("/admin/orders");
@@ -119,6 +120,7 @@ export async function uploadOrderDocumentFile(
   try {
     const blob = await put(`order-documents/${crypto.randomUUID()}-${file.name}`, file, {
       access: "public",
+      token: BLOB_READ_WRITE_TOKEN,
     });
     return ok({ url: blob.url, size: formatFileSize(file.size) });
   } catch {
