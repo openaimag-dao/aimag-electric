@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { isPreOptimizedImage } from "@/lib/images";
 
 const iconByCategory: Record<string, LucideIcon> = {
   kabeli: Cable,
@@ -52,6 +53,7 @@ export function ProductThumbnail({
           className="object-contain p-2"
           sizes="(max-width: 768px) 50vw, 300px"
           priority={priority}
+          unoptimized={isPreOptimizedImage(imageUrl)}
         />
       </div>
     );

@@ -8,6 +8,7 @@ import { Search, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatTenge } from "@/lib/money";
+import { isPreOptimizedImage } from "@/lib/images";
 import {
   searchSuggestions,
   logSearchClick,
@@ -172,6 +173,7 @@ export function SearchBar({ className, onSubmitted }: SearchBarProps) {
                         fill
                         className="object-contain p-0.5"
                         sizes="36px"
+                        unoptimized={isPreOptimizedImage(r.image)}
                       />
                     ) : (
                       <Search className="size-4 text-muted-foreground" aria-hidden />
