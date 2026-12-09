@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // puppeteer-core/@sparticuz/chromium resolve native binaries at runtime —
   // let Node require() them directly instead of bundling through webpack.
-  serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium"],
+  serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium", "sharp"],
   // Vercel's free tier allows 5,000 image transformations a month, and every
   // unique (source, width, quality, format) combo — plus every re-transform
   // after the cache expires — counts. So: one output format instead of two,
