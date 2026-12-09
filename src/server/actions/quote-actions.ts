@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { put } from "@vercel/blob";
 
 import { quoteRepository } from "@/server/repositories";
 import { quoteSchema, type QuoteInput } from "@/lib/validations/quote";
@@ -13,6 +14,55 @@ import { notificationService } from "@/server/services/notification-service";
 import { currentUser } from "@/server/auth/session";
 import { resolveCatalogPrices } from "@/server/services/company-price-service";
 import { crmService } from "@/server/services/crm-service";
+import {
+  ALLOWED_DOCUMENT_TYPES,
+  ALLOWED_IMAGE_TYPES,
+  MAX_DOCUMENT_SIZE,
+  MAX_IMAGE_SIZE,
+  formatFileSize,
+} from "@/lib/uploads";
+import { ok, fail, type ActionResult } from "@/server/actions/action-result";
+
+function clientIp(hdrs: Headers): string {
+  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+}
+
+/**
+ * Public upload for a photo/file attached to the main КП form — e.g. a
+ * photo of the part to match, a spec sheet. No requireStaff() (the
+ * submitter isn't signed in), same pattern as uploadDataCenterSpec, but
+ * also allows images since customers most often attach a photo here.
+ */
+export async function uploadQuoteAttachment(
+  formData: FormData
+): Promise<ActionResult<{ url: string; title: string; size: string }>> {
+  const hdrs = await headers();
+  const ip = clientIp(hdrs);
+  const limit = rateLimit(`quote-upload:${ip}`, 10, 60_000);
+  if (!limit.ok) return fail("Слишком много загрузок. Подождите минуту и попробуйте снова.");
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
+
+  const isImage = ALLOWED_IMAGE_TYPES.includes(file.type);
+  const isDocument = ALLOWED_DOCUMENT_TYPES.includes(file.type);
+  if (!isImage && !isDocument) {
+    return fail("Поддерживаются только изображения (JPEG, PNG, WebP, GIF) и PDF, DOC(X), XLS(X)");
+  }
+  const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
+  if (file.size > maxSize) {
+    return fail(`Файл слишком большой (макс. ${formatFileSize(maxSize)})`);
+  }
+  try {
+    const blob = await put(`quote-attachments/${crypto.randomUUID()}-${file.name}`, file, {
+      access: "public",
+    });
+    return ok({ url: blob.url, title: file.name, size: formatFileSize(file.size) });
+  } catch (e) {
+    logger.error("quote.attachment_upload_failed", { error: String(e) });
+    return fail("Не удалось загрузить файл. Попробуйте позже.");
+  }
+}
 
 export interface QuoteActionState {
   ok: boolean;
@@ -106,6 +156,15 @@ export async function submitQuote(input: QuoteInput): Promise<QuoteActionState> 
                 note: i.note || null,
               };
             }),
+          }
+        : undefined,
+      documents: parsed.data.documents?.length
+        ? {
+            create: parsed.data.documents.map((d) => ({
+              title: d.title,
+              url: d.url,
+              size: d.size,
+            })),
           }
         : undefined,
     });

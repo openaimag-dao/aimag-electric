@@ -4,20 +4,26 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { quoteSchema, type QuoteInput } from "@/lib/validations/quote";
-import { submitQuote } from "@/server/actions";
+import { submitQuote, uploadQuoteAttachment } from "@/server/actions";
 import { formatTenge } from "@/lib/money";
 import { track } from "@/lib/analytics";
 import { captureCampaignAttribution } from "@/lib/campaign-attribution";
 import { TurnstileWidget } from "@/components/common/turnstile-widget";
 import { QuoteTrustBadges } from "@/components/common/quote-trust-badges";
 import type { CartItem } from "@/types/cart";
+
+interface UploadedAttachment {
+  title: string;
+  url: string;
+  size: string;
+}
 
 interface QuoteFormProps {
   onSuccess?: () => void;
@@ -44,6 +50,10 @@ export function QuoteForm({
   const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
   const hasItems = Boolean(items && items.length > 0);
   const turnstileRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const [files, setFiles] = React.useState<UploadedAttachment[]>([]);
+  const [uploading, setUploading] = React.useState(false);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const {
     register,
@@ -55,7 +65,7 @@ export function QuoteForm({
     // Item lines are props, not registered inputs. Include them before validation
     // so a cart/product quote can be submitted without an optional comment.
     resolver: (values, context, options) =>
-      zodResolver(quoteSchema)({ ...values, items }, context, options),
+      zodResolver(quoteSchema)({ ...values, items, documents: files }, context, options),
     defaultValues: {
       title: defaultTitle ?? "",
       company: "",
@@ -66,6 +76,27 @@ export function QuoteForm({
     },
   });
 
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    setUploading(true);
+    const formData = new FormData();
+    formData.set("file", file);
+    const result = await uploadQuoteAttachment(formData);
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!result.ok || !result.data) {
+      setUploadError(result.error ?? "Не удалось загрузить файл");
+      return;
+    }
+    setFiles((prev) => [...prev, result.data!]);
+  }
+
+  function removeFile(url: string) {
+    setFiles((prev) => prev.filter((f) => f.url !== url));
+  }
+
   async function onSubmit(values: QuoteInput) {
     setServerError(null);
     let result: Awaited<ReturnType<typeof submitQuote>>;
@@ -73,6 +104,7 @@ export function QuoteForm({
       result = await submitQuote({
         ...values,
         items,
+        documents: files,
         sourcePath: window.location.pathname,
         campaign: captureCampaignAttribution(),
         turnstileToken: turnstileToken ?? undefined,
@@ -92,6 +124,7 @@ export function QuoteForm({
     }
     setServerError(null);
     reset();
+    setFiles([]);
     setSubmitted(true);
     track("quote_submit");
     // GA4 recommended lead event — imported into Google Ads as the primary conversion.
@@ -257,6 +290,45 @@ export function QuoteForm({
           <p id={fieldId("message-error")} className="text-xs text-red-600">
             {errors.message.message}
           </p>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <Label>Фото или файл (необязательно)</Label>
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx"
+            onChange={handleFileChange}
+            disabled={uploading || files.length >= 10}
+            className="text-sm"
+          />
+          {uploading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+        </div>
+        {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+        {files.length > 0 && (
+          <ul className="grid gap-1">
+            {files.map((f) => (
+              <li
+                key={f.url}
+                className="flex items-center justify-between gap-2 rounded-md border border-border bg-secondary/40 px-2.5 py-1.5 text-xs"
+              >
+                <span className="flex items-center gap-1.5 truncate text-primary">
+                  <Paperclip className="size-3.5 shrink-0" />
+                  {f.title} <span className="text-muted-foreground">({f.size})</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Удалить файл"
+                  onClick={() => removeFile(f.url)}
+                  className="text-muted-foreground hover:text-red-600"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

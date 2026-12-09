@@ -34,6 +34,13 @@ export const quoteSchema = z
     email: z.string().email("Некорректный e-mail").optional().or(z.literal("")),
     message: z.string().max(2000, "Слишком длинное сообщение").optional().or(z.literal("")),
     items: z.array(quoteItemSchema).max(200).optional(),
+    /** Photos/files the customer attaches to the request (what they need a quote for, the part to match, etc.) — same pattern as dataCenterQuoteSchema's `documents`. */
+    documents: z
+      .array(
+        z.object({ title: z.string().max(260), url: z.string().url(), size: z.string().max(20) })
+      )
+      .max(10)
+      .optional(),
     /** Cloudflare Turnstile token — present only when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set. */
     turnstileToken: z.string().optional(),
   })
