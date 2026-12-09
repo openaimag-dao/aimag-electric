@@ -15,6 +15,7 @@ import { logger } from "@/lib/logger";
 import { notificationService } from "@/server/services/notification-service";
 import { crmService } from "@/server/services/crm-service";
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_SIZE, formatFileSize } from "@/lib/uploads";
+import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 import { ok, fail, type ActionResult } from "@/server/actions/action-result";
 
 export interface DataCenterQuoteActionState {
@@ -52,6 +53,7 @@ export async function uploadDataCenterSpec(
   try {
     const blob = await put(`data-center-specs/${crypto.randomUUID()}-${file.name}`, file, {
       access: "public",
+      token: BLOB_READ_WRITE_TOKEN,
     });
     return ok({ url: blob.url, title: file.name, size: formatFileSize(file.size) });
   } catch (e) {

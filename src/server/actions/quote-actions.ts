@@ -21,6 +21,7 @@ import {
   MAX_IMAGE_SIZE,
   formatFileSize,
 } from "@/lib/uploads";
+import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 import { ok, fail, type ActionResult } from "@/server/actions/action-result";
 
 function clientIp(hdrs: Headers): string {
@@ -56,6 +57,7 @@ export async function uploadQuoteAttachment(
   try {
     const blob = await put(`quote-attachments/${crypto.randomUUID()}-${file.name}`, file, {
       access: "public",
+      token: BLOB_READ_WRITE_TOKEN,
     });
     return ok({ url: blob.url, title: file.name, size: formatFileSize(file.size) });
   } catch (e) {

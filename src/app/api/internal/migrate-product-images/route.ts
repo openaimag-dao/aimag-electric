@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
         access: "public",
         contentType: "image/webp",
         allowOverwrite: true,
+        token: BLOB_READ_WRITE_TOKEN,
       });
 
       await prisma.productImage.updateMany({
