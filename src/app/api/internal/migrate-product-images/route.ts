@@ -58,44 +58,52 @@ export async function POST(request: Request) {
 
   const batchUrls = [...new Set(rows.map((r) => r.url!).filter(Boolean))].slice(0, batchSize);
 
-  const uploaded: string[] = [];
-  const failed: { url: string; error: string }[] = [];
+  // Processed concurrently (not one-by-one): with maxDuration=60s, a sequential
+  // loop over a full batch could exceed the limit and get killed mid-batch
+  // (504, no progress) whenever a few sources were slow, even though each one
+  // individually finishes well within the per-fetch timeout.
+  const results = await Promise.all(
+    batchUrls.map(async (sourceUrl) => {
+      try {
+        const res = await fetch(sourceUrl, {
+          signal: AbortSignal.timeout(15000),
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+          },
+        });
+        if (!res.ok) throw new Error(`source responded ${res.status}`);
+        const original = Buffer.from(await res.arrayBuffer());
 
-  for (const sourceUrl of batchUrls) {
-    try {
-      const res = await fetch(sourceUrl, {
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        },
-      });
-      if (!res.ok) throw new Error(`source responded ${res.status}`);
-      const original = Buffer.from(await res.arrayBuffer());
+        const webp = await sharp(original)
+          .resize({ width: 1200, withoutEnlargement: true })
+          .webp({ quality: 75 })
+          .toBuffer();
 
-      const webp = await sharp(original)
-        .resize({ width: 1200, withoutEnlargement: true })
-        .webp({ quality: 75 })
-        .toBuffer();
+        const hash = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);
+        const blob = await put(`product-images/migrated/${hash}.webp`, webp, {
+          access: "public",
+          contentType: "image/webp",
+          allowOverwrite: true,
+          token: BLOB_READ_WRITE_TOKEN,
+        });
 
-      const hash = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);
-      const blob = await put(`product-images/migrated/${hash}.webp`, webp, {
-        access: "public",
-        contentType: "image/webp",
-        allowOverwrite: true,
-        token: BLOB_READ_WRITE_TOKEN,
-      });
+        await prisma.productImage.updateMany({
+          where: { url: sourceUrl },
+          data: { url: blob.url },
+        });
+        return { ok: true as const, url: sourceUrl };
+      } catch (e) {
+        logger.error("migrate_product_images.failed", { url: sourceUrl, error: String(e) });
+        return { ok: false as const, url: sourceUrl, error: String(e) };
+      }
+    })
+  );
 
-      await prisma.productImage.updateMany({
-        where: { url: sourceUrl },
-        data: { url: blob.url },
-      });
-      uploaded.push(sourceUrl);
-    } catch (e) {
-      failed.push({ url: sourceUrl, error: String(e) });
-      logger.error("migrate_product_images.failed", { url: sourceUrl, error: String(e) });
-    }
-  }
+  const uploaded = results.filter((r) => r.ok).map((r) => r.url);
+  const failed = results
+    .filter((r): r is { ok: false; url: string; error: string } => !r.ok)
+    .map(({ url, error }) => ({ url, error }));
 
   const remainingRows = await prisma.productImage.count({
     where: { AND: [{ url: { not: null } }, { url: { not: { contains: BLOB_HOST_FRAGMENT } } }] },
