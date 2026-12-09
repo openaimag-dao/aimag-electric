@@ -32,13 +32,28 @@ export async function POST(request: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { batchSize?: number };
+  const body = (await request.json().catch(() => ({}))) as {
+    batchSize?: number;
+    excludeUrls?: string[];
+  };
   const batchSize = Math.min(Math.max(body.batchSize ?? 15, 1), 50);
+  // Rows whose source URL keeps failing (dead link, perma-timeout, blocked) would
+  // otherwise sit at the front of every call forever (ordered by id) and starve
+  // every row behind them — the caller passes back what it has seen fail so this
+  // call skips straight past it.
+  const excludeUrls = (body.excludeUrls ?? []).slice(0, 2000);
 
   const rows = await prisma.productImage.findMany({
-    where: { AND: [{ url: { not: null } }, { url: { not: { contains: BLOB_HOST_FRAGMENT } } }] },
+    where: {
+      AND: [
+        { url: { not: null } },
+        { url: { not: { contains: BLOB_HOST_FRAGMENT } } },
+        ...(excludeUrls.length ? [{ url: { notIn: excludeUrls } }] : []),
+      ],
+    },
     select: { id: true, url: true },
     orderBy: { id: "asc" },
+    take: batchSize * 25,
   });
 
   const batchUrls = [...new Set(rows.map((r) => r.url!).filter(Boolean))].slice(0, batchSize);
