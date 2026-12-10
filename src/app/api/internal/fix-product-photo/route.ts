@@ -22,6 +22,10 @@ export const maxDuration = 60;
  * Protected by a shared secret (not staff auth), same pattern as the
  * now-removed /api/internal/migrate-product-images. Remove once the photo
  * clean-up pass is done.
+ *
+ * Each item targets an existing image row by `productImageId` (updates it in
+ * place), or — for the ~50 products that have no ProductImage row at all —
+ * a bare `productId` (creates a new row for that product instead).
  */
 export async function POST(request: Request) {
   const secret = process.env.IMAGE_FIX_SECRET;
@@ -30,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    items?: { productImageId: string; sourceUrl: string }[];
+    items?: { productImageId?: string; productId?: string; sourceUrl: string }[];
   };
   const items = (body.items ?? []).slice(0, 20);
   if (items.length === 0) {
@@ -38,10 +42,17 @@ export async function POST(request: Request) {
   }
 
   const results = await Promise.all(
-    items.map(async ({ productImageId, sourceUrl }) => {
+    items.map(async ({ productImageId, productId, sourceUrl }) => {
+      const label = productImageId ?? productId ?? "unknown";
       try {
-        const existing = await prisma.productImage.findUnique({ where: { id: productImageId } });
-        if (!existing) throw new Error("productImage not found");
+        if (!productImageId && !productId) throw new Error("missing productImageId/productId");
+        if (productImageId) {
+          const existing = await prisma.productImage.findUnique({ where: { id: productImageId } });
+          if (!existing) throw new Error("productImage not found");
+        } else if (productId) {
+          const product = await prisma.product.findUnique({ where: { id: productId } });
+          if (!product) throw new Error("product not found");
+        }
 
         const res = await fetch(sourceUrl, {
           signal: AbortSignal.timeout(15000),
@@ -58,7 +69,7 @@ export async function POST(request: Request) {
           .webp({ quality: 75 })
           .toBuffer();
 
-        const hash = createHash("sha1").update(productImageId).digest("hex").slice(0, 20);
+        const hash = createHash("sha1").update(label).digest("hex").slice(0, 20);
         const blob = await put(`product-images/fixed/${hash}.webp`, webp, {
           access: "public",
           contentType: "image/webp",
@@ -66,22 +77,33 @@ export async function POST(request: Request) {
           token: BLOB_READ_WRITE_TOKEN,
         });
 
-        await prisma.productImage.update({
-          where: { id: productImageId },
-          data: { url: blob.url },
-        });
-        return { ok: true as const, productImageId };
+        if (productImageId) {
+          await prisma.productImage.update({
+            where: { id: productImageId },
+            data: { url: blob.url },
+          });
+        } else if (productId) {
+          await prisma.productImage.create({
+            data: { productId, url: blob.url, order: 0 },
+          });
+        }
+        return { ok: true as const, id: label };
       } catch (e) {
-        logger.error("fix_product_photo.failed", { productImageId, sourceUrl, error: String(e) });
-        return { ok: false as const, productImageId, error: String(e) };
+        logger.error("fix_product_photo.failed", {
+          productImageId,
+          productId,
+          sourceUrl,
+          error: String(e),
+        });
+        return { ok: false as const, id: label, error: String(e) };
       }
     })
   );
 
-  const fixed = results.filter((r) => r.ok).map((r) => r.productImageId);
+  const fixed = results.filter((r) => r.ok).map((r) => r.id);
   const failed = results
-    .filter((r): r is { ok: false; productImageId: string; error: string } => !r.ok)
-    .map(({ productImageId, error }) => ({ productImageId, error }));
+    .filter((r): r is { ok: false; id: string; error: string } => !r.ok)
+    .map(({ id, error }) => ({ id, error }));
 
   return Response.json({ fixed: fixed.length, failed });
 }
