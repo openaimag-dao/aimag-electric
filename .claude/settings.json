@@ -1,4 +1,21 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(npx vitest run *)",
+      "Bash(npm run build)",
+      "Bash(npx eslint *)",
+      "mcp__Gmail__search_threads",
+      "mcp__Gmail__get_thread",
+      "mcp__Firecrawl__firecrawl_search",
+      "mcp__Firecrawl__firecrawl_scrape",
+      "mcp__Vercel__list_deployments",
+      "mcp__Supabase__list_projects",
+      "mcp__Vercel__get_deployment",
+      "mcp__Gmail__get_message",
+      "mcp__Vercel__get_runtime_errors"
+    ]
+  },
   "extraKnownMarketplaces": {
     "ecc": {
       "source": {
