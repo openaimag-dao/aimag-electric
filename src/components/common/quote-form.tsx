@@ -302,7 +302,7 @@ export function QuoteForm({
             accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx"
             onChange={handleFileChange}
             disabled={uploading || files.length >= 10}
-            className="text-sm"
+            className="w-full min-w-0 text-sm"
           />
           {uploading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
         </div>
