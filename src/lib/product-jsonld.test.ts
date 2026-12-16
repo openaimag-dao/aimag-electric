@@ -58,11 +58,14 @@ describe("product search markup", () => {
     expect(new Date(priceValidUntil).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it.each([null, NaN, Infinity, -1])("omits Product markup for unpriced, unrated price %s", (price) => {
-    const { productLd, breadcrumbLd } = buildProductJsonLd({ ...product, price }, null);
-    expect(productLd).toBeNull();
-    expect(breadcrumbLd.itemListElement).toHaveLength(4);
-  });
+  it.each([null, NaN, Infinity, -1])(
+    "omits Product markup for unpriced, unrated price %s",
+    (price) => {
+      const { productLd, breadcrumbLd } = buildProductJsonLd({ ...product, price }, null);
+      expect(productLd).toBeNull();
+      expect(breadcrumbLd.itemListElement).toHaveLength(4);
+    }
+  );
 
   it("keeps Product markup without an Offer for an unpriced item with reviews", () => {
     const reviewed = {

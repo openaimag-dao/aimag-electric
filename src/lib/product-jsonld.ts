@@ -37,60 +37,62 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
         ? "https://schema.org/PreOrder"
         : "https://schema.org/OutOfStock";
 
-  const hasRating =
-    avgRating !== null && Number.isFinite(avgRating) && product.reviews.length > 0;
+  const hasRating = avgRating !== null && Number.isFinite(avgRating) && product.reviews.length > 0;
 
   // Google's product snippets require one of offers / review / aggregateRating.
   // A request-only item with no reviews has none of them, so a Product block
   // would only produce a Search Console error ("Укажите offers, review или
   // aggregateRating") — skip it and keep just the breadcrumbs.
-  const productLd = !hasPrice && !hasRating ? null : {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "@id": `${url}#product`,
-    url,
-    name: product.title,
-    sku: product.sku,
-    category: product.category,
-    ...(brand && brand.toLocaleLowerCase() !== "без бренда"
-      ? { brand: { "@type": "Brand", name: brand } }
-      : {}),
-    description: product.description.join(" ") || undefined,
-    ...(images.length ? { image: images } : {}),
-    // A request-only item has no public price; emitting an incomplete Offer
-    // makes the markup invalid and must never be replaced with a zero price.
-    ...(hasPrice
-      ? {
-          offers: {
-            "@type": "Offer",
-            url,
-            priceCurrency: "KZT",
-            price: product.price,
-            // Catalog prices here have no fixed expiry (unlike the staff-only
-            // WHOLESALE tiers, which do carry a validTo) — Google still wants
-            // a bound rather than no field at all, so this is a soft
-            // "confirmed as current for the next 90 days" commitment, same
-            // spirit as the "цена уточняется при оформлении" disclaimers
-            // already shown elsewhere on the site.
-            // Google Merchant listings flag a missing validFrom; use the date the
-            // current price row took effect (falls back to today if unknown).
-            validFrom: product.priceValidFrom ?? new Date().toISOString().slice(0, 10),
-            priceValidUntil: priceValidUntilDate(),
-            availability,
-            seller: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
-          },
-        }
-      : {}),
-    ...(hasRating
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: avgRating,
-            reviewCount: product.reviews.length,
-          },
-        }
-      : {}),
-  };
+  const productLd =
+    !hasPrice && !hasRating
+      ? null
+      : {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "@id": `${url}#product`,
+          url,
+          name: product.title,
+          sku: product.sku,
+          category: product.category,
+          ...(brand && brand.toLocaleLowerCase() !== "без бренда"
+            ? { brand: { "@type": "Brand", name: brand } }
+            : {}),
+          description: product.description.join(" ") || undefined,
+          ...(images.length ? { image: images } : {}),
+          // A request-only item has no public price; emitting an incomplete Offer
+          // makes the markup invalid and must never be replaced with a zero price.
+          ...(hasPrice
+            ? {
+                offers: {
+                  "@type": "Offer",
+                  url,
+                  priceCurrency: "KZT",
+                  price: product.price,
+                  // Catalog prices here have no fixed expiry (unlike the staff-only
+                  // WHOLESALE tiers, which do carry a validTo) — Google still wants
+                  // a bound rather than no field at all, so this is a soft
+                  // "confirmed as current for the next 90 days" commitment, same
+                  // spirit as the "цена уточняется при оформлении" disclaimers
+                  // already shown elsewhere on the site.
+                  // Google Merchant listings flag a missing validFrom; use the date the
+                  // current price row took effect (falls back to today if unknown).
+                  validFrom: product.priceValidFrom ?? new Date().toISOString().slice(0, 10),
+                  priceValidUntil: priceValidUntilDate(),
+                  availability,
+                  seller: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
+                },
+              }
+            : {}),
+          ...(hasRating
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: avgRating,
+                  reviewCount: product.reviews.length,
+                },
+              }
+            : {}),
+        };
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
