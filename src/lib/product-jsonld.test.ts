@@ -36,30 +36,47 @@ const product: ProductDetailDTO = {
 describe("product search markup", () => {
   it("publishes the real image, public price, product URL and full description", () => {
     const { productLd } = buildProductJsonLd(product, null);
-    expect(productLd.image).toEqual([`${siteConfig.url}/products/vvg.jpg`]);
-    expect(productLd.offers).toMatchObject({
+    expect(productLd!.image).toEqual([`${siteConfig.url}/products/vvg.jpg`]);
+    expect(productLd!.offers).toMatchObject({
       price: 750,
       priceCurrency: "KZT",
       url: `${siteConfig.url}/catalog/vvg-3x25`,
     });
-    expect(productLd.description).toBe("Силовой кабель. Три медные жилы.");
+    expect(productLd!.description).toBe("Силовой кабель. Три медные жилы.");
     expect(productLd).not.toHaveProperty("aggregateRating");
   });
 
   it("publishes Offer.validFrom from the current price row", () => {
     const { productLd } = buildProductJsonLd(product, null);
-    expect(productLd.offers).toMatchObject({ validFrom: "2026-01-15" });
+    expect(productLd!.offers).toMatchObject({ validFrom: "2026-01-15" });
   });
 
   it("gives a priced Offer a future priceValidUntil date", () => {
     const { productLd } = buildProductJsonLd(product, null);
-    const priceValidUntil = (productLd.offers as { priceValidUntil: string }).priceValidUntil;
+    const priceValidUntil = (productLd!.offers as { priceValidUntil: string }).priceValidUntil;
     expect(priceValidUntil).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(new Date(priceValidUntil).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it.each([null, NaN, Infinity, -1])("does not invent an Offer for price %s", (price) => {
-    expect(buildProductJsonLd({ ...product, price }, null).productLd).not.toHaveProperty("offers");
+  it.each([null, NaN, Infinity, -1])(
+    "omits Product markup for unpriced, unrated price %s",
+    (price) => {
+      const { productLd, breadcrumbLd } = buildProductJsonLd({ ...product, price }, null);
+      expect(productLd).toBeNull();
+      expect(breadcrumbLd.itemListElement).toHaveLength(4);
+    }
+  );
+
+  it("keeps Product markup without an Offer for an unpriced item with reviews", () => {
+    const reviewed = {
+      ...product,
+      price: null,
+      reviews: [{ rating: 5 }] as unknown as ProductDetailDTO["reviews"],
+    };
+    const { productLd } = buildProductJsonLd(reviewed, 5);
+    expect(productLd).not.toBeNull();
+    expect(productLd).not.toHaveProperty("offers");
+    expect(productLd).toHaveProperty("aggregateRating");
   });
 
   it("does not advertise a placeholder brand or image", () => {
@@ -67,6 +84,7 @@ describe("product search markup", () => {
       { ...product, manufacturer: "Без бренда", images: [] },
       null
     );
+    expect(productLd).not.toBeNull();
     expect(productLd).not.toHaveProperty("brand");
     expect(productLd).not.toHaveProperty("image");
   });
