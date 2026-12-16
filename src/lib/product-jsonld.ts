@@ -37,7 +37,14 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
         ? "https://schema.org/PreOrder"
         : "https://schema.org/OutOfStock";
 
-  const productLd = {
+  const hasRating =
+    avgRating !== null && Number.isFinite(avgRating) && product.reviews.length > 0;
+
+  // Google's product snippets require one of offers / review / aggregateRating.
+  // A request-only item with no reviews has none of them, so a Product block
+  // would only produce a Search Console error ("Укажите offers, review или
+  // aggregateRating") — skip it and keep just the breadcrumbs.
+  const productLd = !hasPrice && !hasRating ? null : {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${url}#product`,
@@ -74,7 +81,7 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
           },
         }
       : {}),
-    ...(avgRating !== null && Number.isFinite(avgRating) && product.reviews.length > 0
+    ...(hasRating
       ? {
           aggregateRating: {
             "@type": "AggregateRating",
