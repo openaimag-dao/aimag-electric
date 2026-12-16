@@ -26,6 +26,11 @@ export const maxDuration = 60;
  * Each item targets an existing image row by `productImageId` (updates it in
  * place), or — for the ~50 products that have no ProductImage row at all —
  * a bare `productId` (creates a new row for that product instead).
+ *
+ * `cropTopPx`/`cropBottomPx` (optional) remove a fixed band off the top
+ * and/or bottom of the source image before resizing — used to strip a
+ * supplier-site logo/watermark banner that sits above or below the actual
+ * product photo/diagram, without re-sourcing the image entirely.
  */
 export async function POST(request: Request) {
   const secret = process.env.IMAGE_FIX_SECRET;
@@ -34,7 +39,13 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    items?: { productImageId?: string; productId?: string; sourceUrl: string }[];
+    items?: {
+      productImageId?: string;
+      productId?: string;
+      sourceUrl: string;
+      cropTopPx?: number;
+      cropBottomPx?: number;
+    }[];
   };
   const items = (body.items ?? []).slice(0, 20);
   if (items.length === 0) {
@@ -42,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   const results = await Promise.all(
-    items.map(async ({ productImageId, productId, sourceUrl }) => {
+    items.map(async ({ productImageId, productId, sourceUrl, cropTopPx, cropBottomPx }) => {
       const label = productImageId ?? productId ?? "unknown";
       try {
         if (!productImageId && !productId) throw new Error("missing productImageId/productId");
@@ -64,7 +75,24 @@ export async function POST(request: Request) {
         if (!res.ok) throw new Error(`source responded ${res.status}`);
         const original = Buffer.from(await res.arrayBuffer());
 
-        const webp = await sharp(original)
+        let pipeline = sharp(original);
+        const top = cropTopPx ?? 0;
+        const bottom = cropBottomPx ?? 0;
+        if (top > 0 || bottom > 0) {
+          const meta = await sharp(original).metadata();
+          const w = meta.width ?? 0;
+          const h = meta.height ?? 0;
+          if (w > 0 && h > top + bottom) {
+            pipeline = sharp(original).extract({
+              left: 0,
+              top,
+              width: w,
+              height: h - top - bottom,
+            });
+          }
+        }
+
+        const webp = await pipeline
           .resize({ width: 1200, withoutEnlargement: true })
           .webp({ quality: 75 })
           .toBuffer();
