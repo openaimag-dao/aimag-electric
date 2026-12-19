@@ -173,6 +173,7 @@ const categoryIllustrations: Record<string, (props: IconProps) => React.JSX.Elem
   provoda: CableIcon,
   "izolyatory-armatura": InsulatorIcon,
   izolyatory: InsulatorIcon,
+  "opory-vl": InsulatorIcon,
   "kabelnaya-armatura": CableLugIcon,
   mufty: CableLugIcon,
   avtomaty: BreakerIcon,

@@ -16,6 +16,7 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
       { label: "Провод СИП", href: "/kabeli-sip" },
       { label: "Кабельная арматура", href: "/catalog?cat=kabelnaya-armatura" },
       { label: "Изоляторы и арматура ВЛ", href: "/catalog?cat=izolyatory-armatura" },
+      { label: "Опоры ВЛ, траверсы и оттяжки", href: "/catalog?cat=opory-vl" },
       { label: "Автоматические выключатели", href: "/catalog?cat=avtomaty" },
       { label: "Высоковольтное оборудование", href: "/catalog?cat=vysokovoltnoe" },
     ],
