@@ -43,14 +43,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!product) return { title: "Товар не найден" };
 
   const priceText = product.price !== null ? `от ${formatTenge(product.price)}` : "цена по запросу";
-  const title = `${product.title} — купить в Казахстане`;
+  // Commercial-intent template: city + "цена" match how buyers search
+  // («купить ВВГ 3х1,5 Шымкент цена»); the layout appends « · AIMAG ELECTRIC».
+  const title = `${product.title} — купить в Шымкенте, цена`;
   const brand =
     product.manufacturer && product.manufacturer.toLowerCase() !== "без бренда"
       ? `, ${product.manufacturer}`
       : "";
   const description = `${product.title}${brand}. ${priceText}, ${availabilityLabels[
     product.availability
-  ].toLowerCase()}. Артикул ${product.sku}. Доставка по Казахстану. Запросить коммерческое предложение.`;
+  ].toLowerCase()}. Склад в Шымкенте, доставка по Казахстану 1–3 дня. Артикул ${product.sku}. Запросите КП онлайн.`;
   const url = `${siteConfig.url}/catalog/${product.slug}`;
   const images = productImageUrls(product.images);
 
