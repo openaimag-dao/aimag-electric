@@ -13,6 +13,8 @@ interface FacetCheckboxListProps<T extends string | number> {
   /** Collapse the list past N items behind a "показать все" toggle. */
   collapseAfter?: number;
   emptyHint?: string;
+  /** "single" renders round radio-style markers: one value at a time. */
+  mode?: "multi" | "single";
 }
 
 export function FacetCheckboxList<T extends string | number>({
@@ -21,6 +23,7 @@ export function FacetCheckboxList<T extends string | number>({
   onToggle,
   collapseAfter = 6,
   emptyHint = "Нет доступных значений",
+  mode = "multi",
 }: FacetCheckboxListProps<T>) {
   const [expanded, setExpanded] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -44,7 +47,7 @@ export function FacetCheckboxList<T extends string | number>({
   const hiddenCount = matching.length - visible.length;
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-0.5" role={mode === "single" ? "radiogroup" : undefined}>
       {(options.length > 8 || search) && (
         <input
           type="search"
@@ -66,10 +69,26 @@ export function FacetCheckboxList<T extends string | number>({
             htmlFor={id}
             className={cn(
               "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70",
-              isChecked && "text-primary"
+              isChecked && "bg-signal/10 font-medium text-primary hover:bg-signal/15"
             )}
           >
-            <Checkbox id={id} checked={isChecked} onCheckedChange={() => onToggle(opt.value)} />
+            {mode === "single" ? (
+              <button
+                id={id}
+                type="button"
+                role="radio"
+                aria-checked={isChecked}
+                onClick={() => onToggle(opt.value)}
+                className={cn(
+                  "flex size-4 shrink-0 items-center justify-center rounded-full border bg-card shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                  isChecked ? "border-signal" : "border-steel-300"
+                )}
+              >
+                {isChecked && <span className="size-2 rounded-full bg-signal" />}
+              </button>
+            ) : (
+              <Checkbox id={id} checked={isChecked} onCheckedChange={() => onToggle(opt.value)} />
+            )}
             <span className="flex-1 text-steel-700">{opt.label}</span>
             <span className="font-mono text-xs text-muted-foreground">{opt.count}</span>
           </label>

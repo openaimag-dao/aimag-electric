@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 
 import {
   Accordion,
@@ -26,7 +26,8 @@ const DEFAULT_OPEN = [
 ];
 
 export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
-  const { filters, update, toggle, toggleNum, toggleAttr, commit } = useCatalogFilters();
+  const { filters, update, toggle, toggleNum, toggleAttr, selectCategory, commit, isPending } =
+    useCatalogFilters();
   const active = activeFilterCount(filters);
 
   return (
@@ -34,6 +35,12 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-sm font-semibold text-primary">Фильтры</h2>
+          {isPending && (
+            <Loader2
+              className="size-3.5 animate-spin text-muted-foreground"
+              aria-label="Загрузка"
+            />
+          )}
           {active > 0 && (
             <span className="inline-flex size-5 items-center justify-center rounded-full bg-signal text-[11px] font-bold text-steel-950">
               {active}
@@ -72,25 +79,38 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
         <AccordionItem value="categories">
           <AccordionTrigger>Категории</AccordionTrigger>
           <AccordionContent>
+            {filters.categories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => selectCategory(null)}
+                className="mb-1 inline-flex items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
+              >
+                ← Все категории
+              </button>
+            )}
             <FacetCheckboxList
+              mode="single"
               options={facets.categories}
               selected={filters.categories}
-              onToggle={(v) => toggle("categories", v)}
+              onToggle={(v) => selectCategory(v)}
+              collapseAfter={8}
             />
           </AccordionContent>
         </AccordionItem>
 
         {/* Производители */}
-        <AccordionItem value="manufacturers">
-          <AccordionTrigger>Производители</AccordionTrigger>
-          <AccordionContent>
-            <FacetCheckboxList
-              options={facets.manufacturers}
-              selected={filters.manufacturers}
-              onToggle={(v) => toggle("manufacturers", v)}
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {facets.manufacturers.length > 0 && (
+          <AccordionItem value="manufacturers">
+            <AccordionTrigger>Производители</AccordionTrigger>
+            <AccordionContent>
+              <FacetCheckboxList
+                options={facets.manufacturers}
+                selected={filters.manufacturers}
+                onToggle={(v) => toggle("manufacturers", v)}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Цена */}
         <AccordionItem value="price">
@@ -126,58 +146,66 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
         </AccordionItem>
 
         {/* Материал */}
-        <AccordionItem value="material">
-          <AccordionTrigger>Материал</AccordionTrigger>
-          <AccordionContent>
-            <FacetCheckboxList
-              options={facets.materials}
-              selected={filters.materials}
-              onToggle={(v) => toggle("materials", v)}
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {facets.materials.length > 0 && (
+          <AccordionItem value="material">
+            <AccordionTrigger>Материал</AccordionTrigger>
+            <AccordionContent>
+              <FacetCheckboxList
+                options={facets.materials}
+                selected={filters.materials}
+                onToggle={(v) => toggle("materials", v)}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Количество жил */}
-        <AccordionItem value="cores">
-          <AccordionTrigger>Количество жил</AccordionTrigger>
-          <AccordionContent>
-            <FacetCheckboxList
-              options={facets.cores}
-              selected={filters.cores}
-              onToggle={(v) => toggleNum("cores", v)}
-              emptyHint="Неприменимо к выбранным категориям"
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {facets.cores.length > 0 && (
+          <AccordionItem value="cores">
+            <AccordionTrigger>Количество жил</AccordionTrigger>
+            <AccordionContent>
+              <FacetCheckboxList
+                options={facets.cores}
+                selected={filters.cores}
+                onToggle={(v) => toggleNum("cores", v)}
+                emptyHint="Неприменимо к выбранным категориям"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Сечение */}
-        <AccordionItem value="cross-section">
-          <AccordionTrigger>Сечение, мм²</AccordionTrigger>
-          <AccordionContent>
-            <FacetCheckboxList
-              options={facets.crossSections}
-              selected={filters.crossSections}
-              onToggle={(v) => toggleNum("crossSections", v)}
-              collapseAfter={8}
-              emptyHint="Неприменимо к выбранным категориям"
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {facets.crossSections.length > 0 && (
+          <AccordionItem value="cross-section">
+            <AccordionTrigger>Сечение, мм²</AccordionTrigger>
+            <AccordionContent>
+              <FacetCheckboxList
+                options={facets.crossSections}
+                selected={filters.crossSections}
+                onToggle={(v) => toggleNum("crossSections", v)}
+                collapseAfter={8}
+                emptyHint="Неприменимо к выбранным категориям"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Напряжение */}
-        <AccordionItem
-          value="voltage"
-          className={facets.dynamicAttributes.length ? "" : "border-b-0"}
-        >
-          <AccordionTrigger>Напряжение, кВ</AccordionTrigger>
-          <AccordionContent>
-            <FacetCheckboxList
-              options={facets.voltages}
-              selected={filters.voltages}
-              onToggle={(v) => toggleNum("voltages", v)}
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {facets.voltages.length > 0 && (
+          <AccordionItem
+            value="voltage"
+            className={facets.dynamicAttributes.length ? "" : "border-b-0"}
+          >
+            <AccordionTrigger>Напряжение, кВ</AccordionTrigger>
+            <AccordionContent>
+              <FacetCheckboxList
+                options={facets.voltages}
+                selected={filters.voltages}
+                onToggle={(v) => toggleNum("voltages", v)}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Прочие характеристики — генерируются из реально присутствующих в выборке атрибутов */}
         {facets.dynamicAttributes

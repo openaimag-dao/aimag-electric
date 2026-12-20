@@ -24,10 +24,15 @@ export function useCatalogFilters() {
     [searchParams]
   );
 
+  // Navigation runs in a transition so the UI can show that results are loading.
+  const [isPending, startTransition] = React.useTransition();
+
   const commit = React.useCallback(
     (next: CatalogFilters) => {
       const qs = filtersToParams(next).toString();
-      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      startTransition(() => {
+        router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      });
     },
     [router, pathname]
   );
@@ -78,5 +83,34 @@ export function useCatalogFilters() {
     [update]
   );
 
-  return { filters, update, toggle, toggleNum, toggleAttr, commit };
+  /**
+   * Categories are single-select: picking one replaces the previous choice,
+   * picking the active one again clears it. Attribute filters belong to the old
+   * category (сечение, жилы, напряжение…), so they are dropped on switch; the
+   * search text, "only in stock" and sort carry over.
+   */
+  const selectCategory = React.useCallback(
+    (value: string | null) => {
+      update((prev) => {
+        const isSame =
+          value !== null && prev.categories.length === 1 && prev.categories[0] === value;
+        const nextCategories = value === null || isSame ? [] : [value];
+        return {
+          ...prev,
+          categories: nextCategories,
+          manufacturers: [],
+          materials: [],
+          cores: [],
+          crossSections: [],
+          voltages: [],
+          attrs: {},
+          priceMin: null,
+          priceMax: null,
+        };
+      });
+    },
+    [update]
+  );
+
+  return { filters, update, toggle, toggleNum, toggleAttr, selectCategory, commit, isPending };
 }
