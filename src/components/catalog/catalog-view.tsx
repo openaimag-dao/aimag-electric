@@ -82,7 +82,7 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
     <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
       {/* Sidebar — desktop */}
       <aside className="hidden lg:block">
-        <div className="sticky top-24">
+        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain rounded-xl [scrollbar-width:thin]">
           <FilterSidebar facets={facets} />
         </div>
       </aside>
@@ -92,7 +92,7 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
         {/* Toolbar */}
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <MobileFilterDrawer facets={facets} activeCount={activeCount} />
+            <MobileFilterDrawer facets={facets} activeCount={activeCount} total={total} />
             <p className="text-sm text-muted-foreground">
               {total > 0 ? (
                 <>
