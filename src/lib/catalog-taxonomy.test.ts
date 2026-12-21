@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  capTypes,
+  classifyType,
+  extractParams,
+  genericType,
+  parseCableMark,
+} from "@/lib/catalog-taxonomy";
+import { checkBrand, checkProduct } from "@/lib/catalog-quality-rules";
+
+describe("classifyType", () => {
+  it("classifies breakers by family", () => {
+    expect(classifyType("Авт.выкл.ВА47-29 2Р 63А", "avtomaty").type).toBe(
+      "Автоматический выключатель модульный"
+    );
+    expect(classifyType("Автоматический выключатель 3Р 630А", "avtomaty").type).toBe(
+      "Автоматический выключатель силовой"
+    );
+    expect(classifyType("Авт УЗО АД12 2п 32А", "avtomaty").type).toBe("Дифавтомат");
+    expect(classifyType("УЗО ВД1-63-0.4 C32", "avtomaty").type).toBe("УЗО");
+  });
+  it("never turns a numeric code into a type", () => {
+    expect(genericType("10205 ЩИТОК О/У")).toBe("Щиток");
+    expect(classifyType("10205 ЩИТОК О/У", "shchity-korpusa").type).toBe("Щиток");
+  });
+  it("caps generic types and merges word forms", () => {
+    const map = capTypes(["Шина", "Шины", "Шина", "Болт", "Болт", "Уникум"], 30);
+    expect(map.get("Шины")).toBe("Шина");
+    expect(map.get("Уникум")).toBe("Прочее");
+  });
+});
+
+describe("extractParams", () => {
+  it("reads breaker parameters", () => {
+    expect(
+      extractParams("Автоматический выключатель ВА47-63 3Р-32А 6КА", "avtomaty")
+    ).toMatchObject({
+      ratedCurrent: 32,
+      poles: 3,
+      breakingCapacity: 6,
+    });
+    expect(extractParams("Автомат ВА47-29-0.4 C16", "avtomaty")).toMatchObject({
+      curve: "C",
+      ratedCurrent: 16,
+    });
+    expect(extractParams("Авт УЗО АД14 4п 32А 30мА", "avtomaty")).toMatchObject({
+      leakageCurrent: 30,
+      poles: 4,
+    });
+  });
+  it("reads cable mark, material, cores × section", () => {
+    expect(extractParams("Кабель ВВГнг(А)-LS 3×2,5", "kabel-provod")).toMatchObject({
+      cableMark: "ВВГ",
+      execution: "нг-LS",
+      material: "Медь",
+      cores: 3,
+      crossSection: 2.5,
+    });
+    expect(parseCableMark("Кабель АВВГ 2×2,5")?.mark).toBe("АВВГ");
+    expect(extractParams("Провод СИП-2 4×16", "kabel-provod")).toMatchObject({
+      cableMark: "СИП-2",
+      material: "Алюминий",
+    });
+  });
+  it("reads transformer power and voltage", () => {
+    expect(extractParams("Трансформатор ТМГ 400/6(10)-0,4 У1", "transformatory")).toMatchObject({
+      power: 400,
+      voltage: 10,
+    });
+  });
+});
+
+describe("quality rules", () => {
+  const base = { sku: "X", categorySlug: "kabel-provod", brand: "Севкабель" };
+  it("flags the audit findings", () => {
+    const rules = (p: Parameters<typeof checkProduct>[0]) => checkProduct(p).map((i) => i.rule);
+    expect(
+      rules({ ...base, title: "Кабель АВВГ 2×2,5", material: "Алюминий", voltage: 10 })
+    ).toContain("lv-mark-voltage");
+    expect(
+      rules({ ...base, title: "Провод СИП-2 1×1,5", material: "Медь", crossSection: 1.5 })
+    ).toEqual(expect.arrayContaining(["sip-copper", "sip-section"]));
+    expect(rules({ ...base, title: "Провод ПВ-3 1×6", material: "Алюминий" })).toContain(
+      "mark-material"
+    );
+    expect(rules({ ...base, title: "Кабель ВВГ 3×2,5", cores: 2, crossSection: 2.5 })).toContain(
+      "title-cores"
+    );
+    expect(
+      rules({
+        ...base,
+        title: "Кабель ВВГ 3×2,5",
+        material: "Медь",
+        cores: 3,
+        crossSection: 2.5,
+        voltage: 0.66,
+      })
+    ).toEqual([]);
+  });
+  it("flags brand typos and directory misses", () => {
+    expect(checkBrand({ name: "Ниcentr", origin: "РФ" })[0].rule).toBe("brand-mixed-script");
+    expect(checkBrand({ name: "IEK", origin: "Москва, РФ" })[0].rule).toBe("brand-origin");
+    expect(
+      checkProduct({ ...base, title: "Изолятор", brand: "Ниled" }, new Set(["IEK"])).map(
+        (i) => i.rule
+      )
+    ).toEqual(["brand-mixed-script", "brand-unknown"]);
+  });
+});

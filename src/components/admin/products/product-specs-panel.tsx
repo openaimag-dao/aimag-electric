@@ -4,6 +4,8 @@ import * as React from "react";
 import { Loader2, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 
+import { showQualityWarnings } from "@/components/admin/products/quality-warnings";
+
 import { Input, NativeSelect } from "@/components/admin/form-fields";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +61,7 @@ export function ProductSpecsPanel({
     setSaving(false);
     if (result.ok) {
       toast.success("Характеристики сохранены");
+      showQualityWarnings(result.data?.warnings);
       setDirty(false);
     } else {
       toast.error(result.error ?? "Не удалось сохранить характеристики");

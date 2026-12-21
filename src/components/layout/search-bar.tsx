@@ -4,44 +4,73 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, FolderOpen } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatTenge } from "@/lib/money";
 import { isPreOptimizedImage } from "@/lib/images";
+import { availabilityLabels } from "@/config/catalog-sort";
 import {
   searchSuggestions,
   logSearchClick,
-  type SearchSuggestion,
+  type SearchSuggestions,
 } from "@/server/actions/search-actions";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 
 interface SearchBarProps {
   className?: string;
   onSubmitted?: () => void;
+  /** Visual variant: the header's compact field or the homepage hero's large one. */
+  variant?: "header" | "hero";
+  placeholder?: string;
 }
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 200;
 const MIN_QUERY_LENGTH = 2;
+const EMPTY: SearchSuggestions = { products: [], categories: [], correctedQuery: null, total: 0 };
 
-export function SearchBar({ className, onSubmitted }: SearchBarProps) {
+type Row =
+  | { kind: "category"; slug: string; title: string; count: number }
+  | { kind: "product"; slug: string }
+  | { kind: "all" };
+
+/**
+ * Catalog search with live suggestions (categories + products with price and
+ * stock, keyboard ↑/↓/Enter/Esc). The form is a plain GET to /catalog with
+ * name="q", so Enter works before hydration and without JavaScript too —
+ * the query is never lost (it used to be read from React state only).
+ */
+export function SearchBar({
+  className,
+  onSubmitted,
+  variant = "header",
+  placeholder,
+}: SearchBarProps) {
   const router = useRouter();
   const [query, setQuery] = React.useState("");
-  const [results, setResults] = React.useState<SearchSuggestion[]>([]);
+  const [data, setData] = React.useState<SearchSuggestions>(EMPTY);
   const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
 
   const rootRef = React.useRef<HTMLFormElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = React.useRef(0);
+  const listId = React.useId();
+
+  // Text typed before hydration lives only in the DOM — adopt it.
+  React.useEffect(() => {
+    const v = inputRef.current?.value;
+    if (v) setQuery(v);
+  }, []);
 
   React.useEffect(() => {
     const q = query.trim();
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
     if (q.length < MIN_QUERY_LENGTH) {
-      setResults([]);
+      setData(EMPTY);
       setLoading(false);
       return;
     }
@@ -49,11 +78,14 @@ export function SearchBar({ className, onSubmitted }: SearchBarProps) {
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
       const requestId = ++requestIdRef.current;
-      const found = await searchSuggestions(q);
-      if (requestId !== requestIdRef.current) return; // a newer keystroke already superseded this request
-      setResults(found);
-      setLoading(false);
-      setActiveIndex(-1);
+      try {
+        const found = await searchSuggestions(q);
+        if (requestId !== requestIdRef.current) return; // a newer keystroke already superseded this request
+        setData(found);
+        setActiveIndex(-1);
+      } finally {
+        if (requestId === requestIdRef.current) setLoading(false);
+      }
     }, DEBOUNCE_MS);
 
     return () => {
@@ -69,155 +101,252 @@ export function SearchBar({ className, onSubmitted }: SearchBarProps) {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  function goToCatalog(q: string) {
-    router.push(`/catalog?q=${encodeURIComponent(q)}`);
+  const q = query.trim();
+  const rows: Row[] = [
+    ...data.categories.map((c) => ({ kind: "category" as const, ...c })),
+    ...data.products.map((p) => ({ kind: "product" as const, slug: p.slug })),
+    ...(data.total > 0 ? [{ kind: "all" as const }] : []),
+  ];
+
+  function close() {
     setOpen(false);
     onSubmitted?.();
   }
 
-  function goToProduct(slug: string) {
-    void logSearchClick(query.trim(), slug);
-    router.push(`/catalog/${slug}`);
-    setOpen(false);
-    onSubmitted?.();
+  function goToCatalog(text: string, category?: string) {
+    const params = new URLSearchParams({ q: text });
+    if (category) params.set("cat", category);
+    router.push(`/catalog?${params.toString()}`);
+    close();
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
-    goToCatalog(q);
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (!open || results.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIndex((i) => (i + 1) % results.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1));
-    } else if (e.key === "Enter" && activeIndex >= 0) {
-      e.preventDefault();
-      goToProduct(results[activeIndex].slug);
-    } else if (e.key === "Escape") {
-      setOpen(false);
+  function activate(row: Row) {
+    if (row.kind === "product") {
+      void logSearchClick(q, row.slug);
+      router.push(`/catalog/${row.slug}`);
+      close();
+    } else if (row.kind === "category") {
+      goToCatalog(q, row.slug);
+    } else {
+      goToCatalog(q);
     }
   }
 
-  const showDropdown = open && query.trim().length >= MIN_QUERY_LENGTH;
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    // Read the field itself, not state: robust to input that arrived before hydration.
+    const text = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    if (!text) {
+      inputRef.current?.focus();
+      return;
+    }
+    if (activeIndex >= 0 && rows[activeIndex]) return activate(rows[activeIndex]);
+    goToCatalog(text);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (!open || rows.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((i) => (i + 1) % rows.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => (i <= 0 ? rows.length - 1 : i - 1));
+    }
+  }
+
+  const showDropdown = open && q.length >= MIN_QUERY_LENGTH;
+  const optionId = (i: number) => `${listId}-opt-${i}`;
+  const hero = variant === "hero";
 
   return (
     <form
       ref={rootRef}
+      action="/catalog"
+      method="get"
       onSubmit={handleSubmit}
       role="search"
-      className={cn("relative w-full", className)}
+      className={cn(
+        "relative w-full",
+        hero &&
+          "flex items-center gap-2 rounded-xl border border-steel-700 bg-white/95 p-1.5 shadow-2xl shadow-black/20 focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/40",
+        className
+      )}
     >
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className={cn(
+          "pointer-events-none text-muted-foreground",
+          hero
+            ? "ml-2.5 size-5 shrink-0 text-steel-400"
+            : "absolute left-3 top-1/2 size-4 -translate-y-1/2"
+        )}
         aria-hidden
       />
       <input
+        ref={inputRef}
         type="search"
+        name="q"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder="Поиск: ВВГ, СИП, изоляторы…"
+        placeholder={placeholder ?? "Поиск по каталогу"}
         aria-label="Поиск по каталогу"
         role="combobox"
         aria-expanded={showDropdown}
-        aria-controls="search-suggestions"
+        aria-controls={listId}
+        aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
         aria-autocomplete="list"
         autoComplete="off"
-        className="h-10 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-9 text-sm text-primary shadow-sm placeholder:text-muted-foreground focus-visible:border-signal focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        enterKeyHint="search"
+        className={cn(
+          hero
+            ? "h-11 w-full min-w-0 bg-transparent text-base text-primary placeholder:text-steel-400 focus:outline-none sm:text-sm"
+            : "h-11 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-9 text-base text-primary shadow-sm placeholder:text-muted-foreground focus-visible:border-signal focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm xl:h-10"
+        )}
       />
-      {loading && (
+      {loading && !hero && (
         <Loader2
           className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
           aria-hidden
         />
       )}
+      {hero && (
+        <button
+          type="submit"
+          className="inline-flex h-11 shrink-0 items-center rounded-lg bg-signal px-4 text-sm font-semibold text-steel-950 hover:bg-signal/90"
+        >
+          {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Найти"}
+        </button>
+      )}
 
       {showDropdown && (
         <div
-          id="search-suggestions"
+          id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-96 min-w-72 overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card shadow-lg"
+          aria-label="Подсказки поиска"
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] min-w-72 overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card text-left shadow-lg"
         >
-          {results.length > 0 ? (
-            <>
-              {results.map((r, i) => (
-                <Link
-                  key={r.slug}
-                  href={`/catalog/${r.slug}`}
-                  role="option"
-                  aria-selected={i === activeIndex}
-                  onClick={() => {
-                    void logSearchClick(query.trim(), r.slug);
-                    setOpen(false);
-                    onSubmitted?.();
-                  }}
-                  onMouseEnter={() => setActiveIndex(i)}
-                  className={cn(
-                    "flex items-center gap-3 border-b border-input/60 px-3 py-2 text-sm last:border-b-0 hover:bg-secondary/60",
-                    i === activeIndex && "bg-secondary/60"
-                  )}
-                >
-                  <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded bg-secondary/40">
-                    {r.image ? (
-                      <Image
-                        src={r.image}
-                        alt=""
-                        fill
-                        className="object-contain p-0.5"
-                        sizes="36px"
-                        unoptimized={isPreOptimizedImage(r.image)}
-                      />
-                    ) : (
-                      <Search className="size-4 text-muted-foreground" aria-hidden />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-primary">{r.title}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {r.category} · арт. {r.sku}
-                    </div>
-                  </div>
-                  <div className="shrink-0 whitespace-nowrap text-xs font-medium text-primary">
-                    {r.price !== null ? formatTenge(r.price) : "по запросу"}
-                  </div>
-                </Link>
-              ))}
-              <button
-                type="button"
-                onClick={() => goToCatalog(query.trim())}
-                className="block w-full px-3 py-2 text-left text-xs font-medium text-signal hover:bg-secondary/60"
-              >
-                Показать все результаты для «{query.trim()}»
-              </button>
-            </>
-          ) : (
-            !loading && (
-              <div className="px-3 py-4 text-center">
-                <p className="text-sm text-muted-foreground">
-                  Ничего не найдено по «{query.trim()}»
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Уточним возможность поставки или подберём аналог — оставьте запрос инженеру.
-                </p>
-                <div className="mt-3">
-                  <QuoteDialog
-                    triggerLabel="Запросить товар"
-                    variant="outline"
-                    size="sm"
-                    defaultMessage={`Не нашёл в каталоге: "${query.trim()}"`}
-                  />
-                </div>
-              </div>
-            )
+          {data.correctedQuery && (
+            <p className="border-b border-input/60 px-3 py-2 text-xs text-muted-foreground">
+              Показаны результаты по запросу «
+              <span className="font-medium text-primary">{data.correctedQuery}</span>»
+            </p>
           )}
+          {rows.length > 0
+            ? rows.map((row, i) => {
+                const active = i === activeIndex;
+                const common = {
+                  id: optionId(i),
+                  role: "option" as const,
+                  "aria-selected": active,
+                  onMouseEnter: () => setActiveIndex(i),
+                };
+                if (row.kind === "category") {
+                  return (
+                    <button
+                      key={`c-${row.slug}`}
+                      type="button"
+                      {...common}
+                      onClick={() => activate(row)}
+                      className={cn(
+                        "flex min-h-11 w-full items-center gap-3 border-b border-input/60 px-3 py-2 text-sm hover:bg-secondary/60",
+                        active && "bg-secondary/60"
+                      )}
+                    >
+                      <FolderOpen className="size-4 shrink-0 text-signal-700" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate text-primary">
+                        «{q}» в разделе <span className="font-medium">{row.title}</span>
+                      </span>
+                      <span className="font-mono text-xs text-muted-foreground">{row.count}</span>
+                    </button>
+                  );
+                }
+                if (row.kind === "all") {
+                  return (
+                    <button
+                      key="all"
+                      type="button"
+                      {...common}
+                      onClick={() => activate(row)}
+                      className={cn(
+                        "block min-h-11 w-full px-3 py-2 text-left text-xs font-medium text-signal-700 hover:bg-secondary/60",
+                        active && "bg-secondary/60"
+                      )}
+                    >
+                      Показать все результаты ({data.total}) →
+                    </button>
+                  );
+                }
+                const r = data.products.find((p) => p.slug === row.slug)!;
+                return (
+                  <Link
+                    key={r.slug}
+                    href={`/catalog/${r.slug}`}
+                    {...common}
+                    onClick={() => {
+                      void logSearchClick(q, r.slug);
+                      close();
+                    }}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 border-b border-input/60 px-3 py-2 text-sm hover:bg-secondary/60",
+                      active && "bg-secondary/60"
+                    )}
+                  >
+                    <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded bg-secondary/40">
+                      {r.image ? (
+                        <Image
+                          src={r.image}
+                          alt=""
+                          fill
+                          className="object-contain p-0.5"
+                          sizes="36px"
+                          unoptimized={isPreOptimizedImage(r.image)}
+                        />
+                      ) : (
+                        <Search className="size-4 text-muted-foreground" aria-hidden />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 font-medium leading-snug text-primary">
+                        {r.title}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        арт. {r.sku} ·{" "}
+                        <span className={r.availability === "in_stock" ? "text-emerald-700" : ""}>
+                          {availabilityLabels[r.availability]}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary">
+                      {r.price !== null ? formatTenge(r.price) : "по запросу"}
+                    </div>
+                  </Link>
+                );
+              })
+            : !loading && (
+                <div className="px-3 py-4 text-center">
+                  <p className="text-sm text-muted-foreground">Ничего не найдено по «{q}»</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Пришлите спецификацию — подберём позицию или аналог.
+                  </p>
+                  <div className="mt-3">
+                    <QuoteDialog
+                      triggerLabel="Отправить запрос"
+                      variant="outline"
+                      size="sm"
+                      defaultMessage={`Не нашёл в каталоге: «${q}»`}
+                    />
+                  </div>
+                </div>
+              )}
         </div>
       )}
     </form>

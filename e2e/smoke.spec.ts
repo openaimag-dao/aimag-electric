@@ -50,38 +50,56 @@ test.describe("Публичные страницы", () => {
       page.locator("header").getByRole("combobox", { name: "Поиск по каталогу" })
     ).toBeVisible();
   });
-  test("типы товаров фильтруются в боковой панели и сортируются вместе", async ({ page }) => {
+  test("тип товара фильтруется в боковой панели и сохраняется в URL", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // CI's seed retains the old cable slug; production uses its consolidated category.
-    await page.goto("/catalog");
+    // "Тип" is filled by the seed's enrichment step (scripts/enrich-catalog.ts logic).
+    await page.goto("/catalog?cat=avtomaty");
     const sidebar = page
       .locator("aside")
       .filter({ has: page.getByRole("heading", { name: "Фильтры", exact: true }) });
-    await expect(sidebar.getByRole("button", { name: "Тип / марка", exact: true })).toBeVisible();
-    const typeTrigger = sidebar.getByRole("button", { name: "Тип / марка", exact: true });
+    const typeTrigger = sidebar.getByRole("button", { name: "Тип", exact: true });
+    await expect(typeTrigger).toBeVisible();
     const contentId = await typeTrigger.getAttribute("aria-controls");
-    const checkbox = sidebar.locator(`[id="${contentId}"]`).getByRole("checkbox").first();
-    await checkbox.click();
+    const option = sidebar.locator(`[id="${contentId}"] label`).first();
+    const expected = (await option.locator("span.font-mono").innerText()).trim();
+    await option.getByRole("checkbox").click();
     await expect(page).toHaveURL((url) => Boolean(url.searchParams.get("attr:catalogType")));
-    const selected = new URL(page.url()).searchParams.get("attr:catalogType")!;
-    const titles = page.getByRole("main").locator("article h3");
-    await expect(titles.first()).toBeVisible();
-    for (const title of await titles.allTextContents()) {
-      expect(title.trim().toUpperCase()).toContain(selected);
-    }
+    await expect(page.getByRole("main").getByText(/^Показано/)).toContainText(`из ${expected}`);
     await page.reload();
     await expect(sidebar.getByRole("checkbox", { checked: true })).toHaveCount(1);
   });
+  test("у автоматов фильтры по току и характеристике, без материала и жил", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/catalog?cat=avtomaty");
+    const sidebar = page
+      .locator("aside")
+      .filter({ has: page.getByRole("heading", { name: "Фильтры", exact: true }) });
+    await expect(
+      sidebar.getByRole("button", { name: "Номинальный ток, А", exact: true })
+    ).toBeVisible();
+    await expect(
+      sidebar.getByRole("button", { name: "Характеристика", exact: true })
+    ).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "Материал", exact: true })).toHaveCount(0);
+    await expect(sidebar.getByRole("button", { name: "Количество жил", exact: true })).toHaveCount(
+      0
+    );
+  });
   test("марки кабеля сгруппированы и размеры идут по порядку через страницы", async ({ page }) => {
-    const query = new URLSearchParams({ "attr:catalogType": "ВВГНГ(А)-LS,АВВГ,ВББШВ,КГ,ПВББШП" });
+    const query = new URLSearchParams({ "attr:cableMark": "ВВГ,АВВГ,ВБбШв,КГ,ПвБбШп" });
     await page.goto(`/catalog?${query}`);
     const titles = page.getByRole("main").locator("article h3");
     await expect(titles.first()).toBeVisible();
     const first = await titles.allTextContents();
+    // With 24 per page a small seed fits on one page; check the page boundary only when there is one.
     query.set("page", "2");
-    await page.goto(`/catalog?${query}`);
-    await expect(titles.first()).toBeVisible();
-    const all = [...first, ...(await titles.allTextContents())].map((title) => {
+    const second = await page.goto(`/catalog?${query}`);
+    let rest: string[] = [];
+    if (second?.status() !== 404) {
+      await expect(titles.first()).toBeVisible();
+      rest = await titles.allTextContents();
+    }
+    const all = [...first, ...rest].map((title) => {
       const match = title.trim().match(/^Кабель (\S+) (\d+)\s*[×хx]\s*(\d+(?:[.,]\d+)?)/);
       expect(match).not.toBeNull();
       return {
@@ -453,20 +471,14 @@ test("выбранное количество передаётся в корзи
     await page.goto(`/catalog/${product.slug}`);
     await expect(page.getByRole("main").locator("#specs")).toContainText("Проверочный ток");
     await expect(page.getByRole("main").locator("#specs")).toContainText("16 А");
-    await expect(page.getByRole("main").locator("#description")).toContainText(
-      "Подробное описание пока не добавлено"
-    );
-    await page
-      .getByRole("button", { name: "Уточнить характеристики и документы", exact: true })
-      .click();
-    await expect(page.getByRole("dialog").getByLabel("Что нужно", { exact: true })).toHaveValue(
-      `Прошу уточнить характеристики и доступные документы на «${product.title}», артикул ${product.sku}.`
-    );
-    await page.getByRole("dialog").getByRole("button", { name: "Закрыть", exact: true }).click();
-    await expect(page.locator("#documents")).toContainText("Документы пока не опубликованы");
+    // An empty description / no documents: the sections are omitted, not shown as "пока не…";
+    // the "Запросить документы" action stays.
+    await expect(page.getByRole("main").locator("#description")).toHaveCount(0);
+    await expect(page.locator("#documents")).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText("пока не");
     for (const [button, message] of [
       [
-        "Запросить документы на товар",
+        "Запросить документы",
         `Прошу уточнить наличие паспорта, сертификатов и инструкций для «${product.title}», артикул ${product.sku}, и предоставить доступные документы на предлагаемую модель.`,
       ],
       [
@@ -711,11 +723,12 @@ test("пустой поиск сохраняет запрос при сняти�
       (url) => url.searchParams.get("q") === query && !url.searchParams.has("stock")
     );
     await expect(
-      page.getByRole("heading", { name: "Ничего не найдено", exact: true })
+      page.getByRole("heading", { name: `По запросу «${query}» ничего не найдено`, exact: true })
     ).toBeVisible();
-    await page.getByRole("button", { name: "Запросить подбор", exact: true }).click();
-    await expect(page.getByRole("dialog").getByLabel("Что нужно", { exact: true })).toHaveValue(
-      `Не нашёл в каталоге: «${query}». Прошу уточнить возможность поставки или подобрать аналог.`
+    // The spec request form is inline, with the query already in the message.
+    const spec = page.getByRole("region", { name: "Пришлите спецификацию" });
+    await expect(spec.getByLabel("Что нужно", { exact: true })).toHaveValue(
+      `Не нашёл в каталоге: «${query}». Прошу подобрать позицию или аналог.`
     );
     await expect
       .poll(() =>

@@ -15,6 +15,7 @@ import {
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { productQualityWarnings } from "@/server/services/product-quality-service";
 import {
   titleSimilarity,
   DUPLICATE_TITLE_SIMILARITY_THRESHOLD,
@@ -100,7 +101,7 @@ function toData(d: ReturnType<typeof productFormSchema.parse>) {
   };
 }
 
-export async function createProduct(input: unknown): Promise<ActionResult> {
+export async function createProduct(input: unknown): Promise<ActionResult<{ warnings: string[] }>> {
   await requireStaff();
   const v = validate(productFormSchema, input);
   if (!v.success) return v.result;
@@ -113,13 +114,16 @@ export async function createProduct(input: unknown): Promise<ActionResult> {
       summary: `Товар создан: ${v.data.title}`,
     });
     revalidate();
-    return ok();
+    return ok({ warnings: await productQualityWarnings(product.id) });
   } catch (e) {
     return toActionError(e);
   }
 }
 
-export async function updateProduct(id: string, input: unknown): Promise<ActionResult> {
+export async function updateProduct(
+  id: string,
+  input: unknown
+): Promise<ActionResult<{ warnings: string[] }>> {
   await requireStaff();
   const v = validate(productFormSchema, input);
   if (!v.success) return v.result;
@@ -132,7 +136,7 @@ export async function updateProduct(id: string, input: unknown): Promise<ActionR
       summary: `Товар изменён: ${v.data.title}`,
     });
     revalidate();
-    return ok();
+    return ok({ warnings: await productQualityWarnings(id) });
   } catch (e) {
     return toActionError(e);
   }

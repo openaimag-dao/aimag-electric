@@ -21,6 +21,8 @@ import { DocumentList } from "@/components/product/document-list";
 import { Reviews } from "@/components/product/reviews";
 import { RelatedProducts } from "@/components/product/related-products";
 import { AnalogsCallout } from "@/components/product/analogs-callout";
+import { MobileBuyBar } from "@/components/product/mobile-buy-bar";
+import { PhotoRequest } from "@/components/product/photo-request";
 import { RecordRecentlyViewed } from "@/components/recently-viewed/record-recently-viewed";
 import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { QuoteDialog } from "@/components/common/quote-dialog";
@@ -117,11 +119,14 @@ export default async function ProductPage({ params }: PageProps) {
     companyPriceTenge: companyPriceByProductId.get(r.id) ?? null,
   }));
 
+  const hasDescription = product.description.length > 0;
+  const hasDocuments = product.documents.length > 0;
+  const docsRequestMessage = `Прошу уточнить наличие паспорта, сертификатов и инструкций для «${product.title}», артикул ${product.sku}, и предоставить доступные документы на предлагаемую модель.`;
   const sections = [
-    { id: "description", label: "Описание" },
+    ...(hasDescription ? [{ id: "description", label: "Описание" }] : []),
     ...(guides.length ? [{ id: "guides", label: "Как выбрать" }] : []),
     { id: "specs", label: "Характеристики" },
-    { id: "documents", label: "Документы" },
+    ...(hasDocuments ? [{ id: "documents", label: "Документы" }] : []),
     ...(product.reviews.length ? [{ id: "reviews", label: "Отзывы" }] : []),
     ...(crossSellWithCompanyPrices.length ? [{ id: "cross-sell", label: "С этим покупают" }] : []),
     { id: "related", label: "Похожие" },
@@ -142,71 +147,83 @@ export default async function ProductPage({ params }: PageProps) {
       />
       <RecordRecentlyViewed productId={product.id} />
 
-      <div className="container py-6">
+      <div className="container pb-24 pt-4 sm:py-6">
         {/* Breadcrumb */}
         <nav
           aria-label="Навигационная цепочка"
           className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
         >
-          <Link href="/" className="hover:text-primary">
+          <Link href="/" className="py-2.5 hover:text-primary sm:py-0">
             Главная
           </Link>
           <ChevronRight className="size-4" />
-          <Link href="/catalog" className="hover:text-primary">
+          <Link href="/catalog" className="py-2.5 hover:text-primary sm:py-0">
             Каталог
           </Link>
           <ChevronRight className="size-4" />
-          <Link href={`/catalog?cat=${product.categorySlug}`} className="hover:text-primary">
+          <Link
+            href={`/catalog?cat=${product.categorySlug}`}
+            className="py-2.5 hover:text-primary sm:py-0"
+          >
             {product.category}
           </Link>
           <ChevronRight className="size-4" />
-          <span className="font-medium text-primary">{product.title}</span>
+          <span className="hidden font-medium text-primary sm:inline">{product.title}</span>
         </nav>
 
-        {/* Top: gallery + purchase panel */}
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div>
+        {/* Top. Phone order: title → compact photo → price/stock/CTA → photo request.
+            Desktop: gallery left, title + sticky purchase panel right. */}
+        <div className="mt-4 grid gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 lg:gap-y-4">
+          <div className="lg:col-start-2 lg:row-start-1">
+            <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>
+            <h1 className="mt-1 font-display text-xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
+              {product.title}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Категория:{" "}
+              <Link
+                href={`/catalog?cat=${product.categorySlug}`}
+                className="inline-block py-3 text-steel-700 underline-offset-2 hover:text-signal-700 hover:underline sm:py-0"
+              >
+                {product.category}
+              </Link>
+            </p>
+          </div>
+
+          <div className="lg:col-start-1 lg:row-span-3 lg:row-start-1">
             <ProductGallery
               categorySlug={product.categorySlug}
               images={product.images}
               badge={product.badge}
               title={product.title}
             />
-            <div className="mt-4 rounded-xl border border-border bg-card p-4">
-              <p className="text-sm text-muted-foreground">
-                Нужны фото товара и маркировки перед закупкой?
-              </p>
-              <QuoteDialog
-                triggerLabel="Запросить фото и маркировку"
-                variant="outline"
-                className="mt-3 h-auto whitespace-normal text-left"
-                defaultMessage={`Прошу предоставить фото товара и маркировки на «${product.title}», артикул ${product.sku}, и уточнить соответствие предлагаемой модели заказу.`}
-              />
+            <div className="mt-4 hidden rounded-xl border border-border bg-card p-4 lg:block">
+              <PhotoRequest title={product.title} sku={product.sku} />
             </div>
           </div>
 
-          <div className="lg:row-span-2">
-            <div className="lg:sticky lg:top-24">
-              <div className="mb-4">
-                <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>
-                <h1 className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
-                  {product.title}
-                </h1>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  Категория:{" "}
-                  <Link
-                    href={`/catalog?cat=${product.categorySlug}`}
-                    className="text-steel-700 underline-offset-2 hover:text-signal-700 hover:underline"
-                  >
-                    {product.category}
-                  </Link>
-                </p>
-              </div>
+          <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 lg:self-start">
+            <div id="purchase">
               <PurchasePanel product={product} companyPriceTenge={companyPriceTenge} />
-              <AnalogsCallout products={analogs} />
             </div>
+            <AnalogsCallout products={analogs} />
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 lg:hidden">
+            <PhotoRequest title={product.title} sku={product.sku} />
           </div>
         </div>
+
+        <MobileBuyBar
+          product={{
+            productId: product.id,
+            slug: product.slug,
+            sku: product.sku,
+            title: product.title,
+            unit: product.unit,
+            priceTenge: companyPriceTenge ?? product.price,
+          }}
+        />
 
         {/* Sticky section nav */}
         <div className="mt-10">
@@ -215,27 +232,16 @@ export default async function ProductPage({ params }: PageProps) {
 
         {/* Content column (constrained to left track) */}
         <div className="mt-8 max-w-3xl space-y-14 pb-10 lg:pr-8">
-          <section id="description" className="scroll-mt-32">
-            <h2 className="font-display text-xl font-bold text-primary">Описание</h2>
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-steel-700">
-              {product.description.length ? (
-                product.description.map((para, i) => <p key={i}>{para}</p>)
-              ) : (
-                <div className="rounded-xl border border-border bg-card p-5">
-                  <p>
-                    Подробное описание пока не добавлено. Запросите характеристики и документы на «
-                    {product.title}» (артикул {product.sku}) перед заказом.
-                  </p>
-                  <QuoteDialog
-                    triggerLabel="Уточнить характеристики и документы"
-                    variant="outline"
-                    className="mt-4 h-auto whitespace-normal text-left"
-                    defaultMessage={`Прошу уточнить характеристики и доступные документы на «${product.title}», артикул ${product.sku}.`}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
+          {hasDescription && (
+            <section id="description" className="scroll-mt-32">
+              <h2 className="font-display text-xl font-bold text-primary">Описание</h2>
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-steel-700">
+                {product.description.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
+            </section>
+          )}
 
           {guides.length > 0 && (
             <section
@@ -268,34 +274,29 @@ export default async function ProductPage({ params }: PageProps) {
             <div className="mt-4">
               <SpecTable groups={product.specGroups} />
             </div>
-          </section>
-
-          <section id="documents" className="scroll-mt-32">
-            <h2 className="font-display text-xl font-bold text-primary">Документы и сертификаты</h2>
-            {product.documents.length > 0 ? (
-              <>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Паспорта, сертификаты соответствия и инструкции в формате PDF.
-                </p>
-                <div className="mt-4">
-                  <DocumentList documents={product.documents} />
-                </div>
-              </>
-            ) : (
-              <div className="mt-4 rounded-xl border border-border bg-card p-5">
-                <p className="text-sm leading-relaxed text-steel-700">
-                  Документы пока не опубликованы. Уточните наличие паспорта, сертификатов и
-                  инструкций для конкретной модели перед закупкой.
-                </p>
-                <QuoteDialog
-                  triggerLabel="Запросить документы на товар"
-                  variant="outline"
-                  className="mt-4 h-auto whitespace-normal text-left"
-                  defaultMessage={`Прошу уточнить наличие паспорта, сертификатов и инструкций для «${product.title}», артикул ${product.sku}, и предоставить доступные документы на предлагаемую модель.`}
-                />
-              </div>
+            {!hasDocuments && (
+              <QuoteDialog
+                triggerLabel="Запросить документы"
+                variant="outline"
+                className="mt-4 h-auto whitespace-normal text-left"
+                defaultMessage={docsRequestMessage}
+              />
             )}
           </section>
+
+          {hasDocuments && (
+            <section id="documents" className="scroll-mt-32">
+              <h2 className="font-display text-xl font-bold text-primary">
+                Документы и сертификаты
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Паспорта, сертификаты соответствия и инструкции в формате PDF.
+              </p>
+              <div className="mt-4">
+                <DocumentList documents={product.documents} />
+              </div>
+            </section>
+          )}
 
           {product.reviews.length > 0 && (
             <section id="reviews" className="scroll-mt-32">

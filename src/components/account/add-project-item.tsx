@@ -38,7 +38,7 @@ export function AddProjectItem({ projectId }: { projectId: string }) {
       const requestId = ++requestIdRef.current;
       const found = await searchSuggestions(q);
       if (requestId !== requestIdRef.current) return;
-      setResults(found);
+      setResults(found.products);
       setLoading(false);
     }, DEBOUNCE_MS);
     return () => {

@@ -14,7 +14,7 @@ export default function ContactsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-lg border p-5">
           <h3 className="mb-1 font-semibold">Телефон</h3>
-          <a href="tel:+77056151717" className="text-lg underline">
+          <a href="tel:+77056151717" className="inline-block py-2.5 text-lg underline">
             +7 (705) 615-17-17
           </a>
           <p className="mt-1 text-sm text-gray-500">

@@ -80,10 +80,18 @@ export type FilterDimension =
   | `attr:${string}`;
 
 /** Same active-filters-minus-one-dimension rule the old countFor()/countForAttr() used. */
-export function buildConditions(filters: CatalogFilters, exclude?: FilterDimension): Prisma.Sql[] {
+export function buildConditions(
+  filters: CatalogFilters,
+  exclude?: FilterDimension,
+  searchIds?: string[] | null
+): Prisma.Sql[] {
   const conds: Prisma.Sql[] = [Prisma.sql`p.published = true`];
 
-  if (filters.q.trim() && exclude !== "q") {
+  if (filters.q.trim() && exclude !== "q" && searchIds) {
+    // Ranked ids from the in-memory search engine (server/services/search-service.ts).
+    conds.push(searchIds.length ? Prisma.sql`p.id = ANY(${searchIds}::text[])` : Prisma.sql`FALSE`);
+  } else if (filters.q.trim() && exclude !== "q") {
+    // Fallback when no engine result is supplied (unit tests, scripts).
     const q = filters.q.trim();
     const variants = expandSeparatorVariants(q);
     const titleOrSku = Prisma.join(
@@ -117,11 +125,8 @@ export function buildConditions(filters: CatalogFilters, exclude?: FilterDimensi
   }
   for (const [key, values] of Object.entries(filters.attrs)) {
     if (!values.length || exclude === `attr:${key}`) continue;
-    conds.push(
-      key === PRODUCT_TYPE_KEY
-        ? Prisma.sql`${PRODUCT_TYPE} IN (${Prisma.join(values)})`
-        : attrValueCond(key, values)
-    );
+    // catalogType is a stored attribute (scripts/enrich-catalog.ts), like any other.
+    conds.push(attrValueCond(key, values));
   }
   if (filters.inStockOnly && exclude !== "inStockOnly") {
     conds.push(IN_STOCK);
@@ -140,11 +145,19 @@ export function buildConditions(filters: CatalogFilters, exclude?: FilterDimensi
   return conds;
 }
 
-export function whereSql(filters: CatalogFilters, exclude?: FilterDimension): Prisma.Sql {
-  return Prisma.join(buildConditions(filters, exclude), " AND ");
+export function whereSql(
+  filters: CatalogFilters,
+  exclude?: FilterDimension,
+  searchIds?: string[] | null
+): Prisma.Sql {
+  return Prisma.join(buildConditions(filters, exclude, searchIds), " AND ");
 }
 
-export function orderBySql(sort: SortKey): Prisma.Sql {
+export function orderBySql(sort: SortKey, searchIds?: string[] | null): Prisma.Sql {
+  if (searchIds && searchIds.length && sort === "grouped") {
+    // A search keeps the engine's relevance order unless the user picks another sort.
+    return Prisma.sql`array_position(${searchIds}::text[], p.id), p.id`;
+  }
   if (sort === "grouped" || sort === "title") {
     // Keep families together across pagination; images must not split a family.
     return Prisma.sql`c.title ASC, ${PRODUCT_TYPE} ASC,

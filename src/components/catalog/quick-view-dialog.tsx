@@ -40,6 +40,7 @@ export function QuickViewDialog({ product }: { product: CatalogProduct }) {
           type="button"
           variant="outline"
           size="sm"
+          className="h-11 w-11 lg:h-9 lg:w-auto"
           aria-label="Быстрый просмотр"
           title="Быстрый просмотр"
         >

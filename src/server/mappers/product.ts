@@ -192,9 +192,8 @@ export function toDetailDTO(p: ProductWithRelations): ProductDetailDTO {
     specGroups: buildSpecGroups(p),
     documents: mapDocuments(p),
     reviews: mapReviews(p),
-    leadTime:
-      p.leadTime && !isLegacySeedLeadTime(p.leadTime) ? p.leadTime : "Уточняется при заказе",
-    warranty: p.warranty && p.warranty !== "12 месяцев" ? p.warranty : "Уточняется при заказе",
+    leadTime: p.leadTime && !isLegacySeedLeadTime(p.leadTime) ? p.leadTime : null,
+    warranty: p.warranty && p.warranty !== "12 месяцев" ? p.warranty : null,
     packaging: p.packaging && !isLegacySeedPackaging(p.packaging, p.unit) ? p.packaging : undefined,
     volumeDiscountMinQty: deriveVolumeDiscountMinQty(p),
     priceValidFrom: publicPriceRow(p.prices)?.validFrom.toISOString().slice(0, 10) ?? null,

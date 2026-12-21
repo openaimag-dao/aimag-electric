@@ -24,6 +24,10 @@ export interface CatalogResult {
   total: number;
   page: number;
   pageCount: number;
+  /** The literal query found nothing; results are for this layout-switched / transliterated query ("dduu" → "ввг"). */
+  correctedQuery?: string | null;
+  /** Empty search result: "Возможно, вы искали…" — closest products (partial match or popular). */
+  similar?: import("@/types/catalog").CatalogProduct[];
 }
 
 export interface DynamicAttributeFacet {
@@ -43,6 +47,8 @@ export interface CatalogFacets {
   /** One section per filterable attribute beyond the four fixed ones — only those with real values in the current pool. */
   dynamicAttributes: DynamicAttributeFacet[];
   priceBounds: { min: number; max: number };
+  /** Filter sections to render, in order (see config/category-filters.ts); category, price and stock are always shown. */
+  layout: string[];
 }
 
 /** Count of active (non-default) filter facets — for the "Сбросить" affordance. */

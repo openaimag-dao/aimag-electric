@@ -58,8 +58,9 @@ export interface ProductDetailDTO extends CatalogProductDTO {
   specGroups: SpecGroup[];
   documents: ProductDocument[];
   reviews: ProductReview[];
-  leadTime: string;
-  warranty: string;
+  /** null when unknown — the UI then omits the row instead of "уточняется". */
+  leadTime: string | null;
+  warranty: string | null;
   packaging?: string;
   /** Lowest quantity threshold with a real, currently-valid WHOLESALE price — never the discounted amount itself (that's negotiated via КП, see lib/public-price.ts). */
   volumeDiscountMinQty: number | null;

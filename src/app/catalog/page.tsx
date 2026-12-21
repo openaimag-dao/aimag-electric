@@ -96,11 +96,56 @@ export default async function CatalogPage({ searchParams }: PageProps) {
     : [];
   const faqLd = seo ? buildFaqJsonLd(seo.faq) : null;
 
+  // Secondary blocks live under the first row of products so the products themselves
+  // are on the first screen (desktop and phone).
+  const afterFirstRow =
+    (showCategoryContent && seoArticles.length > 0) || category ? (
+      <div className="grid gap-3 md:grid-cols-2">
+        {showCategoryContent && seoArticles.length > 0 && (
+          <nav
+            aria-label="Руководства по категории"
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <p className="text-sm font-semibold text-primary">Что подготовить для заказа</p>
+            <ul className="mt-2 space-y-1">
+              {seoArticles.slice(0, 3).map((article) => (
+                <li key={article.slug}>
+                  <Link
+                    href={`/blog/${article.slug}`}
+                    className="inline-block py-1.5 text-sm text-signal-700 underline underline-offset-2"
+                  >
+                    {article.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {category && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-primary">Нужна помощь с подбором?</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Пришлите характеристики, количество и город — подберём и посчитаем КП.
+              </p>
+            </div>
+            <QuoteDialog
+              triggerLabel="Запросить подбор"
+              size="sm"
+              className="shrink-0"
+              defaultTitle={`Подбор: ${category.title}`}
+              defaultMessage={`Нужен подбор продукции из раздела «${category.title}».`}
+            />
+          </div>
+        )}
+      </div>
+    ) : null;
+
   return (
     <div className="bg-secondary/20">
       {/* Page header */}
       <div className="border-b border-border bg-background">
-        <div className="container py-8">
+        <div className="container py-4 sm:py-6">
           <SeoBreadcrumbs
             items={
               category
@@ -116,61 +161,26 @@ export default async function CatalogPage({ searchParams }: PageProps) {
             }
           />
 
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-                {category ? category.title : "Каталог продукции"}
+              <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-4xl">
+                {filters.q.trim() && !category
+                  ? `Поиск: «${filters.q.trim()}»`
+                  : category
+                    ? category.title
+                    : "Каталог продукции"}
               </h1>
-              <p className="mt-2 max-w-2xl text-muted-foreground">
+              <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:line-clamp-none sm:text-base">
                 {category?.description ??
                   `${category ? result.total : total} позиций для энергетики, строительства и промышленности. Фильтруйте по параметрам и запрашивайте КП в один клик.`}
               </p>
             </div>
           </div>
-
-          {showCategoryContent && seoArticles.length > 0 && (
-            <nav
-              aria-label="Руководства по категории"
-              className="mt-5 rounded-xl border border-border p-4"
-            >
-              <p className="text-sm font-semibold text-primary">Что подготовить для заказа</p>
-              <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-3">
-                {seoArticles.slice(0, 3).map((article) => (
-                  <li key={article.slug}>
-                    <Link
-                      href={`/blog/${article.slug}`}
-                      className="text-sm text-signal-700 underline underline-offset-2"
-                    >
-                      {article.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-
-          {category && (
-            <div className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-secondary/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-semibold text-primary">Нужна помощь с подбором?</h2>
-                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                  Укажите характеристики, количество и город доставки — запросите подбор и
-                  коммерческое предложение по разделу «{category.title}».
-                </p>
-              </div>
-              <QuoteDialog
-                triggerLabel="Запросить подбор и цены"
-                className="shrink-0"
-                defaultTitle={`Подбор: ${category.title}`}
-                defaultMessage={`Нужен подбор продукции из раздела «${category.title}».`}
-              />
-            </div>
-          )}
         </div>
       </div>
 
       {/* Catalog body */}
-      <div className="container py-8">
+      <div className="container py-4 sm:py-8">
         <Suspense fallback={<CatalogSkeleton />}>
           <CatalogView
             items={result.items}
@@ -178,6 +188,9 @@ export default async function CatalogPage({ searchParams }: PageProps) {
             page={result.page}
             pageCount={result.pageCount}
             facets={facets}
+            correctedQuery={result.correctedQuery}
+            similar={result.similar}
+            afterFirstRow={afterFirstRow}
           />
         </Suspense>
       </div>

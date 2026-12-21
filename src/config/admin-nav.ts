@@ -18,6 +18,7 @@ import {
   Building2,
   Truck,
   History,
+  SearchCheck,
 } from "lucide-react";
 
 export interface AdminNavItem {
@@ -46,5 +47,6 @@ export const adminNav: AdminNavItem[] = [
   { label: "CRM: клиенты", href: "/admin/crm/customers", icon: Contact },
   { label: "CRM: сделки", href: "/admin/crm/deals", icon: KanbanSquare },
   { label: "Импорт", href: "/admin/import", icon: Upload },
+  { label: "Поиск и качество", href: "/admin/search", icon: SearchCheck },
   { label: "Журнал действий", href: "/admin/audit-log", icon: History },
 ];

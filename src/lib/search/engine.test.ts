@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildSearchIndex,
+  search,
+  similarProducts,
+  type SearchDocInput,
+} from "@/lib/search/engine";
+import { DEFAULT_SYNONYM_GROUPS } from "@/config/search-synonyms";
+
+const doc = (
+  id: string,
+  title: string,
+  extra: string[] = [],
+  inStock = true,
+  sku = `ART-${id.length}${id.charCodeAt(0)}`
+): SearchDocInput => ({
+  id,
+  sku,
+  title,
+  extra,
+  inStock,
+  popularity: 0,
+});
+
+const products: SearchDocInput[] = [
+  doc("vvg325", "Кабель ВВГнг(А)-LS 3×2,5", ["Кабель и провод"]),
+  doc("avvg325", "Кабель АВВГ 3×2,5", ["Кабель и провод"]),
+  doc("vvg315", "ВВГ 3 х 1,5 0,66 кВ (300) ГОСТ EKT", ["Кабель и провод"]),
+  doc("kg", "Кабель КГ 3×2,5", ["Кабель и провод"]),
+  doc("a16", "Автомат ВА47-29-0.4 C16", ["Автоматические выключатели"]),
+  doc("a16b", "Авт.выкл.1Р 16А х-ка С ВА-101 4,5кА", ["Автоматические выключатели"], false),
+  doc("a25", "Автоматический выключатель 3Р 25А", ["Автоматические выключатели"]),
+  doc("uzo", "Авт УЗО АД14 4п 32А 30мА", ["Автоматические выключатели"]),
+  doc("cjx", "Магнитный пускатель (Контактор) CJX2-1210", ["Коммутационная аппаратура"]),
+  doc("km", "Контактор КМИ-11210 12А", ["Коммутационная аппаратура"]),
+  doc("sip", "Провод СИП-2 4×16", ["Кабель и провод"]),
+  doc("sku", "Кабель АВВГ 2×2,5", [], true, "KAB-1002"),
+  doc("sku2", "Кабель АВВГ 2×25", [], true, "KAB-10021"),
+];
+const index = buildSearchIndex(products, DEFAULT_SYNONYM_GROUPS);
+const ids = (q: string) => search(index, q).ids;
+
+describe("search engine", () => {
+  it("автомат 16А finds 16 A breakers (curve notation too), not 25 A", () => {
+    const r = ids("автомат 16А");
+    expect(r.slice(0, 2).sort()).toEqual(["a16", "a16b"]);
+    expect(r).not.toContain("a25");
+    expect(ids("автомат 16a")).toEqual(r);
+  });
+
+  it("in-stock wins a tie", () => {
+    const r = ids("автомат 16А");
+    expect(r.indexOf("a16")).toBeLessThan(r.indexOf("a16b"));
+  });
+
+  it("compares marks as whole words: ввг 3*2,5 → ВВГ first, never АВВГ", () => {
+    const r = ids("ввг 3*2,5");
+    expect(r[0]).toBe("vvg325");
+    expect(r).not.toContain("avvg325");
+    expect(ids("ВВГ 3х2.5")[0]).toBe("vvg325");
+  });
+
+  it("falls back to transliteration / layout with a corrected query", () => {
+    const vvg = search(index, "vvg");
+    expect(vvg.correctedQuery).toBe("ввг");
+    expect(vvg.ids).toContain("vvg325");
+    const dduu = search(index, "dduu");
+    expect(dduu.correctedQuery).toBe("ввг");
+    expect(dduu.ids).toContain("vvg325");
+  });
+
+  it("tolerates one typo in a long word", () => {
+    expect(ids("кабль ввг")[0]).toBe("vvg325");
+  });
+
+  it("uses synonyms: пускатель → контакторы, узо 30ма", () => {
+    expect(ids("пускатель")).toEqual(expect.arrayContaining(["cjx", "km"]));
+    expect(ids("узо 30ма")).toEqual(["uzo"]);
+  });
+
+  it("сип2 4х16 matches СИП-2 4×16", () => {
+    expect(ids("сип2 4х16")).toEqual(["sip"]);
+  });
+
+  it("an exact article returns exactly one product; a prefix ranks first", () => {
+    expect(search(index, "KAB-1002")).toMatchObject({ ids: ["sku"], exactSku: true });
+    expect(ids("kab 1002")[0]).toBe("sku");
+  });
+
+  it("nonsense finds nothing but still offers similar products", () => {
+    expect(ids("абракадабра")).toEqual([]);
+    expect(similarProducts(index, "абракадабра", 4)).toHaveLength(4);
+  });
+});
