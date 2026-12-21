@@ -34,16 +34,18 @@ export function FacetCheckboxList<T extends string | number>({
   }
 
   const selectedValues = new Set(selected);
-  const ordered = [
-    ...options.filter((option) => selectedValues.has(option.value)),
-    ...options.filter((option) => !selectedValues.has(option.value)),
-  ];
+  // Options keep the order the server gives them (stable: catalog order / alphabet / number).
+  // Selecting a value must never move it or its neighbours — a jumping list is hard to use.
   const query = search.trim().toLocaleLowerCase();
   const matching = query
-    ? ordered.filter((option) => option.label.toLocaleLowerCase().includes(query))
-    : ordered;
+    ? options.filter((option) => option.label.toLocaleLowerCase().includes(query))
+    : options;
+  // A selected value below the fold opens the list instead of jumping to the top.
+  const selectedBelowFold = matching
+    .slice(collapseAfter)
+    .some((option) => selectedValues.has(option.value));
   const visible =
-    query || expanded ? matching : matching.slice(0, Math.max(collapseAfter, selected.length));
+    query || expanded || selectedBelowFold ? matching : matching.slice(0, collapseAfter);
   const hiddenCount = matching.length - visible.length;
 
   return (
