@@ -10,6 +10,7 @@ import { PrismaClient, AttributeType, PriceKind, ProductBadge, Prisma } from "@p
 import { catalogProducts } from "../src/config/catalog-data";
 import { manufacturers } from "../src/config/manufacturers";
 import { hash } from "bcryptjs";
+import { enrichCatalog } from "../src/lib/catalog-enrichment";
 
 const prisma = new PrismaClient();
 
@@ -248,6 +249,10 @@ async function main() {
       });
     }
   }
+
+  // Product "Тип" + title-derived filter values (ток, марка, жилы × сечение…)
+  const enrichment = await enrichCatalog(prisma, { dryRun: false });
+  console.log("Types/parameters filled:", enrichment.valuesCreated);
 
   // Demo accounts for the portal (личный кабинет). Passwords are bcrypt-hashed.
   // Credentials: admin@aimag.kz / manager@aimag.kz / client@aimag.kz — all "aimag123".

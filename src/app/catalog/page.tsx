@@ -97,31 +97,29 @@ export default async function CatalogPage({ searchParams }: PageProps) {
   const faqLd = seo ? buildFaqJsonLd(seo.faq) : null;
 
   // Secondary blocks live under the first row of products so the products themselves
-  // are on the first screen (desktop and phone); both are compact disclosures.
+  // are on the first screen (desktop and phone).
   const afterFirstRow =
     (showCategoryContent && seoArticles.length > 0) || category ? (
       <div className="grid gap-3 md:grid-cols-2">
         {showCategoryContent && seoArticles.length > 0 && (
-          <details className="group rounded-xl border border-border bg-card p-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-primary">
-              Что подготовить для заказа
-              <span className="text-muted-foreground transition-transform group-open:rotate-180">
-                ▾
-              </span>
-            </summary>
-            <ul className="mt-2 space-y-2">
+          <nav
+            aria-label="Руководства по категории"
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <p className="text-sm font-semibold text-primary">Что подготовить для заказа</p>
+            <ul className="mt-2 space-y-1">
               {seoArticles.slice(0, 3).map((article) => (
                 <li key={article.slug}>
                   <Link
                     href={`/blog/${article.slug}`}
-                    className="text-sm text-signal-700 underline underline-offset-2"
+                    className="inline-block py-1.5 text-sm text-signal-700 underline underline-offset-2"
                   >
                     {article.title}
                   </Link>
                 </li>
               ))}
             </ul>
-          </details>
+          </nav>
         )}
         {category && (
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4 sm:flex-row sm:items-center sm:justify-between">

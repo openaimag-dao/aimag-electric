@@ -16,17 +16,32 @@ import { logger } from "@/lib/logger";
 /**
  * Keeps one in-memory SearchIndex per server instance (see lib/search/engine.ts
  * for why in-memory: normalization, synonyms, typo tolerance and ranking
- * can't be expressed as an ILIKE). Rebuilt at most every INDEX_TTL_MS, or
- * immediately after an admin edit calls invalidateSearchIndex(). Building
- * ~3k products takes ~100 ms and one query.
+ * can't be expressed as an ILIKE). Each search first reads a tiny catalog
+ * "signature" (published count + last product change + synonyms' last
+ * change) and rebuilds only when it moved — so a product created in the
+ * admin, by a 1С import or on another serverless instance is searchable on
+ * the next request, while the steady state costs one cheap query.
+ * Building ~3k products takes ~100 ms and one query.
  */
-const INDEX_TTL_MS = 5 * 60_000;
-
-let current: { index: SearchIndex; builtAt: number } | null = null;
-let building: Promise<SearchIndex> | null = null;
+let current: { index: SearchIndex; signature: string } | null = null;
+let building: { promise: Promise<SearchIndex>; signature: string } | null = null;
 
 export function invalidateSearchIndex() {
   current = null;
+}
+
+async function catalogSignature(): Promise<string> {
+  const [p] = await prisma.$queryRaw<{ n: bigint; t: Date | null }[]>`
+    SELECT COUNT(*)::bigint AS n, MAX("updatedAt") AS t FROM "Product" WHERE published = true`;
+  let syn = "none"; // SearchSynonym not created yet — defaults are used
+  try {
+    const [r] = await prisma.$queryRaw<{ n: bigint; t: Date | null }[]>`
+      SELECT COUNT(*)::bigint AS n, MAX("updatedAt") AS t FROM "SearchSynonym"`;
+    syn = `${r.n}:${r.t?.getTime() ?? 0}`;
+  } catch {
+    /* keep "none" */
+  }
+  return `${p.n}:${p.t?.getTime() ?? 0}|${syn}`;
 }
 
 async function buildIndex(): Promise<SearchIndex> {
@@ -42,7 +57,7 @@ async function buildIndex(): Promise<SearchIndex> {
         category: { select: { title: true } },
         stock: { select: { quantity: true } },
         values: {
-          select: { valueString: true, attribute: { select: { key: true } } },
+          select: { valueString: true },
           where: { valueString: { not: null } },
         },
       },
@@ -62,9 +77,7 @@ async function buildIndex(): Promise<SearchIndex> {
       extra: [
         r.brand.name === "Без бренда" ? "" : r.brand.name,
         r.category.title,
-        ...r.values
-          .filter((v) => v.valueString && v.attribute.key !== "dataCheck")
-          .map((v) => v.valueString!),
+        ...r.values.map((v) => v.valueString ?? ""),
       ].filter(Boolean),
     })),
     synonyms.map((g) => g.phrases)
@@ -72,19 +85,27 @@ async function buildIndex(): Promise<SearchIndex> {
 }
 
 export async function getSearchIndex(): Promise<SearchIndex> {
-  if (current && Date.now() - current.builtAt < INDEX_TTL_MS) return current.index;
-  if (!building) {
-    building = buildIndex()
-      .then((index) => {
-        current = { index, builtAt: Date.now() };
-        return index;
-      })
-      .finally(() => {
-        building = null;
-      });
+  let signature: string;
+  try {
+    signature = await catalogSignature();
+  } catch (e) {
+    logger.error("search.signature_failed", { error: String(e) });
+    signature = current?.signature ?? "unknown";
   }
-  // Serve the stale index while a rebuild is in flight, if there is one.
-  return current?.index ?? building;
+  if (current && current.signature === signature) return current.index;
+  if (!building || building.signature !== signature) {
+    const promise = buildIndex().then((index) => {
+      current = { index, signature };
+      return index;
+    });
+    building = { promise, signature };
+    promise
+      .finally(() => {
+        if (building?.promise === promise) building = null;
+      })
+      .catch(() => undefined); // the caller awaiting `promise` gets the error
+  }
+  return building.promise;
 }
 
 /** Per-request memoized: the listing, its count and every facet share one search run. */

@@ -11,7 +11,12 @@
  *  - numeric codes (e.g. "10205") never become a type.
  */
 
+import { mergedCategorySlugs } from "@/config/category-merges";
+
 export const OTHER_TYPE = "Прочее";
+
+/** Old category slugs (kabeli, provoda, izolyatory, mufty) use the rules of the category that absorbed them. */
+const canonicalSlug = (slug: string) => mergedCategorySlugs[slug] ?? slug;
 
 export interface TypeRule {
   type: string;
@@ -264,7 +269,8 @@ export function materialFromMark(mark: string): string | null {
   return null;
 }
 
-export function extractParams(title: string, categorySlug: string): ExtractedParams {
+export function extractParams(title: string, rawCategorySlug: string): ExtractedParams {
+  const categorySlug = canonicalSlug(rawCategorySlug);
   const t = title.replace(/ё/g, "е");
   const p: ExtractedParams = {};
 
