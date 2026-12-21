@@ -13,7 +13,7 @@ export function CartBadge() {
     <Link
       href="/cart"
       aria-label={`Корзина: ${count} позиций`}
-      className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
+      className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary xl:size-9"
     >
       <ShoppingCart className="size-5" />
       {count > 0 && (

@@ -30,7 +30,7 @@ export function CompareToggleButton({
         }
       }}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-full bg-background/90 text-steel-500 shadow-sm backdrop-blur transition-colors hover:text-signal-700",
+        "inline-flex size-11 items-center justify-center rounded-full bg-background/90 text-steel-500 shadow-sm backdrop-blur transition-colors hover:text-signal-700 lg:size-8",
         active && "text-signal-700",
         className
       )}

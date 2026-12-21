@@ -12,6 +12,8 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 
+import { REVIEW_FLAG_DDL } from "../../src/lib/review-flag-ddl";
+
 const apply = process.argv.includes("--apply");
 const prisma = new PrismaClient();
 const log = (s: string) => console.log(`${apply ? "APPLY" : "DRY  "} ${s}`);
@@ -54,6 +56,7 @@ async function flag(sku: string, message: string) {
 }
 
 async function main() {
+  if (apply) for (const ddl of REVIEW_FLAG_DDL) await prisma.$executeRawUnsafe(ddl);
   // KAB-1002 «Кабель АВВГ 2×2,5»: АВВГ is a ≤1 кВ cable — 10 кВ is impossible.
   await setAttr("KAB-1002", "voltage", 10, 0.66);
   // Its photo shows three copper cores and another site's watermark — remove it;

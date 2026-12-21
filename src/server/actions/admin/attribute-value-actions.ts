@@ -1,5 +1,6 @@
 "use server";
 
+import { productQualityWarnings } from "@/server/services/product-quality-service";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -182,7 +183,7 @@ export interface ProductSpecFieldInput {
 export async function saveProductSpecs(
   productId: string,
   fields: ProductSpecFieldInput[]
-): Promise<ActionResult> {
+): Promise<ActionResult<{ warnings: string[] }>> {
   await requireStaff();
   try {
     for (const f of fields) {
@@ -216,7 +217,7 @@ export async function saveProductSpecs(
     });
     revalidate();
     revalidatePath("/admin/products");
-    return ok();
+    return ok({ warnings: await productQualityWarnings(productId) });
   } catch (e) {
     return fail(prismaError(e));
   }

@@ -58,7 +58,7 @@ export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[]
           <h2 id="similar-heading" className="font-display text-lg font-semibold text-primary">
             Возможно, вы искали…
           </h2>
-          <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {similar.slice(0, 8).map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

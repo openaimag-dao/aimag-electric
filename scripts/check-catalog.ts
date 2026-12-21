@@ -14,6 +14,8 @@ import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 
+import { REVIEW_FLAG_DDL } from "../src/lib/review-flag-ddl";
+
 import { checkBrand, checkProduct, QUALITY_RULE_LABELS } from "../src/lib/catalog-quality-rules";
 import { BRAND_DIRECTORY } from "../src/config/brand-directory";
 
@@ -22,6 +24,7 @@ const csv = (v: string | number | null | undefined) => `"${String(v ?? "").repla
 async function main() {
   const flag = process.argv.includes("--flag");
   const prisma = new PrismaClient();
+  if (flag) for (const ddl of REVIEW_FLAG_DDL) await prisma.$executeRawUnsafe(ddl);
   const products = await prisma.product.findMany({
     select: {
       id: true,

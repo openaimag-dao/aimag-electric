@@ -20,22 +20,23 @@ export function PurchasePanel({
 }) {
   const primaryDoc = product.documents[0];
 
+  // Only facts we actually know — an empty field is omitted, not shown as "уточняется".
   const facts = [
-    { icon: Clock, label: "Срок поставки", value: product.leadTime },
+    product.leadTime ? { icon: Clock, label: "Срок поставки", value: product.leadTime } : null,
     { icon: Truck, label: "Доставка", value: "По всему Казахстану" },
-    { icon: ShieldCheck, label: "Гарантия", value: product.warranty },
+    product.warranty ? { icon: ShieldCheck, label: "Гарантия", value: product.warranty } : null,
     product.packaging ? { icon: Package, label: "Отгрузка", value: product.packaging } : null,
   ].filter(Boolean) as { icon: typeof Clock; label: string; value: string }[];
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <AvailabilityBadge status={product.availability} lowStock={product.lowStock} />
         <span className="font-mono text-xs text-muted-foreground">Арт. {product.sku}</span>
       </div>
 
-      <div className="mt-4">
-        <ProductPrice price={product.price} unit={product.unit} className="text-3xl" />
+      <div className="mt-3 sm:mt-4">
+        <ProductPrice price={product.price} unit={product.unit} className="text-2xl sm:text-3xl" />
         {product.price !== null && (
           <p className="mt-1 text-xs text-muted-foreground">
             Цена указана без НДС.{" "}
@@ -54,26 +55,7 @@ export function PurchasePanel({
         )}
       </div>
 
-      <Separator className="my-5" />
-
-      <dl className="space-y-3">
-        {facts.map((fact) => {
-          const Icon = fact.icon;
-          return (
-            <div key={fact.label} className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-signal-700">
-                <Icon className="size-4" />
-              </span>
-              <div>
-                <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                <dd className="text-sm font-medium text-primary">{fact.value}</dd>
-              </div>
-            </div>
-          );
-        })}
-      </dl>
-
-      <Separator className="my-5" />
+      <Separator className="my-4 sm:my-5" />
 
       {/* Actions */}
       <div className="flex flex-col gap-2.5">
@@ -97,25 +79,44 @@ export function PurchasePanel({
         )}
       </div>
 
+      <Separator className="my-5" />
+
+      <dl className="space-y-3">
+        {facts.map((fact) => {
+          const Icon = fact.icon;
+          return (
+            <div key={fact.label} className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-signal-700">
+                <Icon className="size-4" />
+              </span>
+              <div>
+                <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+                <dd className="text-sm font-medium text-primary">{fact.value}</dd>
+              </div>
+            </div>
+          );
+        })}
+      </dl>
+
       <nav
         aria-label="Условия покупки"
         className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs"
       >
         <Link
           href="/dostavka"
-          className="text-steel-700 underline underline-offset-4 hover:text-primary"
+          className="inline-block py-3 text-steel-700 underline underline-offset-4 hover:text-primary sm:py-0"
         >
           Доставка и самовывоз
         </Link>
         <Link
           href="/oplata"
-          className="text-steel-700 underline underline-offset-4 hover:text-primary"
+          className="inline-block py-3 text-steel-700 underline underline-offset-4 hover:text-primary sm:py-0"
         >
           Оплата
         </Link>
         <Link
           href="/garantiya"
-          className="text-steel-700 underline underline-offset-4 hover:text-primary"
+          className="inline-block py-3 text-steel-700 underline underline-offset-4 hover:text-primary sm:py-0"
         >
           Гарантия
         </Link>

@@ -96,7 +96,14 @@ export function Header({
             to cart" has nowhere obvious to go. Compare/favorites stay
             drawer-only; cart is the one action a customer needs mid-browse,
             right after tapping "В корзину". */}
-        <div className="ml-auto flex items-center xl:hidden">
+        <div className="ml-auto flex items-center gap-1 xl:hidden">
+          <a
+            href={`tel:${siteConfig.contacts.phone.replace(/[\s()-]/g, "")}`}
+            aria-label={`Позвонить: ${siteConfig.contacts.phone}`}
+            className="inline-flex size-11 items-center justify-center rounded-md text-primary transition-colors hover:bg-secondary"
+          >
+            <Phone className="size-5" />
+          </a>
           <CartBadge />
         </div>
 

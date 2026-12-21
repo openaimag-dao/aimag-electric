@@ -30,11 +30,12 @@ const UNIT_ALIASES: [RegExp, string][] = [
   [/^(?:в|v)$/, "в"],
   [/^(?:p|р|п|pol|полюс[а-я]*)$/, "p"],
   [/^(?:мм|mm)$/, "мм"],
+  [/^(?:кг|kg)$/, "кг"],
 ];
 
 /** Unit suffixes as they may follow a number; longest first so "мм2" wins over "мм" and "ма" over "м". */
 const UNIT_RE =
-  /^(мм2|мм²|mm2|mm²|кв\.?мм|ква|kva|квт|kw|кв|kv|ма|ma|mа|мa|ка|ka|вт|мм|mm|а|a|в|v|w|p|р|п)(?![a-zа-я0-9])/;
+  /^(мм2|мм²|mm2|mm²|кв\.?мм|ква|kva|квт|kw|кв|kv|кг|kg|ма|ma|mа|мa|ка|ka|вт|мм|mm|а|a|в|v|w|p|р|п)(?![a-zа-я0-9])/;
 
 const CABLE_MARK_NG = /^(а?[бвгджзклмнпрстфхцчшщ]{1,6})нг$/;
 

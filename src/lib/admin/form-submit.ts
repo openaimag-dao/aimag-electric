@@ -9,7 +9,7 @@ import type { ActionResult } from "@/server/actions/action-result";
  * shows an error toast. Centralizes the boilerplate every admin form repeated.
  */
 export function handleFormResult<T extends FieldValues>(
-  result: ActionResult,
+  result: ActionResult<unknown>,
   {
     setError,
     onDone,

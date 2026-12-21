@@ -218,7 +218,10 @@ function scoreDocs(index: SearchIndex, slots: Slot[], requireAll: boolean): Scor
         let ok = true;
         for (const qt of alt.toks) {
           let tokBest = 0;
-          for (const [v, s] of cand(qt)) {
+          // Synonym phrases match exactly — no prefix/typo widening on top of a synonym
+          // ("кабель медный" must not catch "наконечники кабельные медные").
+          const pool = alt.mult < 1 ? new Map([[qt.t, 3]]) : cand(qt);
+          for (const [v, s] of pool) {
             const w = doc.tokens.get(v);
             if (w === undefined) continue;
             const val = s * w;

@@ -56,26 +56,26 @@ export function Hero({
         <circle cx="720" cy="440" r="4" fill="hsl(var(--accent))" />
       </svg>
 
-      <div className="container relative grid items-center gap-14 py-20 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:py-28">
+      <div className="container relative grid items-center gap-10 py-6 sm:py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-28">
         {/* Left column */}
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-signal/40 bg-signal/10 px-3 py-1 font-mono text-xs font-medium uppercase tracking-wider text-signal">
+          <span className="inline-flex items-center gap-2 rounded-full border border-signal/40 bg-signal/10 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-signal sm:text-xs">
             <ShieldCheck className="size-3.5" />
             Электротехника для бизнеса · Казахстан
           </span>
 
-          <h1 className="mt-6 text-balance font-display text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="mt-4 text-balance font-display text-[1.7rem] font-bold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-[3.4rem]">
             Электротехника для промышленных проектов —
             <span className="text-signal"> с подбором под задачу</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-steel-300">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-steel-300 sm:mt-6 sm:text-lg">
             Кабели, провода, изоляторы, СИП, муфты и высоковольтное оборудование. Запросите
             коммерческое предложение с подбором и доставкой по Казахстану.
           </p>
 
-          {/* Catalog search */}
-          <div className="mt-8 max-w-xl">
+          {/* Catalog search — on phones the header search is the one search field (no duplicate). */}
+          <div className="mt-8 hidden max-w-xl md:block">
             <CatalogSearch />
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-steel-400">
               <span className="text-steel-500">Популярное:</span>
@@ -95,9 +95,9 @@ export function Hero({
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-8 sm:flex sm:flex-row sm:gap-3">
             <QuoteDialog>
-              <Button variant="signal" size="lg">
+              <Button variant="signal" size="lg" className="px-3 sm:px-8">
                 <FileText />
                 Запросить КП
               </Button>
@@ -106,17 +106,18 @@ export function Hero({
               asChild
               variant="outline"
               size="lg"
-              className="border-steel-600 bg-transparent text-white hover:bg-steel-800 hover:text-white"
+              className="border-steel-600 bg-transparent px-3 text-white hover:bg-steel-800 hover:text-white sm:px-8"
             >
               <Link href="/catalog">
-                Перейти в каталог
+                <span className="sm:hidden">В каталог</span>
+                <span className="hidden sm:inline">Перейти в каталог</span>
                 <ArrowRight />
               </Link>
             </Button>
           </div>
           <Link
             href="/elektromontazh"
-            className="mt-5 inline-block text-sm font-medium text-steel-200 underline-offset-4 hover:text-signal hover:underline"
+            className="mt-4 inline-block py-2 text-sm font-medium text-steel-200 underline-offset-4 hover:text-signal hover:underline"
           >
             Нужны электромонтажные работы под ключ? Узнать подробнее →
           </Link>

@@ -76,28 +76,30 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
       </div>
 
       <Accordion type="multiple" defaultValue={DEFAULT_OPEN} className="px-4">
-        {/* Категории */}
-        <AccordionItem value="categories">
-          <AccordionTrigger>Категории</AccordionTrigger>
-          <AccordionContent>
-            {filters.categories.length > 0 && (
-              <button
-                type="button"
-                onClick={() => selectCategory(null)}
-                className="mb-1 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
-              >
-                ← Все категории
-              </button>
-            )}
-            <FacetCheckboxList
-              mode="single"
-              options={facets.categories}
-              selected={filters.categories}
-              onToggle={(v) => selectCategory(v)}
-              collapseAfter={8}
-            />
-          </AccordionContent>
-        </AccordionItem>
+        {/* Категории (hidden when the current result has none, e.g. an empty search) */}
+        {(facets.categories.length > 0 || filters.categories.length > 0) && (
+          <AccordionItem value="categories">
+            <AccordionTrigger>Категории</AccordionTrigger>
+            <AccordionContent>
+              {filters.categories.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => selectCategory(null)}
+                  className="mb-1 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
+                >
+                  ← Все категории
+                </button>
+              )}
+              <FacetCheckboxList
+                mode="single"
+                options={facets.categories}
+                selected={filters.categories}
+                onToggle={(v) => selectCategory(v)}
+                collapseAfter={8}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Per-category filters, in the order config/category-filters.ts sets */}
         {facets.layout.map((key) => {

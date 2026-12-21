@@ -12,7 +12,7 @@ export function FavoritesBadge() {
     <Link
       href="/favorites"
       aria-label={`Избранное: ${count} товаров`}
-      className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
+      className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary xl:size-9"
     >
       <Heart className="size-5" />
       {count > 0 && (

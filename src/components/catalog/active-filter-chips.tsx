@@ -104,7 +104,7 @@ export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
           key={chip.key}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-steel-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-steel-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 lg:min-h-0"
         >
           {chip.label}
           <X className="size-3" />

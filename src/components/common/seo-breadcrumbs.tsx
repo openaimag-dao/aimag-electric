@@ -37,7 +37,10 @@ export function SeoBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                   {item.name}
                 </span>
               ) : (
-                <Link href={item.href} className="underline-offset-2 hover:underline">
+                <Link
+                  href={item.href}
+                  className="inline-block py-2.5 underline-offset-2 hover:underline sm:py-0"
+                >
                   {item.name}
                 </Link>
               )}

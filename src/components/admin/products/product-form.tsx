@@ -4,6 +4,7 @@ import * as React from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, TriangleAlert } from "lucide-react";
+import { showQualityWarnings } from "@/components/admin/products/quality-warnings";
 import { handleFormResult } from "@/lib/admin/form-submit";
 
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function ProductForm({
       onDone,
       successMessage: isEdit ? "Товар обновлён" : "Товар создан",
     });
+    showQualityWarnings(result.data?.warnings);
   }
 
   const title = useWatch({ control, name: "title" });

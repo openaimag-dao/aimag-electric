@@ -42,8 +42,8 @@ export function QuantityInput({
     setText(String(n));
   }
 
-  const btnSize = size === "sm" ? "size-7" : "size-9";
-  const inputHeight = size === "sm" ? "h-7" : "h-9";
+  const btnSize = size === "sm" ? "size-11 lg:size-7" : "size-11 lg:size-9";
+  const inputHeight = size === "sm" ? "h-11 lg:h-7" : "h-11 lg:h-9";
 
   return (
     <div

@@ -70,7 +70,10 @@ export function ProductCard({
         </div>
 
         <h3 className="mt-1.5 font-display text-sm font-semibold leading-snug text-primary">
-          <Link href={href} className="transition-colors hover:text-signal-700">
+          <Link
+            href={href}
+            className="flex min-h-11 items-center py-1 transition-colors hover:text-signal-700 lg:block lg:min-h-0"
+          >
             {product.title}
           </Link>
         </h3>
@@ -110,7 +113,7 @@ export function ProductCard({
             }}
           />
           <div className="flex gap-2">
-            <Button asChild variant="outline" size="sm" className="flex-1">
+            <Button asChild variant="outline" size="sm" className="h-11 flex-1 lg:h-9">
               <Link href={href}>Подробнее</Link>
             </Button>
             <QuickViewDialog product={product} />

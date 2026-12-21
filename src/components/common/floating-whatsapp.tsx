@@ -21,6 +21,8 @@ export function FloatingWhatsApp() {
     "Здравствуйте! Подскажите, пожалуйста, по подбору и наличию товара."
   );
   const href = `https://wa.me/${siteConfig.contacts.whatsapp}?text=${text}`;
+  // Product pages have a pinned buy bar on phones (MobileBuyBar) — sit above it.
+  const onProductPage = /^\/catalog\/[^/]+/.test(pathname ?? "");
 
   return (
     <a
@@ -28,9 +30,11 @@ export function FloatingWhatsApp() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Написать в WhatsApp"
-      className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#1FB855] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1FB855] md:bottom-6 md:right-6"
+      className={`fixed right-3 z-40 flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#1FB855] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1FB855] md:bottom-6 md:right-6 md:size-14 ${
+        onProductPage ? "bottom-[5.25rem] lg:bottom-6" : "bottom-4"
+      }`}
     >
-      <MessageCircle className="h-7 w-7" />
+      <MessageCircle className="size-5 md:size-7" />
     </a>
   );
 }

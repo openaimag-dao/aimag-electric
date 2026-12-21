@@ -197,7 +197,7 @@ export function SearchBar({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder ?? "Поиск: ВВГ 3×2,5, автомат 16А, СИП…"}
+        placeholder={placeholder ?? "Поиск по каталогу"}
         aria-label="Поиск по каталогу"
         role="combobox"
         aria-expanded={showDropdown}

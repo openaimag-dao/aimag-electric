@@ -41,9 +41,10 @@ export interface ProductDetail extends CatalogProduct {
   documents: ProductDocument[];
   reviews: ProductReview[];
   /** Срок поставки, человекочитаемо. */
-  leadTime: string;
+  /** null when unknown — the UI then omits the row instead of "уточняется". */
+  leadTime: string | null;
   /** Гарантия. */
-  warranty: string;
+  warranty: string | null;
   /** Единица кратности отгрузки, напр. "бухта 100 м". */
   packaging?: string;
   /** Lowest quantity with a real wholesale price on record — never the discounted amount itself. */
