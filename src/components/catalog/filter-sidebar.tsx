@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Loader2, X } from "lucide-react";
 
 import {
@@ -15,14 +16,29 @@ import { PriceFilter } from "@/components/catalog/price-filter";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { activeFilterCount, emptyFilters, type CatalogFacets } from "@/lib/catalog";
 
+/** Every filter section starts expanded — they are few per category now. */
+const sectionId = (key: string) => `f-${key}`;
 const DEFAULT_OPEN = [
-  "attr-catalogType",
   "categories",
-  "manufacturers",
   "price",
   "availability",
-  "material",
-  "cross-section",
+  ...[
+    "catalogType",
+    "manufacturers",
+    "material",
+    "cores",
+    "crossSection",
+    "voltage",
+    "cableMark",
+    "execution",
+    "ratedCurrent",
+    "poles",
+    "curve",
+    "breakingCapacity",
+    "leakageCurrent",
+    "coilVoltage",
+    "power",
+  ].map(sectionId),
 ];
 
 export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
@@ -60,21 +76,6 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
       </div>
 
       <Accordion type="multiple" defaultValue={DEFAULT_OPEN} className="px-4">
-        {facets.dynamicAttributes
-          .filter((facet) => facet.key === "catalogType")
-          .map((facet) => (
-            <AccordionItem key={facet.key} value={`attr-${facet.key}`}>
-              <AccordionTrigger>{facet.name}</AccordionTrigger>
-              <AccordionContent>
-                <FacetCheckboxList
-                  options={facet.options}
-                  selected={filters.attrs[facet.key] ?? []}
-                  onToggle={(value) => toggleAttr(facet.key, value)}
-                  collapseAfter={8}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
         {/* Категории */}
         <AccordionItem value="categories">
           <AccordionTrigger>Категории</AccordionTrigger>
@@ -83,7 +84,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
               <button
                 type="button"
                 onClick={() => selectCategory(null)}
-                className="mb-1 inline-flex items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
+                className="mb-1 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
               >
                 ← Все категории
               </button>
@@ -98,19 +99,84 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           </AccordionContent>
         </AccordionItem>
 
-        {/* Производители */}
-        {facets.manufacturers.length > 0 && (
-          <AccordionItem value="manufacturers">
-            <AccordionTrigger>Производители</AccordionTrigger>
-            <AccordionContent>
-              <FacetCheckboxList
-                options={facets.manufacturers}
-                selected={filters.manufacturers}
-                onToggle={(v) => toggle("manufacturers", v)}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        )}
+        {/* Per-category filters, in the order config/category-filters.ts sets */}
+        {facets.layout.map((key) => {
+          const section = (title: string, body: React.ReactNode, show: boolean): React.ReactNode =>
+            show ? (
+              <AccordionItem key={key} value={sectionId(key)}>
+                <AccordionTrigger>{title}</AccordionTrigger>
+                <AccordionContent>{body}</AccordionContent>
+              </AccordionItem>
+            ) : null;
+          switch (key) {
+            case "manufacturers":
+              return section(
+                "Производитель",
+                <FacetCheckboxList
+                  options={facets.manufacturers}
+                  selected={filters.manufacturers}
+                  onToggle={(v) => toggle("manufacturers", v)}
+                />,
+                facets.manufacturers.length > 0
+              );
+            case "material":
+              return section(
+                "Материал",
+                <FacetCheckboxList
+                  options={facets.materials}
+                  selected={filters.materials}
+                  onToggle={(v) => toggle("materials", v)}
+                />,
+                facets.materials.length > 0
+              );
+            case "cores":
+              return section(
+                "Количество жил",
+                <FacetCheckboxList
+                  options={facets.cores}
+                  selected={filters.cores}
+                  onToggle={(v) => toggleNum("cores", v)}
+                  collapseAfter={8}
+                />,
+                facets.cores.length > 0
+              );
+            case "crossSection":
+              return section(
+                "Сечение, мм²",
+                <FacetCheckboxList
+                  options={facets.crossSections}
+                  selected={filters.crossSections}
+                  onToggle={(v) => toggleNum("crossSections", v)}
+                  collapseAfter={8}
+                />,
+                facets.crossSections.length > 0
+              );
+            case "voltage":
+              return section(
+                "Напряжение, кВ",
+                <FacetCheckboxList
+                  options={facets.voltages}
+                  selected={filters.voltages}
+                  onToggle={(v) => toggleNum("voltages", v)}
+                />,
+                facets.voltages.length > 0
+              );
+            default: {
+              const facet = facets.dynamicAttributes.find((f) => f.key === key);
+              if (!facet) return null;
+              return section(
+                `${facet.name}${facet.unit ? `, ${facet.unit}` : ""}`,
+                <FacetCheckboxList
+                  options={facet.options}
+                  selected={filters.attrs[facet.key] ?? []}
+                  onToggle={(v) => toggleAttr(facet.key, v)}
+                  collapseAfter={key === "catalogType" ? 10 : 8}
+                />,
+                true
+              );
+            }
+          }
+        })}
 
         {/* Цена */}
         <AccordionItem value="price">
@@ -126,12 +192,12 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
         </AccordionItem>
 
         {/* Наличие */}
-        <AccordionItem value="availability">
+        <AccordionItem value="availability" className="border-b-0">
           <AccordionTrigger>Наличие</AccordionTrigger>
           <AccordionContent>
             <label
               htmlFor="in-stock-only"
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70"
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70"
             >
               <Checkbox
                 id="in-stock-only"
@@ -144,91 +210,6 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
             </label>
           </AccordionContent>
         </AccordionItem>
-
-        {/* Материал */}
-        {facets.materials.length > 0 && (
-          <AccordionItem value="material">
-            <AccordionTrigger>Материал</AccordionTrigger>
-            <AccordionContent>
-              <FacetCheckboxList
-                options={facets.materials}
-                selected={filters.materials}
-                onToggle={(v) => toggle("materials", v)}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        )}
-
-        {/* Количество жил */}
-        {facets.cores.length > 0 && (
-          <AccordionItem value="cores">
-            <AccordionTrigger>Количество жил</AccordionTrigger>
-            <AccordionContent>
-              <FacetCheckboxList
-                options={facets.cores}
-                selected={filters.cores}
-                onToggle={(v) => toggleNum("cores", v)}
-                emptyHint="Неприменимо к выбранным категориям"
-              />
-            </AccordionContent>
-          </AccordionItem>
-        )}
-
-        {/* Сечение */}
-        {facets.crossSections.length > 0 && (
-          <AccordionItem value="cross-section">
-            <AccordionTrigger>Сечение, мм²</AccordionTrigger>
-            <AccordionContent>
-              <FacetCheckboxList
-                options={facets.crossSections}
-                selected={filters.crossSections}
-                onToggle={(v) => toggleNum("crossSections", v)}
-                collapseAfter={8}
-                emptyHint="Неприменимо к выбранным категориям"
-              />
-            </AccordionContent>
-          </AccordionItem>
-        )}
-
-        {/* Напряжение */}
-        {facets.voltages.length > 0 && (
-          <AccordionItem
-            value="voltage"
-            className={facets.dynamicAttributes.length ? "" : "border-b-0"}
-          >
-            <AccordionTrigger>Напряжение, кВ</AccordionTrigger>
-            <AccordionContent>
-              <FacetCheckboxList
-                options={facets.voltages}
-                selected={filters.voltages}
-                onToggle={(v) => toggleNum("voltages", v)}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        )}
-
-        {/* Прочие характеристики — генерируются из реально присутствующих в выборке атрибутов */}
-        {facets.dynamicAttributes
-          .filter((facet) => facet.key !== "catalogType")
-          .map((facet, i) => (
-            <AccordionItem
-              key={facet.key}
-              value={`attr-${facet.key}`}
-              className={i === facets.dynamicAttributes.length - 1 ? "border-b-0" : ""}
-            >
-              <AccordionTrigger>
-                {facet.name}
-                {facet.unit ? `, ${facet.unit}` : ""}
-              </AccordionTrigger>
-              <AccordionContent>
-                <FacetCheckboxList
-                  options={facet.options}
-                  selected={filters.attrs[facet.key] ?? []}
-                  onToggle={(v) => toggleAttr(facet.key, v)}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
       </Accordion>
 
       <Separator />

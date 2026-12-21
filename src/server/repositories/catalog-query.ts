@@ -5,8 +5,6 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PAGE_SIZE } from "@/config/catalog-sort";
 import {
-  PRODUCT_TYPE,
-  PRODUCT_TYPE_KEY,
   EFFECTIVE_PRICE_TIYN,
   FROM,
   whereSql,
@@ -14,6 +12,7 @@ import {
   type FilterDimension,
 } from "@/lib/catalog-query-builder";
 import type { CatalogFilters } from "@/types/catalog";
+import { resolveSearch } from "@/server/services/search-service";
 
 export type { FilterDimension };
 
@@ -41,9 +40,15 @@ export interface CatalogPageIds {
   pageCount: number;
 }
 
+/** Engine-ranked ids for the query (null when there is no query) — memoized per request. */
+async function searchIdsFor(filters: CatalogFilters): Promise<string[] | null> {
+  return filters.q.trim() ? (await resolveSearch(filters.q.trim())).ids : null;
+}
+
 /** Which ids belong on the requested (clamped) page, in the requested order — see catalogService.query(). */
 export async function findCatalogPageIds(filters: CatalogFilters): Promise<CatalogPageIds> {
-  const where = whereSql(filters);
+  const searchIds = await searchIdsFor(filters);
+  const where = whereSql(filters, undefined, searchIds);
   const [{ count }] = await prisma.$queryRaw<{ count: bigint }[]>(
     Prisma.sql`SELECT COUNT(*)::bigint AS count ${FROM} WHERE ${where}`
   );
@@ -55,7 +60,7 @@ export async function findCatalogPageIds(filters: CatalogFilters): Promise<Catal
   if (total === 0) return { ids: [], total, page, pageCount };
 
   const rows = await prisma.$queryRaw<{ id: string }[]>(
-    Prisma.sql`SELECT p.id ${FROM} WHERE ${where} ORDER BY ${orderBySql(filters.sort)} LIMIT ${PAGE_SIZE} OFFSET ${offset}`
+    Prisma.sql`SELECT p.id ${FROM} WHERE ${where} ORDER BY ${orderBySql(filters.sort, searchIds)} LIMIT ${PAGE_SIZE} OFFSET ${offset}`
   );
   return { ids: rows.map((r) => r.id), total, page, pageCount };
 }
@@ -78,16 +83,18 @@ export interface RawFacetRow {
 
 /** Category facet: value = Category.slug (matches CatalogFilters.categories). */
 export async function facetCategories(filters: CatalogFilters): Promise<RawFacetRow[]> {
+  const ids = await searchIdsFor(filters);
   const rows = await prisma.$queryRaw<{ value: string; count: bigint }[]>(
-    Prisma.sql`SELECT c.slug AS value, COUNT(*)::bigint AS count ${FROM} WHERE ${whereSql(filters, "categories")} GROUP BY c.slug`
+    Prisma.sql`SELECT c.slug AS value, COUNT(*)::bigint AS count ${FROM} WHERE ${whereSql(filters, "categories", ids)} GROUP BY c.slug`
   );
   return rows.map((r) => ({ value: r.value, count: Number(r.count) }));
 }
 
 /** Manufacturer facet: value = Brand.name (matches CatalogFilters.manufacturers). */
 export async function facetManufacturers(filters: CatalogFilters): Promise<RawFacetRow[]> {
+  const ids = await searchIdsFor(filters);
   const rows = await prisma.$queryRaw<{ value: string; count: bigint }[]>(
-    Prisma.sql`SELECT b.name AS value, COUNT(*)::bigint AS count ${FROM} WHERE ${whereSql(filters, "manufacturers")} GROUP BY b.name`
+    Prisma.sql`SELECT b.name AS value, COUNT(*)::bigint AS count ${FROM} WHERE ${whereSql(filters, "manufacturers", ids)} GROUP BY b.name`
   );
   return rows.map((r) => ({ value: r.value, count: Number(r.count) }));
 }
@@ -98,22 +105,14 @@ export async function facetAttribute(
   key: string,
   exclude: FilterDimension
 ): Promise<RawFacetRow[]> {
+  const ids = await searchIdsFor(filters);
   const rows = await prisma.$queryRaw<{ value: string; count: bigint }[]>(
     Prisma.sql`SELECT COALESCE(av."valueString", av."valueNumber"::text) AS value, COUNT(*)::bigint AS count
       ${FROM}
       JOIN "AttributeValue" av ON av."productId" = p.id
       JOIN "Attribute" a ON a.id = av."attributeId" AND a.key = ${key}
-      WHERE ${whereSql(filters, exclude)}
+      WHERE ${whereSql(filters, exclude, ids)}
       GROUP BY value`
   );
   return rows.map((r) => ({ value: r.value, count: Number(r.count) }));
-}
-
-/** Counts ignore their own type selection while respecting all other filters. */
-export async function facetProductTypes(filters: CatalogFilters): Promise<RawFacetRow[]> {
-  const rows = await prisma.$queryRaw<{ value: string; count: bigint }[]>(
-    Prisma.sql`SELECT ${PRODUCT_TYPE} AS value, COUNT(*)::bigint AS count
-      ${FROM} WHERE ${whereSql(filters, `attr:${PRODUCT_TYPE_KEY}`)} GROUP BY value ORDER BY value`
-  );
-  return rows.map((row) => ({ value: row.value, count: Number(row.count) }));
 }

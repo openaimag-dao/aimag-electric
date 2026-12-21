@@ -1,0 +1,349 @@
+import {
+  derivedTokens,
+  editDistance,
+  switchLayout,
+  tokenize,
+  transliterate,
+  type Token,
+} from "@/lib/search/tokenize";
+
+/**
+ * In-memory catalog search engine. Pure (no DB, no Next.js) so it is fully
+ * unit-testable — see engine.test.ts. The server builds one SearchIndex
+ * from the published catalog (server/services/search-index.ts) and keeps
+ * it warm for a few minutes; a few thousand to tens of thousands of short
+ * documents fit in a couple of MB.
+ *
+ * Matching: every query "slot" (a word, a number with unit, or a synonym
+ * phrase) must be found in the product — AND semantics — as
+ *   exact token (3) > prefix of a word (2) > one typo in a word of 4+
+ *   letters (1); numbers only exactly (a bare "16" also matches "16а").
+ * Synonym alternatives score ×0.6, characteristics/brand/category tokens
+ * ×0.6 of title tokens. Ties: in stock first, then popularity.
+ * Article numbers: an exact SKU match returns only that product; a SKU
+ * prefix is ranked first.
+ */
+
+export interface SearchDocInput {
+  id: string;
+  sku: string;
+  title: string;
+  /** Brand, category title, type, characteristic values… — matched with lower weight. */
+  extra: string[];
+  inStock: boolean;
+  popularity: number;
+}
+
+interface Doc {
+  id: string;
+  skuNorm: string;
+  title: string;
+  /** token → best weight (1 = title, 0.6 = extra) */
+  tokens: Map<string, number>;
+  /** first positions of title tokens, for the "title starts with the mark" bonus */
+  titlePos: Map<string, number>;
+  inStock: boolean;
+  popularity: number;
+}
+
+export interface SearchIndex {
+  docs: Doc[];
+  /** token → number of docs containing it */
+  vocab: Map<string, number>;
+  synonyms: Token[][][];
+}
+
+export interface SearchOutcome {
+  /** Matching product ids, best first. */
+  ids: string[];
+  /** When the literal query found nothing and a layout-switched / transliterated one did. */
+  correctedQuery: string | null;
+  /** True when ids come from an exact article (SKU) match. */
+  exactSku: boolean;
+}
+
+const SKIP_WORDS = new Set(["кабель", "провод", "для", "с", "и", "в", "на", "под"]);
+
+export function normalizeSku(s: string): string {
+  return s.toLowerCase().replace(/[^a-zа-я0-9]/g, "");
+}
+
+export function buildSearchIndex(inputs: SearchDocInput[], synonymGroups: string[][]): SearchIndex {
+  const vocab = new Map<string, number>();
+  const docs: Doc[] = inputs.map((p) => {
+    const tokens = new Map<string, number>();
+    const titlePos = new Map<string, number>();
+    const titleTokens = tokenize(p.title);
+    const add = (toks: Token[], w: number) => {
+      for (const t of toks) if ((tokens.get(t.t) ?? 0) < w) tokens.set(t.t, w);
+    };
+    let pos = 0;
+    for (const t of titleTokens) {
+      if (!titlePos.has(t.t)) titlePos.set(t.t, pos);
+      if (!SKIP_WORDS.has(t.t)) pos++;
+    }
+    add(titleTokens, 1);
+    add(derivedTokens(titleTokens), 1);
+    for (const e of p.extra) {
+      const et = tokenize(e);
+      add(et, 0.6);
+      add(derivedTokens(et), 0.6);
+    }
+    add(tokenize(p.sku), 0.6);
+    for (const t of tokens.keys()) vocab.set(t, (vocab.get(t) ?? 0) + 1);
+    return {
+      id: p.id,
+      skuNorm: normalizeSku(p.sku),
+      title: p.title,
+      tokens,
+      titlePos,
+      inStock: p.inStock,
+      popularity: p.popularity,
+    };
+  });
+  const synonyms = synonymGroups
+    .map((g) => g.map((phrase) => tokenize(phrase)).filter((toks) => toks.length > 0))
+    .filter((g) => g.length > 1);
+  return { docs, vocab, synonyms };
+}
+
+/** One query position: alternatives (token lists) with a multiplier each. */
+interface Slot {
+  alts: { toks: Token[]; mult: number }[];
+}
+
+function phraseHits(query: Token[], at: number, phrase: Token[]): boolean {
+  if (at + phrase.length > query.length) return false;
+  return phrase.every((p, k) => {
+    const q = query[at + k];
+    if (q.t === p.t) return true;
+    if (q.num || p.num || p.t.length < 5) return false;
+    return q.t.startsWith(p.t) || editDistance(q.t, p.t, 1) <= 1;
+  });
+}
+
+function buildSlots(query: Token[], synonyms: Token[][][]): Slot[] {
+  const slots: Slot[] = [];
+  let i = 0;
+  while (i < query.length) {
+    let best: { len: number; group: Token[][]; phrase: number } | null = null;
+    synonyms.forEach((group) => {
+      group.forEach((phrase, pi) => {
+        if (phraseHits(query, i, phrase) && (!best || phrase.length > best.len)) {
+          best = { len: phrase.length, group, phrase: pi };
+        }
+      });
+    });
+    if (best) {
+      const b = best as { len: number; group: Token[][]; phrase: number };
+      const original = query.slice(i, i + b.len);
+      slots.push({
+        alts: [
+          { toks: original, mult: 1 },
+          ...b.group.filter((_, pi) => pi !== b.phrase).map((toks) => ({ toks, mult: 0.6 })),
+        ],
+      });
+      i += b.len;
+    } else {
+      if (!SKIP_WORDS.has(query[i].t) || query.length === 1) {
+        slots.push({ alts: [{ toks: [query[i]], mult: 1 }] });
+      }
+      i++;
+    }
+  }
+  return slots;
+}
+
+/** For one query token: vocab tokens it matches and with which score. Cached per query. */
+function candidates(q: Token, vocab: Map<string, number>): Map<string, number> {
+  const out = new Map<string, number>();
+  if (vocab.has(q.t)) out.set(q.t, 3);
+  if (q.num) {
+    const bare = /^\d+(?:\.\d+)?$/.test(q.t);
+    const numPart = q.t.match(/^\d+(?:\.\d+)?(?:×\d+(?:\.\d+)?)*/)?.[0] ?? q.t;
+    for (const v of vocab.keys()) {
+      if (out.has(v)) continue;
+      // bare "16" ↔ "16а"/"16мм2"; "16а" ↔ bare "16" in a title without unit
+      if (bare && v.startsWith(q.t) && /^[a-zа-я2]+$/.test(v.slice(q.t.length))) out.set(v, 2);
+      else if (!bare && v === numPart) out.set(v, 1.5);
+    }
+    return out;
+  }
+  if (q.t.length >= 3) {
+    for (const v of vocab.keys())
+      if (!out.has(v) && v.length > q.t.length && v.startsWith(q.t)) out.set(v, 2);
+  }
+  if (q.t.length >= 4) {
+    for (const v of vocab.keys()) {
+      if (out.has(v) || v.length < 3) continue;
+      if (/\d/.test(v)) continue;
+      if (editDistance(q.t, v, 1) <= 1) out.set(v, 1);
+      // a typo inside a longer word: "автомт" ~ "автоматический"
+      else if (
+        v.length > q.t.length + 1 &&
+        editDistance(q.t, v.slice(0, q.t.length + 1), 1) <= 1 &&
+        q.t.length >= 5
+      )
+        out.set(v, 0.8);
+    }
+  }
+  return out;
+}
+
+interface Scored {
+  doc: Doc;
+  score: number;
+  matchedSlots: number;
+}
+
+function scoreDocs(index: SearchIndex, slots: Slot[], requireAll: boolean): Scored[] {
+  const cache = new Map<string, Map<string, number>>();
+  const cand = (t: Token) => {
+    let c = cache.get(t.t);
+    if (!c) {
+      c = candidates(t, index.vocab);
+      cache.set(t.t, c);
+    }
+    return c;
+  };
+  const results: Scored[] = [];
+  for (const doc of index.docs) {
+    let score = 0;
+    let matched = 0;
+    let titleLead = false;
+    for (const slot of slots) {
+      let best = 0;
+      for (const alt of slot.alts) {
+        let altScore = 0;
+        let ok = true;
+        for (const qt of alt.toks) {
+          let tokBest = 0;
+          for (const [v, s] of cand(qt)) {
+            const w = doc.tokens.get(v);
+            if (w === undefined) continue;
+            const val = s * w;
+            if (val > tokBest) tokBest = val;
+            const pos = doc.titlePos.get(v);
+            if (alt.mult === 1 && s >= 2 && pos !== undefined && pos <= 1 && !qt.num)
+              titleLead = true;
+          }
+          if (tokBest === 0) {
+            ok = false;
+            break;
+          }
+          altScore += tokBest;
+        }
+        if (ok) best = Math.max(best, (altScore / alt.toks.length) * alt.mult);
+      }
+      if (best > 0) {
+        score += best;
+        matched++;
+      } else if (requireAll) {
+        score = -1;
+        break;
+      }
+    }
+    if (score <= 0) continue;
+    if (titleLead) score += 1;
+    results.push({ doc, score, matchedSlots: matched });
+  }
+  return results.sort(
+    (a, b) =>
+      b.score - a.score ||
+      Number(b.doc.inStock) - Number(a.doc.inStock) ||
+      b.doc.popularity - a.doc.popularity
+  );
+}
+
+function runLiteral(index: SearchIndex, query: string): { ids: string[]; exactSku: boolean } {
+  const sku = normalizeSku(query);
+  if (sku.length >= 3 && /\d/.test(sku)) {
+    const exact = index.docs.filter((d) => d.skuNorm === sku);
+    if (exact.length) return { ids: exact.map((d) => d.id), exactSku: true };
+  }
+  const skuPrefix =
+    sku.length >= 4 && /\d/.test(sku) && !/\s/.test(query.trim())
+      ? index.docs.filter((d) => d.skuNorm.startsWith(sku))
+      : [];
+  const tokens = tokenize(query);
+  const slots = buildSlots(tokens, index.synonyms);
+  const scored = slots.length ? scoreDocs(index, slots, true) : [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const d of [...skuPrefix, ...scored.map((s) => s.doc)]) {
+    if (!seen.has(d.id)) {
+      seen.add(d.id);
+      ids.push(d.id);
+    }
+  }
+  return { ids, exactSku: false };
+}
+
+/** Replace words absent from the catalog by their closest catalog word ("ввгг" → "ввг"). */
+export function correctSpelling(index: SearchIndex, query: string): string {
+  return tokenize(query)
+    .map(({ t, num }) => {
+      if (num || index.vocab.has(t) || t.length < 3) return t;
+      let best: string | null = null;
+      let bestFreq = 0;
+      for (const [v, f] of index.vocab) {
+        if (/\d/.test(v) || v.length < 3) continue;
+        if (editDistance(t, v, 1) <= 1 && f > bestFreq) {
+          best = v;
+          bestFreq = f;
+        }
+      }
+      return best ?? t;
+    })
+    .join(" ");
+}
+
+export function search(index: SearchIndex, query: string): SearchOutcome {
+  const q = query.trim();
+  if (!q) return { ids: [], correctedQuery: null, exactSku: false };
+  const literal = runLiteral(index, q);
+  // A Latin word with only a stray hit or two ("sip" → one SKU) is most likely
+  // a transliterated Russian mark — let a reading with clearly more hits win below.
+  const weakLatin = /^[a-z\s]+$/i.test(q) && literal.ids.length < 3 && !literal.exactSku;
+  if (literal.ids.length && !weakLatin) return { ...literal, correctedQuery: null };
+  // Wrong keyboard layout ("dduu") or Latin transliteration ("vvg"). Prefer the
+  // reading that consists of real catalog words as typed ("vvg" → "ввг"), over
+  // one that also needs a typo fix ("vvg" in Russian layout = "ммп" ≈ "щмп").
+  const readings = [switchLayout(q), transliterate(q)]
+    .filter((alt): alt is string => Boolean(alt) && alt !== q.toLowerCase())
+    .map((alt) => {
+      const corrected = correctSpelling(index, alt);
+      const fixes = corrected
+        .split(" ")
+        .filter((w, i) => w !== tokenize(alt).map((t) => t.t)[i]).length;
+      return { corrected, fixes };
+    })
+    .sort((a, b) => a.fixes - b.fixes);
+  for (const { corrected } of readings) {
+    const r = runLiteral(index, corrected);
+    if (r.ids.length > (weakLatin ? literal.ids.length * 3 : 0)) {
+      return { ...r, correctedQuery: corrected };
+    }
+  }
+  if (literal.ids.length) return { ...literal, correctedQuery: null };
+  return { ids: [], correctedQuery: null, exactSku: false };
+}
+
+/**
+ * "Возможно, вы искали…" for an empty result: products matching at least
+ * one meaningful word of the query (best overlap first), or — when nothing
+ * overlaps at all — the most popular in-stock products.
+ */
+export function similarProducts(index: SearchIndex, query: string, limit = 8): string[] {
+  const slots = buildSlots(tokenize(query), index.synonyms);
+  const partial = slots.length
+    ? scoreDocs(index, slots, false).sort(
+        (a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score
+      )
+    : [];
+  if (partial.length) return partial.slice(0, limit).map((s) => s.doc.id);
+  return [...index.docs]
+    .sort((a, b) => Number(b.inStock) - Number(a.inStock) || b.popularity - a.popularity)
+    .slice(0, limit)
+    .map((d) => d.id);
+}

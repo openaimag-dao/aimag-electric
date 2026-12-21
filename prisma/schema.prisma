@@ -100,11 +100,45 @@ model SearchLog {
   kind        String // "search" | "click"
   resultCount Int? // set for kind="search"; null for "click"
   productSlug String? // set for kind="click"
+  /**
+   * Page the search was made on (e.g. "/", "/catalog?cat=avtomaty"); null for older rows.
+   */
+  page        String?
   createdAt   DateTime @default(now())
 
   @@index([query])
   @@index([kind])
   @@index([createdAt])
+}
+
+/**
+ * Search synonym group, edited in /admin/search without a code change: every
+ * comma-separated phrase is an alternative for the others ("автомат, ВА47,
+ * MCB"). Seeded once from src/config/search-synonyms.ts.
+ */
+model SearchSynonym {
+  id        String   @id @default(cuid())
+  phrases   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/**
+ * A product data issue that needs a person to check it (e.g. "СИП with a
+ * copper core"), raised by scripts/check-catalog.ts / data fixes / the
+ * admin product form. Never changes the product itself.
+ */
+model ProductReviewFlag {
+  id         String    @id @default(cuid())
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rule       String
+  message    String
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([productId, rule])
+  @@index([resolvedAt])
 }
 
 enum ProductBadge {
@@ -188,6 +222,7 @@ model Product {
   prices        Price[]
   reviews       Review[]
   companyPrices CompanyPrice[]
+  reviewFlags   ProductReviewFlag[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -345,23 +380,29 @@ model Notification {
 }
 
 model Quote {
-  id            String      @id @default(cuid())
+  id            String          @id @default(cuid())
   /**
    * Optional project/object name the client gave their cart, e.g. "Электроснабжение объекта №1".
    */
   title         String?
-  /** Page on which the quote form was submitted; null for older requests. */
+  /**
+   * Page on which the quote form was submitted; null for older requests.
+   */
   sourcePath    String?
   utmSource     String?
   utmMedium     String?
   utmCampaign   String?
   company       String
-  /** БИН/ИИН, when the submitter is a legal entity (e.g. B2B RFQ forms) — optional, never required for the existing cart/product-page quote flow. */
+  /**
+   * БИН/ИИН, when the submitter is a legal entity (e.g. B2B RFQ forms) — optional, never required for the existing cart/product-page quote flow.
+   */
   bin           String?
   name          String
   phone         String
   email         String?
-  /** Free-text delivery region, when the submitting form collects one (e.g. data-center B2B RFQ) — null for the existing cart flow, which has no region field. */
+  /**
+   * Free-text delivery region, when the submitting form collects one (e.g. data-center B2B RFQ) — null for the existing cart flow, which has no region field.
+   */
   region        String?
   /**
    * Comma-joined category labels, for a form that lets the customer tick
@@ -377,13 +418,13 @@ model Quote {
    * validation or processing.
    */
   requestType   String?
-  message       String      @db.Text
-  status        QuoteStatus @default(NEW)
+  message       String          @db.Text
+  status        QuoteStatus     @default(NEW)
   documents     QuoteDocument[]
   userId        String?
-  user          User?       @relation(fields: [userId], references: [id])
+  user          User?           @relation(fields: [userId], references: [id])
   customerId    String?
-  customer      Customer?   @relation(fields: [customerId], references: [id])
+  customer      Customer?       @relation(fields: [customerId], references: [id])
   deal          Deal?
   items         QuoteItem[]
   /**
@@ -391,12 +432,12 @@ model Quote {
    * reject this quote at /kp/[token] without registering (Phase 15).
    * Set on every quote at creation so a link is always ready to share.
    */
-  approvalToken String?     @unique
+  approvalToken String?         @unique
   respondedAt   DateTime?
   responseNote  String?
   order         Order?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   @@index([status])
   @@index([createdAt])

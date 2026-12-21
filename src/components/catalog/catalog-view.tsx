@@ -24,9 +24,24 @@ interface CatalogViewProps {
   page: number;
   pageCount: number;
   facets: CatalogFacets;
+  /** Results are for this corrected query (layout switch / transliteration). */
+  correctedQuery?: string | null;
+  /** "Возможно, вы искали…" for an empty search. */
+  similar?: CatalogProduct[];
+  /** Secondary content (buying guides, "help me choose") placed under the first row of products. */
+  afterFirstRow?: React.ReactNode;
 }
 
-export function CatalogView({ items, total, page, pageCount, facets }: CatalogViewProps) {
+export function CatalogView({
+  items,
+  total,
+  page,
+  pageCount,
+  facets,
+  correctedQuery,
+  similar,
+  afterFirstRow,
+}: CatalogViewProps) {
   const { filters } = useCatalogFilters();
   const activeCount = activeFilterCount(filters);
 
@@ -71,8 +86,17 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
     const key = JSON.stringify([q, hasSearchFilters]);
     if (loggedQueryRef.current === key) return;
     loggedQueryRef.current = key;
-    void logCatalogSearch(q, total, hasSearchFilters).catch(() => undefined);
-    track("search", { query: q, results: total });
+    // Page where the query was typed (header search on any page) — falls back to the catalog itself.
+    let source = "/catalog";
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === window.location.origin) source = ref.pathname + ref.search;
+    } catch {
+      /* ignore malformed referrer */
+    }
+    void logCatalogSearch(q, total, hasSearchFilters, source).catch(() => undefined);
+    // GA4 recommended "search" event uses search_term; Metrika gets the same params.
+    track("search", { search_term: q, query: q, results: total });
   }, [filters.q, hasSearchFilters, total]);
 
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -90,7 +114,7 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
       {/* Results */}
       <div className="min-w-0">
         {/* Toolbar */}
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <div className="flex items-center gap-3">
             <MobileFilterDrawer facets={facets} activeCount={activeCount} total={total} />
             <p className="text-sm text-muted-foreground">
@@ -110,6 +134,16 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
           <SortSelect />
         </div>
 
+        {correctedQuery && filters.q.trim() && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-signal/40 bg-signal/10 px-4 py-2.5 text-sm text-primary"
+          >
+            По запросу «{filters.q.trim()}» ничего не нашлось. Показаны результаты по запросу «
+            <span className="font-semibold">{correctedQuery}</span>».
+          </p>
+        )}
+
         {/* Active chips */}
         <div className="mt-4">
           <ActiveFilterChips facets={facets} />
@@ -118,13 +152,18 @@ export function CatalogView({ items, total, page, pageCount, facets }: CatalogVi
         {/* Grid */}
         {items.length === 0 ? (
           <div className="mt-6">
-            <CatalogEmptyState />
+            <CatalogEmptyState similar={similar} />
           </div>
         ) : (
           <>
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {displayItems.map((product, i) => (
-                <ProductCard key={product.id} product={product} priority={i === 0} />
+                <React.Fragment key={product.id}>
+                  <ProductCard product={product} priority={i === 0} />
+                  {afterFirstRow && i === Math.min(2, displayItems.length - 1) && (
+                    <div className="col-span-full">{afterFirstRow}</div>
+                  )}
+                </React.Fragment>
               ))}
             </div>
 

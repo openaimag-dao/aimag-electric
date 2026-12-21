@@ -68,8 +68,10 @@ export function FacetCheckboxList<T extends string | number>({
             key={String(opt.value)}
             htmlFor={id}
             className={cn(
-              "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70",
-              isChecked && "bg-signal/10 font-medium text-primary hover:bg-signal/15"
+              "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-secondary/70 lg:min-h-0",
+              isChecked && "bg-signal/10 font-medium text-primary hover:bg-signal/15",
+              // a selected value the other filters left with no products stays visible (to unselect it) but greyed
+              opt.count === 0 && "opacity-50"
             )}
           >
             {mode === "single" ? (
@@ -102,7 +104,7 @@ export function FacetCheckboxList<T extends string | number>({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="px-2 pt-1 text-xs font-medium text-signal-700 hover:underline"
+          className="min-h-11 px-2 pt-1 text-xs font-medium text-signal-700 hover:underline lg:min-h-0"
         >
           Показать ещё {hiddenCount}
         </button>
@@ -111,7 +113,7 @@ export function FacetCheckboxList<T extends string | number>({
         <button
           type="button"
           onClick={() => setExpanded(false)}
-          className="px-2 pt-1 text-xs font-medium text-signal-700 hover:underline"
+          className="min-h-11 px-2 pt-1 text-xs font-medium text-signal-700 hover:underline lg:min-h-0"
         >
           Свернуть
         </button>

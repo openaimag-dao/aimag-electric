@@ -6,7 +6,6 @@ import { productRepository, categoryRepository, attributeRepository } from "@/se
 import {
   findCatalogPageIds,
   findPriceBoundsTenge,
-  facetProductTypes,
   facetCategories,
   facetManufacturers,
   facetAttribute,
@@ -14,9 +13,9 @@ import {
 } from "@/server/repositories/catalog-query";
 import { toCatalogDTO } from "@/server/mappers/product";
 import type { CatalogProductDTO, CategoryDTO } from "@/server/dto";
+import { resolveSearch, findSimilarProductIds } from "@/server/services/search-service";
 import {
   emptyFilters,
-  FIXED_ATTRIBUTE_KEYS,
   type CatalogFacets,
   type CatalogResult,
   type DynamicAttributeFacet,
@@ -24,6 +23,33 @@ import {
 import type { AttributeDef, CatalogFilters, FacetOption } from "@/types/catalog";
 import { PRODUCT_TYPE_KEY } from "@/lib/catalog-query-builder";
 import { mergedCategorySlugs } from "@/config/category-merges";
+import {
+  CATEGORY_DEFAULT_FILTERS,
+  CATEGORY_FILTERS,
+  DOMINANT_CATEGORY_SHARE,
+  NO_BRAND,
+  NO_CATEGORY_FILTERS,
+  type FilterKey,
+} from "@/config/category-filters";
+import { OTHER_TYPE } from "@/lib/catalog-taxonomy";
+
+const FIXED_FACET_KEYS = new Set<string>([
+  "manufacturers",
+  "material",
+  "cores",
+  "crossSection",
+  "voltage",
+]);
+
+/** "2.5" → "2,5" (Russian decimal comma) for labels; the value itself stays machine-readable. */
+function formatNumber(v: string): string {
+  return v.replace(".", ",");
+}
+
+/** "Прочее" / "Без бренда" always go to the end of a list sorted by popularity. */
+function sortOtherLast<T extends { value: string }>(options: T[], last = OTHER_TYPE): T[] {
+  return [...options.filter((o) => o.value !== last), ...options.filter((o) => o.value === last)];
+}
 
 /**
  * CatalogService — orchestrates repositories + the SQL query layer
@@ -93,67 +119,129 @@ export const catalogService = {
    * never disagree with the product page on what a price or stock badge is.
    */
   async query(filters: CatalogFilters = emptyFilters): Promise<CatalogResult> {
-    const { ids, total, page, pageCount } = await findCatalogPageIds(filters);
-    if (ids.length === 0) return { items: [], total, page, pageCount };
+    const q = filters.q.trim();
+    const [{ ids, total, page, pageCount }, outcome] = await Promise.all([
+      findCatalogPageIds(filters),
+      q ? resolveSearch(q) : Promise.resolve(null),
+    ]);
+    const correctedQuery = outcome?.correctedQuery ?? null;
+    if (ids.length === 0) {
+      // Only a search that found nothing at all gets "похожие" — not a search narrowed to zero by filters.
+      const similar =
+        q && outcome && outcome.ids.length === 0
+          ? await this.loadInOrder(await findSimilarProductIds(q, 8))
+          : [];
+      return { items: [], total, page, pageCount, correctedQuery, similar };
+    }
+    return { items: await this.loadInOrder(ids), total, page, pageCount, correctedQuery };
+  },
+
+  async loadInOrder(ids: string[]): Promise<CatalogProductDTO[]> {
+    if (ids.length === 0) return [];
     const rows = await productRepository.findByIds(ids);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const items = ids
+    return ids
       .map((id) => byId.get(id))
       .filter((r): r is NonNullable<typeof r> => Boolean(r))
       .map(toCatalogDTO);
-    return { items, total, page, pageCount };
   },
 
-  /** Live search suggestions (autocomplete) — queried directly in the DB, not the full in-memory catalog. */
+  /**
+   * Header autocomplete: up to 3 categories that contain matches + the best
+   * products, from the same engine as the catalog listing (so a suggestion
+   * never disagrees with the results page).
+   */
+  async autocomplete(
+    query: string,
+    limit = 5
+  ): Promise<{
+    products: CatalogProductDTO[];
+    categories: { slug: string; title: string; count: number }[];
+    correctedQuery: string | null;
+    total: number;
+  }> {
+    const q = query.trim();
+    if (q.length < 2) return { products: [], categories: [], correctedQuery: null, total: 0 };
+    const outcome = await resolveSearch(q);
+    const [products, catRows] = await Promise.all([
+      this.loadInOrder(outcome.ids.slice(0, limit)),
+      outcome.ids.length
+        ? productRepository.categoryCounts(outcome.ids.slice(0, 2000))
+        : Promise.resolve([]),
+    ]);
+    const categories = catRows
+      .filter((c) => !(c.slug in mergedCategorySlugs))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+    return {
+      products,
+      categories,
+      correctedQuery: outcome.correctedQuery,
+      total: outcome.ids.length,
+    };
+  },
+
+  /** Best-matching products for a free-text query (landing pages, spec import). */
   async searchSuggestions(query: string, limit = 6): Promise<CatalogProductDTO[]> {
     const q = query.trim();
     if (q.length < 2) return [];
-    const rows = await productRepository.search(q, limit);
-    return rows.map(toCatalogDTO);
+    const outcome = await resolveSearch(q);
+    return this.loadInOrder(outcome.ids.slice(0, limit));
   },
 
-  /** Facet options with live counts for the filter sidebar — each dimension's count ignores its own active selection, same rule the old in-memory version used. */
+  /**
+   * Facet options with live counts for the filter sidebar — each dimension's
+   * count ignores its own active selection. Which dimensions are computed
+   * and shown depends on the category (config/category-filters.ts): an
+   * automatic-breaker listing gets ток/полюса/характеристика, not
+   * материал/жилы.
+   */
   async facets(filters: CatalogFilters = emptyFilters): Promise<CatalogFacets> {
-    const [
-      names,
-      attributeDefs,
-      categories,
-      manufacturers,
-      materials,
-      cores,
-      crossSections,
-      voltages,
-      priceBounds,
-      productTypes,
-    ] = await Promise.all([
+    const [names, attributeDefs, categories, priceBounds] = await Promise.all([
       this.getCategoryNames(),
       loadAttributes(),
       facetCategories(filters),
-      facetManufacturers(filters),
-      facetAttribute(filters, "material", "materials"),
-      facetAttribute(filters, "cores", "cores"),
-      facetAttribute(filters, "crossSection", "crossSections"),
-      facetAttribute(filters, "voltage", "voltages"),
       findPriceBoundsTenge(),
-      facetProductTypes(filters),
     ]);
 
-    const dynamicDefs = attributeDefs.filter(
-      (def) =>
-        def.key !== PRODUCT_TYPE_KEY && !FIXED_ATTRIBUTE_KEYS.has(def.key) && def.type !== "BOOLEAN"
-    );
+    let scope: string | null = filters.categories.length === 1 ? filters.categories[0] : null;
+    if (!scope && filters.categories.length === 0) {
+      const total = categories.reduce((sum, c) => sum + c.count, 0);
+      const top = [...categories].sort((a, b) => b.count - a.count)[0];
+      if (top && total > 0 && top.count / total >= DOMINANT_CATEGORY_SHARE && filters.q.trim()) {
+        scope = top.value;
+      }
+    }
+    const layout: FilterKey[] = scope
+      ? (CATEGORY_FILTERS[scope] ?? CATEGORY_DEFAULT_FILTERS)
+      : NO_CATEGORY_FILTERS;
+    const wants = (k: FilterKey) => layout.includes(k);
+    const none = Promise.resolve([] as RawFacetRow[]);
+
+    const [manufacturers, materials, cores, crossSections, voltages] = await Promise.all([
+      wants("manufacturers") ? facetManufacturers(filters) : none,
+      wants("material") ? facetAttribute(filters, "material", "materials") : none,
+      wants("cores") ? facetAttribute(filters, "cores", "cores") : none,
+      wants("crossSection") ? facetAttribute(filters, "crossSection", "crossSections") : none,
+      wants("voltage") ? facetAttribute(filters, "voltage", "voltages") : none,
+    ]);
+
+    const defByKey = new Map(attributeDefs.map((d) => [d.key, d]));
+    const dynamicKeys = layout.filter((k) => !FIXED_FACET_KEYS.has(k));
     const dynamicAttributes: DynamicAttributeFacet[] = (
       await Promise.all(
-        dynamicDefs.map(async (def) => {
-          const rows = await facetAttribute(filters, def.key, `attr:${def.key}`);
-          const options =
-            def.type === "NUMBER"
-              ? toOptions(rows, (v) => v, "asc")
-              : toOptions(rows, (v) => v, "count");
-          return { key: def.key, name: def.name, unit: def.unit, options };
+        dynamicKeys.map(async (key): Promise<DynamicAttributeFacet | null> => {
+          const def = defByKey.get(key);
+          if (!def && key !== PRODUCT_TYPE_KEY) return null;
+          const rows = await facetAttribute(filters, key, `attr:${key}`);
+          const numeric = def?.type === "NUMBER";
+          const options = numeric
+            ? toOptions(rows, (v) => formatNumber(v), "asc")
+            : sortOtherLast(toOptions(rows, (v) => v, "count"));
+          return { key, name: def?.name ?? "Тип", unit: def?.unit ?? null, options };
         })
       )
-    ).filter((facet) => facet.options.length > 0);
+    ).filter((facet): facet is DynamicAttributeFacet => facet !== null && facet.options.length > 0);
 
     return {
       // Same consolidated-slugs hiding sitemap.ts and home-service.ts already
@@ -163,21 +251,17 @@ export const catalogService = {
         categories.filter((c) => !(c.value in mergedCategorySlugs)),
         (v) => names[v] ?? v
       ),
-      manufacturers: toOptions(manufacturers, (v) => v),
+      manufacturers: sortOtherLast(
+        toOptions(manufacturers, (v) => v),
+        NO_BRAND
+      ),
       materials: toOptions(materials, (v) => v),
       cores: toNumericOptions(cores, (v) => `${v} жил.`),
-      crossSections: toNumericOptions(crossSections, (v) => `${v} мм²`),
-      voltages: toNumericOptions(voltages, (v) => `${v} кВ`),
-      dynamicAttributes: [
-        {
-          key: PRODUCT_TYPE_KEY,
-          name: "Тип / марка",
-          unit: null,
-          options: productTypes.map(({ value, count }) => ({ value, label: value, count })),
-        },
-        ...dynamicAttributes,
-      ],
+      crossSections: toNumericOptions(crossSections, (v) => `${formatNumber(String(v))} мм²`),
+      voltages: toNumericOptions(voltages, (v) => `${formatNumber(String(v))} кВ`),
+      dynamicAttributes,
       priceBounds,
+      layout,
     };
   },
 

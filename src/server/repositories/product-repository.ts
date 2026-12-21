@@ -105,6 +105,24 @@ export const productRepository = {
     });
   },
 
+  /** How many of the given (search result) ids fall into each category — for the autocomplete's category row. */
+  async categoryCounts(ids: string[]): Promise<{ slug: string; title: string; count: number }[]> {
+    const rows = await prisma.product.groupBy({
+      by: ["categoryId"],
+      where: { id: { in: ids }, published: true },
+      _count: { _all: true },
+    });
+    const cats = await prisma.category.findMany({
+      where: { id: { in: rows.map((r) => r.categoryId) } },
+      select: { id: true, slug: true, title: true },
+    });
+    const byId = new Map(cats.map((c) => [c.id, c]));
+    return rows.flatMap((r) => {
+      const c = byId.get(r.categoryId);
+      return c ? [{ slug: c.slug, title: c.title, count: r._count._all }] : [];
+    });
+  },
+
   countPublished() {
     return prisma.product.count({ where: { published: true } });
   },

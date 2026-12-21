@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { tableSelfHeal } from "@/lib/db-self-heal";
+import { columnSelfHeal, tableSelfHeal } from "@/lib/db-self-heal";
 
 const withTable = tableSelfHeal([
   `CREATE TABLE IF NOT EXISTS "SearchLog" (
@@ -17,6 +17,8 @@ const withTable = tableSelfHeal([
   `CREATE INDEX IF NOT EXISTS "SearchLog_kind_idx" ON "SearchLog"("kind")`,
   `CREATE INDEX IF NOT EXISTS "SearchLog_createdAt_idx" ON "SearchLog"("createdAt")`,
 ]);
+// Added Dec 2026: page the search was made on. Older deploys lack the column.
+const withPage = columnSelfHeal(`ALTER TABLE "SearchLog" ADD COLUMN IF NOT EXISTS "page" TEXT`);
 
 export interface TopQueryRow {
   query: string;
@@ -33,14 +35,31 @@ export const searchLogRepository = {
   logSearch(
     query: string,
     resultCount: number,
-    kind: "suggestion" | "search_submitted" | "search_filtered"
+    kind: "suggestion" | "search_submitted" | "search_filtered",
+    page: string | null = null
   ) {
-    return withTable(() => prisma.searchLog.create({ data: { query, kind, resultCount } }));
+    return withTable(() =>
+      withPage(() => prisma.searchLog.create({ data: { query, kind, resultCount, page } }))
+    );
   },
 
   logClick(query: string, productSlug: string) {
     return withTable(() =>
-      prisma.searchLog.create({ data: { query, kind: "click", productSlug } })
+      withPage(() => prisma.searchLog.create({ data: { query, kind: "click", productSlug } }))
+    );
+  },
+
+  /** Recent confirmed searches that found nothing — the admin «Поиск без результатов» list. */
+  async recentZeroResults(take = 200) {
+    return withTable(() =>
+      withPage(() =>
+        prisma.searchLog.findMany({
+          where: { kind: "search_submitted", resultCount: 0 },
+          orderBy: { createdAt: "desc" },
+          take,
+          select: { id: true, query: true, page: true, createdAt: true },
+        })
+      )
     );
   },
 

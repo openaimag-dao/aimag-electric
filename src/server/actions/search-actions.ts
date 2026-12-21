@@ -16,24 +16,35 @@ export interface SearchSuggestion {
   price: number | null;
   unit: string;
   image: string | null;
+  availability: "in_stock" | "on_order" | "out";
 }
+
+export interface SearchSuggestions {
+  products: SearchSuggestion[];
+  categories: { slug: string; title: string; count: number }[];
+  /** Set when the results are for a layout-switched / transliterated query. */
+  correctedQuery: string | null;
+  total: number;
+}
+
+const EMPTY: SearchSuggestions = { products: [], categories: [], correctedQuery: null, total: 0 };
 
 /**
  * Server Action behind the header search box's autocomplete dropdown.
  * Rate-limited per IP since it fires on every debounced keystroke.
  */
-export async function searchSuggestions(query: string): Promise<SearchSuggestion[]> {
+export async function searchSuggestions(query: string): Promise<SearchSuggestions> {
   const q = query.trim().slice(0, 100);
-  if (q.length < 2) return [];
+  if (q.length < 2) return EMPTY;
 
   const hdrs = await headers();
   const ip =
     hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
   const limit = rateLimit(`search:${ip}`, 40, 60_000);
-  if (!limit.ok) return [];
+  if (!limit.ok) return EMPTY;
 
-  const results = await catalogService.searchSuggestions(q, 6);
-  const suggestions = results.map((p) => ({
+  const result = await catalogService.autocomplete(q, 5);
+  const suggestions = result.products.map((p) => ({
     id: p.id,
     slug: p.slug,
     title: p.title,
@@ -42,24 +53,31 @@ export async function searchSuggestions(query: string): Promise<SearchSuggestion
     price: p.price,
     unit: p.unit,
     image: p.image ?? null,
+    availability: p.availability,
   }));
 
   // Keep autocomplete telemetry separate from confirmed catalog searches.
   // Logging is best-effort and must never break search.
   try {
-    await searchLogRepository.logSearch(q, suggestions.length, "suggestion");
+    await searchLogRepository.logSearch(q, result.total, "suggestion");
   } catch (e) {
     logger.error("search.log_failed", { error: String(e) });
   }
 
-  return suggestions;
+  return {
+    products: suggestions,
+    categories: result.categories,
+    correctedQuery: result.correctedQuery,
+    total: result.total,
+  };
 }
 
 /** Records a confirmed catalog search, distinguishing filtered searches from full-catalog demand. */
 export async function logCatalogSearch(
   query: string,
   resultCount: number,
-  hasFilters = false
+  hasFilters = false,
+  page?: string
 ): Promise<void> {
   if (
     typeof query !== "string" ||
@@ -81,7 +99,8 @@ export async function logCatalogSearch(
     await searchLogRepository.logSearch(
       q,
       resultCount,
-      hasFilters === true ? "search_filtered" : "search_submitted"
+      hasFilters === true ? "search_filtered" : "search_submitted",
+      typeof page === "string" ? page.slice(0, 300) : null
     );
   } catch (e) {
     logger.error("search.log_catalog_failed", { error: String(e) });

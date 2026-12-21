@@ -9,7 +9,7 @@ export const sortOptions: SortOption[] = [
   { key: "title", label: "По названию" },
 ];
 
-export const PAGE_SIZE = 9;
+export const PAGE_SIZE = 24;
 
 /** Human labels for availability filter + badges. */
 export const availabilityLabels: Record<string, string> = {

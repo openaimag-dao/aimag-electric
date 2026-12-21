@@ -96,15 +96,29 @@ describe("orderBySql", () => {
   });
 });
 
+describe("search ids", () => {
+  it("restricts to engine ids and orders by relevance for the default sort", () => {
+    const f = { ...emptyFilters, q: "ввг" };
+    expect(buildConditions(f, undefined, ["a", "b"]).at(-1)?.sql).toContain("ANY");
+    expect(buildConditions(f, undefined, []).at(-1)?.sql).toContain("FALSE");
+    expect(orderBySql("grouped", ["a"]).sql).toContain("array_position");
+    expect(orderBySql("price_asc", ["a"]).sql).not.toContain("array_position");
+  });
+});
+
 describe("type browsing", () => {
-  it("uses parameterized family values and omits its own facet selection", () => {
+  it("filters by the stored type attribute (parameterized) and omits its own facet selection", () => {
     const selected = {
       ...emptyFilters,
       categories: ["kabel-provod"],
-      attrs: { [PRODUCT_TYPE_KEY]: ["ВВГНГ(А)-LS", "СИП-4"] },
+      attrs: { [PRODUCT_TYPE_KEY]: ["Кабель силовой", "Провод самонесущий (СИП)"] },
     };
     const conditions = buildConditions(selected);
-    expect(conditions.at(-1)?.values).toEqual(["ВВГНГ(А)-LS", "СИП-4"]);
+    expect(conditions.at(-1)?.values).toEqual([
+      PRODUCT_TYPE_KEY,
+      "Кабель силовой",
+      "Провод самонесущий (СИП)",
+    ]);
     expect(buildConditions(selected, `attr:${PRODUCT_TYPE_KEY}`)).toHaveLength(2);
   });
   it("keeps families and numeric sizes before title and id, without photo priority", () => {
