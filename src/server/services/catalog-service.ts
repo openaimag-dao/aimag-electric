@@ -82,15 +82,20 @@ const loadAttributes = cache(async (): Promise<AttributeDef[]> => {
   }));
 });
 
+/**
+ * Facet values in a STABLE order — numbers ascending, text alphabetically —
+ * never by count: counts change with every other filter, and a list that
+ * re-sorts itself under the cursor is hard to use.
+ */
 function toOptions(
   rows: RawFacetRow[],
   labeler: (v: string) => string,
-  order: "asc" | "count" = "count"
+  order: "asc" | "alpha" = "alpha"
 ): FacetOption<string>[] {
   const entries = rows.map((r) => ({ value: r.value, count: r.count, label: labeler(r.value) }));
   return order === "asc"
     ? entries.sort((a, b) => Number(a.value) - Number(b.value))
-    : entries.sort((a, b) => b.count - a.count);
+    : entries.sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
 }
 
 function toNumericOptions(
@@ -237,7 +242,7 @@ export const catalogService = {
           const numeric = def?.type === "NUMBER";
           const options = numeric
             ? toOptions(rows, (v) => formatNumber(v), "asc")
-            : sortOtherLast(toOptions(rows, (v) => v, "count"));
+            : sortOtherLast(toOptions(rows, (v) => v));
           return { key, name: def?.name ?? "Тип", unit: def?.unit ?? null, options };
         })
       )
@@ -247,6 +252,7 @@ export const catalogService = {
       // Same consolidated-slugs hiding sitemap.ts and home-service.ts already
       // do — without it, an old slug with stray products (e.g. "Кабели")
       // shows up as a duplicate of the category that absorbed it.
+      // Categories alphabetically: a fixed, predictable list that does not move when one is picked.
       categories: toOptions(
         categories.filter((c) => !(c.value in mergedCategorySlugs)),
         (v) => names[v] ?? v
