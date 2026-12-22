@@ -27,6 +27,22 @@ describe("product landings", () => {
     );
   });
 
+  it("tells overhead-line hardware families apart", () => {
+    const line = (title: string) => slugOf(title, "izolyatory-armatura");
+    expect(line("Изолятор ПСД - 70Е")).toBe("izolyatory-vl");
+    expect(line("Изолятор штыревой фарфоровый н/в ТФ-20")).toBe("izolyatory-vl");
+    expect(line("Изолятор 10кВ-65*120")).toBe("prohodnye-opornye-izolyatory");
+    expect(line("Изоляторы ОПН 10кВ")).toBe("razryadniki-opn");
+    expect(line("Зажим ПС-1-1")).toBe("zazhimy-soedinitelnye-plashechnye");
+    expect(line("Зажим НБ-3-6Б")).toBe("zazhimy-natyazhnye-podderzhivayushchie");
+    expect(line("Узел КГ-12-1")).toBe("scepnaya-armatura-vl");
+    expect(slugOf("Вакуумный выключатель ВВ/АЕ 12-1250А/25кА", "kommutatsiya")).toBe(
+      "vakuumnye-vyklyuchateli"
+    );
+    expect(line("Коробка с зажимами наборными КЗНС-16")).toBeUndefined();
+    expect(slugOf("Искравой разрядник", "zashchita")).toBeUndefined();
+  });
+
   it("does not take neighbours of the family", () => {
     expect(slugOf("Механическая блокировка для CJX2", "kommutatsiya")).toBeUndefined();
     expect(slugOf("Датчик уровня поплавковый ДПЭ-1", "zashchita")).toBeUndefined();
