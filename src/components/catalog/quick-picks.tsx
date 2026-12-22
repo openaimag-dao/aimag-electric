@@ -3,14 +3,13 @@
 import { ChevronLeft } from "lucide-react";
 
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { isSecondaryCategory } from "@/config/category-filters";
 import { OTHER_TYPE } from "@/lib/catalog-taxonomy";
 import type { CatalogFacets } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const TYPE_KEY = "catalogType";
 const MAX_PICKS = 14;
-/** Large but secondary sections: shown after the electrical ones. */
-const SECONDARY = new Set(["instrument", "krepezh", "szi-gsm", "prochee"]);
 
 /**
  * Phone-only swipeable row above the products: categories first, then the
@@ -29,7 +28,9 @@ export function QuickPicks({ facets }: { facets: CatalogFacets }) {
   const ranked = source
     .filter((o) => o.label !== OTHER_TYPE && (o.count > 0 || isSelected(o.value)))
     .sort(
-      (a, b) => Number(SECONDARY.has(a.value)) - Number(SECONDARY.has(b.value)) || b.count - a.count
+      (a, b) =>
+        Number(isSecondaryCategory(a.value)) - Number(isSecondaryCategory(b.value)) ||
+        b.count - a.count
     );
   const picks = ranked.filter((o, i) => i < MAX_PICKS || isSelected(o.value));
 

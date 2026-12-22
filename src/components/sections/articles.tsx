@@ -4,6 +4,7 @@ import { ArrowUpRight, Clock } from "lucide-react";
 import { SectionHeading } from "@/components/common/section-heading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { articles } from "@/config/articles";
 
 function formatDate(iso: string) {
@@ -15,6 +16,8 @@ function formatDate(iso: string) {
 }
 
 const LATEST_COUNT = 6;
+/** Phones show fewer; "Все статьи" leads to the rest. */
+const PHONE_COUNT = 3;
 
 /** Latest articles — positions the company as an engineering authority. */
 export function Articles() {
@@ -23,7 +26,7 @@ export function Articles() {
     .slice(0, LATEST_COUNT);
 
   return (
-    <section className="border-b border-border bg-background py-20 md:py-24">
+    <section className="border-b border-border bg-background py-12 sm:py-20 md:py-24">
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading
@@ -39,12 +42,15 @@ export function Articles() {
           </Button>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {latestArticles.map((article) => (
+        <div className="mt-6 grid gap-3 sm:mt-12 sm:gap-6 md:grid-cols-3">
+          {latestArticles.map((article, i) => (
             <Link
               key={article.slug}
               href={`/blog/${article.slug}`}
-              className="group flex flex-col rounded-2xl border border-border bg-card p-6 transition-all hover:-translate-y-0.5 hover:border-signal/60 hover:shadow-lg"
+              className={cn(
+                "group flex-col rounded-2xl border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-signal/60 hover:shadow-lg sm:p-6",
+                i < PHONE_COUNT ? "flex" : "hidden md:flex"
+              )}
             >
               <div className="flex items-center gap-3">
                 <Badge variant="muted">{article.category}</Badge>
@@ -53,13 +59,13 @@ export function Articles() {
                   {article.readingTime}
                 </span>
               </div>
-              <h3 className="mt-4 font-display text-lg font-semibold leading-snug text-primary transition-colors group-hover:text-signal-700">
+              <h3 className="mt-3 font-display text-base font-semibold leading-snug text-primary transition-colors group-hover:text-signal-700 sm:text-lg">
                 {article.title}
               </h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-muted-foreground sm:line-clamp-none">
                 {article.excerpt}
               </p>
-              <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+              <div className="mt-3 flex items-center justify-between border-t border-border pt-3 sm:pt-4">
                 <time className="text-xs text-muted-foreground" dateTime={article.date}>
                   {formatDate(article.date)}
                 </time>

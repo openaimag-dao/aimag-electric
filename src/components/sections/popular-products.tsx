@@ -8,9 +8,11 @@ import { SectionHeading } from "@/components/common/section-heading";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ProductCard } from "@/components/catalog/product-card";
+import { cn } from "@/lib/utils";
 import type { CatalogProductDTO } from "@/server/dto";
 
 const ALL = "Все";
+const PHONE_COUNT = 4;
 
 export function PopularProducts({ products }: { products: CatalogProductDTO[] }) {
   const categories = React.useMemo(() => {
@@ -19,7 +21,7 @@ export function PopularProducts({ products }: { products: CatalogProductDTO[] })
   }, []);
 
   return (
-    <section className="border-b border-border bg-secondary/30 py-20 md:py-24">
+    <section className="border-b border-border bg-secondary/30 py-12 sm:py-20 md:py-24">
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading
@@ -35,7 +37,7 @@ export function PopularProducts({ products }: { products: CatalogProductDTO[] })
           </Button>
         </div>
 
-        <Tabs defaultValue={ALL} className="mt-10">
+        <Tabs defaultValue={ALL} className="mt-6 sm:mt-10">
           <TabsList>
             {categories.map((category) => (
               <TabsTrigger key={category} value={category}>
@@ -50,8 +52,14 @@ export function PopularProducts({ products }: { products: CatalogProductDTO[] })
             return (
               <TabsContent key={category} value={category}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-                  {items.map((product) => (
-                    <ProductCard key={product.slug} product={product} />
+                  {items.map((product, i) => (
+                    // Phones show the first four; the rest is one tap away via "Смотреть всё".
+                    <div
+                      key={product.slug}
+                      className={cn("grid", i >= PHONE_COUNT && "hidden sm:grid")}
+                    >
+                      <ProductCard product={product} />
+                    </div>
                   ))}
                 </div>
               </TabsContent>
