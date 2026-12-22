@@ -19,6 +19,7 @@ export function ProductThumbnail({
   className,
   size = "grid",
   priority = false,
+  isExample = false,
 }: {
   categorySlug: string;
   imageUrl?: string | null;
@@ -27,6 +28,8 @@ export function ProductThumbnail({
   size?: "grid" | "sm";
   /** Mark true only for the single largest above-the-fold image per page (LCP). */
   priority?: boolean;
+  /** The photo is a same-type product's, not this one's — labelled "Фото для примера". */
+  isExample?: boolean;
 }) {
   // Remember which URL failed, so a new photo in the same slot gets its own try.
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
@@ -44,6 +47,11 @@ export function ProductThumbnail({
           onError={() => setFailedUrl(imageUrl)}
           unoptimized={isPreOptimizedImage(imageUrl)}
         />
+        {isExample && (
+          <span className="absolute bottom-1.5 left-1.5 rounded bg-steel-950/75 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-white">
+            Фото для примера
+          </span>
+        )}
       </div>
     );
   }
