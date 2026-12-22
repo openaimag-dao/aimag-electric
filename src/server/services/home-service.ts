@@ -8,6 +8,7 @@ import { toCatalogDTO } from "@/server/mappers/product";
 import type { CatalogProductDTO, CategoryCardDTO, BrandDTO } from "@/server/dto";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { mergedCategorySlugs } from "@/config/category-merges";
+import { sortCategories } from "@/lib/category-order";
 
 /**
  * Homepage data. Two cache layers:
@@ -43,10 +44,11 @@ const loadCategoryCards = unstable_cache(
 const loadNavCategories = unstable_cache(
   async (): Promise<{ slug: string; title: string; icon: string | null }[]> => {
     const rows = await categoryRepository.findMany();
-    return rows
-      .filter((c) => !(c.slug in mergedCategorySlugs))
-      .map((c) => ({ slug: c.slug, title: c.title, icon: c.icon }))
-      .sort((a, b) => a.title.localeCompare(b.title, "ru"));
+    return sortCategories(
+      rows
+        .filter((c) => !(c.slug in mergedCategorySlugs))
+        .map((c) => ({ slug: c.slug, title: c.title, icon: c.icon }))
+    );
   },
   ["nav-categories"],
   { tags: [CACHE_TAGS.categories], revalidate: 3600 }

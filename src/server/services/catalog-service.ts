@@ -23,6 +23,7 @@ import {
 import type { AttributeDef, CatalogFilters, FacetOption } from "@/types/catalog";
 import { PRODUCT_TYPE_KEY } from "@/lib/catalog-query-builder";
 import { mergedCategorySlugs } from "@/config/category-merges";
+import { compareCategoryTitles } from "@/lib/category-order";
 import {
   CATEGORY_DEFAULT_FILTERS,
   CATEGORY_FILTERS,
@@ -252,11 +253,12 @@ export const catalogService = {
       // Same consolidated-slugs hiding sitemap.ts and home-service.ts already
       // do — without it, an old slug with stray products (e.g. "Кабели")
       // shows up as a duplicate of the category that absorbed it.
-      // Categories alphabetically: a fixed, predictable list that does not move when one is picked.
-      categories: toOptions(
-        categories.filter((c) => !(c.value in mergedCategorySlugs)),
-        (v) => names[v] ?? v
-      ),
+      // Same order as the header's catalog menu (lib/category-order.ts) — fixed, so the list
+      // never moves when a category is picked.
+      categories: categories
+        .filter((c) => !(c.value in mergedCategorySlugs))
+        .map((c) => ({ value: c.value, count: c.count, label: names[c.value] ?? c.value }))
+        .sort((a, b) => compareCategoryTitles(a.label, b.label)),
       manufacturers: sortOtherLast(
         toOptions(manufacturers, (v) => v),
         NO_BRAND
