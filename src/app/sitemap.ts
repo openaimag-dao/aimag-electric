@@ -116,12 +116,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.65,
     })),
-    ...translatedPaths.map((path) => ({
-      url: `${base}${kkPath(path)}`,
-      lastModified: new Date(KK_PAGES_UPDATED),
-      changeFrequency: "weekly" as const,
-      priority: 0.65,
-    })),
   ];
 
   const blogRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
@@ -135,5 +129,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadLandingRoutes(),
     loadCatalogRoutes(),
   ]);
-  return [...staticRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
+  // A family without enough items has no page in either language.
+  const landingUrls = new Set(landingRoutes.map((route) => route.url));
+  const kkRoutes: MetadataRoute.Sitemap = translatedPaths
+    .filter((path) => !path.startsWith("/produkciya/") || landingUrls.has(`${base}${path}`))
+    .map((path) => ({
+      url: `${base}${kkPath(path)}`,
+      lastModified: new Date(KK_PAGES_UPDATED),
+      changeFrequency: "weekly",
+      priority: 0.65,
+    }));
+  return [...staticRoutes, ...kkRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
 }

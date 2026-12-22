@@ -1,5 +1,6 @@
 import type { ArticleBlock } from "@/config/articles";
-import { kkProductPages } from "@/config/kk-product-pages";
+import { kkEquipmentPages } from "@/config/kk-equipment-pages";
+import { kkFeaturedPages } from "@/config/kk-product-pages";
 import type { TranslatedPath } from "@/i18n/config";
 
 /**
@@ -8,7 +9,7 @@ import type { TranslatedPath } from "@/i18n/config";
  * a professional translator; a native speaker should review the wording.
  */
 export interface KkPage {
-  path: Exclude<TranslatedPath, "/">;
+  path: Exclude<TranslatedPath, "/" | "/produkciya">;
   /** Short label for links and breadcrumbs. */
   name: string;
   title: string;
@@ -33,7 +34,7 @@ const defaultCta = {
 /** Last change to the Kazakh texts: goes to the sitemap, so IndexNow reports the pages as updated. */
 export const KK_PAGES_UPDATED = "2026-12-22";
 
-const kkMainPages: KkPage[] = [
+export const kkMainPages: KkPage[] = [
   {
     path: "/kabeli-vvg-avvg",
     name: "ВВГ / АВВГ кабелі",
@@ -392,5 +393,8 @@ const kkMainPages: KkPage[] = [
     cta: defaultCta,
   },
 ];
+
+/** One page per product family, i.e. per entry of `productLandings`. */
+export const kkProductPages: KkPage[] = [...kkFeaturedPages, ...kkEquipmentPages];
 
 export const kkPages: KkPage[] = [...kkProductPages, ...kkMainPages];

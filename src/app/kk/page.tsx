@@ -7,7 +7,7 @@ import { QuoteForm } from "@/components/common/quote-form";
 import { SectionHeading } from "@/components/common/section-heading";
 import { Button } from "@/components/ui/button";
 import { isSecondaryCategory } from "@/config/category-filters";
-import { kkPages } from "@/config/kk-pages";
+import { kkMainPages } from "@/config/kk-pages";
 import { siteConfig } from "@/config/site";
 import { getHeroStats } from "@/config/stats";
 import { kkPath, translatedAlternates } from "@/i18n/config";
@@ -126,7 +126,7 @@ export default async function KazakhHomePage() {
         <div className="container">
           <SectionHeading title="Сатып алушыға пайдалы беттер" />
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {kkPages.map((page) => (
+            {kkMainPages.map((page) => (
               <li key={page.path}>
                 <Link
                   href={kkPath(page.path)}
@@ -140,6 +140,12 @@ export default async function KazakhHomePage() {
               </li>
             ))}
           </ul>
+          <Link
+            href={kkPath("/produkciya")}
+            className="mt-6 inline-block py-1.5 font-medium text-signal-700 hover:underline"
+          >
+            Барлық өнім топтары қазақ тілінде →
+          </Link>
         </div>
       </section>
 
