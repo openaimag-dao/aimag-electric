@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
+import { reloadOnceForStaleChunk } from "@/lib/reload-on-stale-chunk";
+
 export default function Error({
   error,
   reset,
@@ -12,6 +14,8 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
+    // A tab left open across a deploy: reload once instead of showing this page.
+    if (reloadOnceForStaleChunk(error)) return;
     // Surface to the browser console; server logs capture the digest server-side.
     console.error(error);
   }, [error]);

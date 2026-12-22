@@ -6,6 +6,7 @@ import { SearchBar } from "@/components/layout/search-bar";
 import { MobileCatalogNav } from "@/components/layout/mobile-catalog-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { MegaMenu } from "@/components/layout/mega-menu";
+import { HeaderHeightVar } from "@/components/layout/header-height-var";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { AccountLink } from "@/components/auth/account-link";
 import { CartBadge } from "@/components/cart/cart-badge";
@@ -26,6 +27,7 @@ export function Header({
 }) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
+      <HeaderHeightVar />
       {/* Utility strip */}
       <div className="hidden border-b border-border/70 bg-primary text-primary-foreground lg:block">
         <div className="container flex h-9 items-center justify-between text-xs">
@@ -111,7 +113,7 @@ export function Header({
       </div>
       <div className="container flex items-center gap-2 pb-2 xl:hidden">
         <MobileCatalogNav categories={navCategories} locale={locale} />
-        <SearchBar className="min-w-0 flex-1" />
+        <SearchBar className="min-w-0 flex-1" placeholder="Найти товар" />
       </div>
     </header>
   );

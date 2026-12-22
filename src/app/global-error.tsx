@@ -1,11 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
+
+import { reloadOnceForStaleChunk } from "@/lib/reload-on-stale-chunk";
+
 export default function GlobalError({
-  reset,
+  error,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    // A tab left open across a deploy: reload once instead of showing this page.
+    reloadOnceForStaleChunk(error);
+  }, [error]);
+
   return (
     <html lang="ru">
       <body
@@ -22,12 +31,13 @@ export default function GlobalError({
       >
         <div style={{ textAlign: "center", padding: "2rem" }}>
           <p style={{ color: "#ffb300", fontWeight: 600, margin: 0 }}>500</p>
-          <h1 style={{ fontSize: "1.75rem", margin: "0.5rem 0" }}>Критическая ошибка</h1>
+          <h1 style={{ fontSize: "1.75rem", margin: "0.5rem 0" }}>Не удалось загрузить страницу</h1>
           <p style={{ color: "#9ba7b4", maxWidth: 420 }}>
-            Приложение столкнулось с непредвиденной ошибкой. Попробуйте перезагрузить.
+            Страница не загрузилась. Обычно помогает перезагрузка — если нет, позвоните или напишите
+            нам.
           </p>
           <button
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               marginTop: "1.5rem",
               background: "#ffb300",
