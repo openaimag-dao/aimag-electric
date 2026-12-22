@@ -5,6 +5,7 @@ import { industrialCablePages } from "@/config/industrial-cable-pages";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
+import { landingService } from "@/server/services";
 import { articles } from "@/config/articles";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -32,6 +33,7 @@ const SEO_LANDING_PAGES = [
   "/kabeli-vvg-avvg",
   "/kabeli-sip",
   "/promyshlennye-kabeli",
+  "/produkciya",
   "/kalkulyator-secheniya-kabelya",
   ...industrialCablePages.map(({ slug }) => `/promyshlennye-kabeli/${slug}`),
   ...DELIVERY_CITIES.map(({ slug }) => `/dostavka/${slug}`),
@@ -79,6 +81,19 @@ const loadCatalogRoutes = unstable_cache(
   { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 3600 }
 );
 
+/** Product-family pages that have enough real products to exist right now. */
+async function loadLandingRoutes(): Promise<MetadataRoute.Sitemap> {
+  try {
+    return (await landingService.live()).map(({ slug }) => ({
+      url: `${siteConfig.url}/produkciya/${slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Dynamic sitemap: static marketing pages + blog posts + every published
  * product and category. Dynamic rendering lets deployments build without a
@@ -108,5 +123,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticRoutes, ...blogRoutes, ...(await loadCatalogRoutes())];
+  const [landingRoutes, catalogRoutes] = await Promise.all([
+    loadLandingRoutes(),
+    loadCatalogRoutes(),
+  ]);
+  return [...staticRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
 }

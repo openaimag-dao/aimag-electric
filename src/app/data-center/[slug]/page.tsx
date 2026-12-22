@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { dataCenterCategories, findDataCenterCategory } from "@/config/data-center";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { ContentBlocks } from "@/components/common/content-blocks";
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // to its own domain; see /data-center/page.tsx for the same note.
     robots: { index: false, follow: false },
     openGraph: {
+      images: defaultOgImages,
       title: category.metaTitle,
       description: category.metaDescription,
       type: "website",

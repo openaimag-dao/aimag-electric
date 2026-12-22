@@ -9,10 +9,12 @@ import { ContentBlocks } from "@/components/common/content-blocks";
 import { articles } from "@/config/articles";
 import { buyingGuides } from "@/config/buying-guides";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { articleQuote } from "@/config/article-quote";
 import { findBlogTopic } from "@/config/blog-topics";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { buildHowToJsonLd } from "@/lib/howto-jsonld";
+import { landingService } from "@/server/services";
 
 const relatedCatalog: Record<string, { href: string; label: string }> = {
   "kak-vybrat-sechenie-kabelya": {
@@ -78,6 +80,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: article.excerpt,
     alternates: { canonical: `/blog/${article.slug}` },
     openGraph: {
+      images: defaultOgImages,
       title: article.title,
       description: article.excerpt,
       url: `${siteConfig.url}/blog/${article.slug}`,
@@ -85,7 +88,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: article.date,
       modifiedTime: article.updatedDate ?? article.date,
     },
-    twitter: { card: "summary", title: article.title, description: article.excerpt },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description: article.excerpt,
+      images: defaultOgImages,
+    },
   };
 }
 
@@ -102,6 +110,11 @@ export default async function ArticlePage({ params }: PageProps) {
   const article = findArticle(slug);
   if (!article) notFound();
 
+  // Extra links only: the article itself must open even when the catalog DB does not answer.
+  const liveLandings = await landingService.live().catch(() => []);
+  const landings = liveLandings.filter((landing) =>
+    landing.related.some(({ href }) => href === `/blog/${article.slug}`)
+  );
   const related = article.catalogLink ?? relatedCatalog[article.slug];
   const topic = findBlogTopic(article.slug);
   const others = articles
@@ -194,6 +207,27 @@ export default async function ArticlePage({ params }: PageProps) {
       <div className="mt-8 border-t border-border pt-2">
         <ContentBlocks blocks={article.content} />
       </div>
+
+      {landings.length > 0 && (
+        <nav aria-label="Товары по теме" className="mt-8">
+          <h2 className="font-display text-lg font-semibold text-primary">Товары по теме</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {landings.map((landing) => (
+              <li key={landing.slug}>
+                <Link
+                  href={`/produkciya/${landing.slug}`}
+                  className="flex h-full items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-signal"
+                >
+                  <span className="font-medium text-primary">{landing.name}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    {landing.count} поз.
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       {buyingGuides.some((guide) => guide.slug === article.slug) && (
         <div className="mt-10 rounded-2xl border border-border bg-card p-6">

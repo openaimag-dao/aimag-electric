@@ -1,7 +1,7 @@
 "use server";
 
 import { productQualityWarnings } from "@/server/services/product-quality-service";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import {
   attributeAdminRepository,
@@ -14,11 +14,13 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { coerceAttributeValue, type AttributeValueType } from "@/lib/attributes";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function revalidate() {
   revalidatePath("/admin/attribute-values");
   revalidatePath("/admin/products");
   revalidatePath("/catalog");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 /** The form always collects a plain string; store it in the column that matches the attribute's declared type. */

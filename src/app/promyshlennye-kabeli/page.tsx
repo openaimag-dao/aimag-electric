@@ -4,6 +4,7 @@ import { QuoteDialog } from "@/components/common/quote-dialog";
 import { industrialCables, industrialCableRequest } from "@/config/industrial-cables";
 import { industrialCablePages } from "@/config/industrial-cable-pages";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
@@ -14,7 +15,13 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/promyshlennye-kabeli" },
-  openGraph: { title, description, type: "website", url: `${siteConfig.url}/promyshlennye-kabeli` },
+  openGraph: {
+    images: defaultOgImages,
+    title,
+    description,
+    type: "website",
+    url: `${siteConfig.url}/promyshlennye-kabeli`,
+  },
 };
 
 const faq = [

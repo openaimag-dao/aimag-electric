@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 
+import { revalidateTag } from "next/cache";
 import { put } from "@vercel/blob";
 import sharp from "sharp";
 
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -129,6 +131,7 @@ export async function POST(request: Request) {
   );
 
   const fixed = results.filter((r) => r.ok).map((r) => r.id);
+  if (fixed.length) revalidateTag(CACHE_TAGS.products);
   const failed = results
     .filter((r): r is { ok: false; id: string; error: string } => !r.ok)
     .map(({ id, error }) => ({ id, error }));

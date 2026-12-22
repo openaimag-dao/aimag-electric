@@ -5,10 +5,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
+import { productSeoTitle } from "@/lib/product-seo-title";
 import { brandLabel } from "@/lib/brand-label";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { availabilityLabels } from "@/config/catalog-sort";
-import { productService } from "@/server/services";
+import { landingService, productService } from "@/server/services";
+import { landingForProduct } from "@/config/product-landings";
 import { buildProductJsonLd, averageRating, productImageUrls } from "@/lib/product-jsonld";
 import { formatTenge, tiynToTenge } from "@/lib/money";
 import { productGuides } from "@/lib/product-guides";
@@ -46,9 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!product) return { title: "Товар не найден" };
 
   const priceText = product.price !== null ? `от ${formatTenge(product.price)}` : "цена по запросу";
-  // Commercial-intent template: city + "цена" match how buyers search
-  // («купить ВВГ 3х1,5 Шымкент цена»); the layout appends « · AIMAG ELECTRIC».
-  const title = `${product.title} — купить в Шымкенте, цена`;
+  const title = productSeoTitle(product.title);
   const brand =
     product.manufacturer && product.manufacturer.toLowerCase() !== "без бренда"
       ? `, ${product.manufacturer}`
@@ -60,7 +61,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const images = productImageUrls(product.images);
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -69,13 +70,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       siteName: siteConfig.name,
-      images: images.map((url) => ({ url, alt: product.title })),
+      images: images.length ? images.map((url) => ({ url, alt: product.title })) : defaultOgImages,
     },
     twitter: {
-      card: images.length ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images,
+      images: images.length ? images : defaultOgImages,
     },
   };
 }
@@ -85,10 +86,14 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await productService.getBySlug(slug);
   if (!product) notFound();
 
-  const related = await productService.getRelated(product);
-  const crossSell = await productService.getCrossSell(product);
-  const analogs =
-    product.availability === "in_stock" ? [] : await productService.getAnalogsInStock(product);
+  const [related, crossSell, analogs, landings] = await Promise.all([
+    productService.getRelated(product),
+    productService.getCrossSell(product),
+    product.availability === "in_stock" ? [] : productService.getAnalogsInStock(product),
+    landingService.live(),
+  ]);
+  const landingSlug = landingForProduct(product.title, product.categorySlug)?.slug;
+  const landing = landings.find((item) => item.slug === landingSlug);
   const avgRating = averageRating(product.reviews);
   const guides = productGuides(product.title);
 
@@ -190,6 +195,17 @@ export default async function ProductPage({ params }: PageProps) {
               >
                 {product.category}
               </Link>
+              {landing && (
+                <>
+                  {" · "}
+                  <Link
+                    href={`/produkciya/${landing.slug}`}
+                    className="inline-block py-3 text-steel-700 underline-offset-2 hover:text-signal-700 hover:underline sm:py-0"
+                  >
+                    {landing.name}
+                  </Link>
+                </>
+              )}
             </p>
           </div>
 

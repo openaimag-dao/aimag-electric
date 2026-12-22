@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { articles } from "@/config/articles";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { catalogService } from "@/server/services";
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/kabeli-sip" },
   openGraph: {
+    images: defaultOgImages,
     title: TITLE,
     description: DESCRIPTION,
     url: `${siteConfig.url}/kabeli-sip`,

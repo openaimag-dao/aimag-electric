@@ -4,15 +4,17 @@ import { notFound } from "next/navigation";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { industrialCablePages } from "@/config/industrial-cable-pages";
 import { industrialCables, industrialCableRequest } from "@/config/industrial-cables";
+import { ProductCard } from "@/components/catalog/product-card";
+import { landingService } from "@/server/services";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 
+export const dynamic = "force-dynamic";
+
 interface PageProps {
   params: Promise<{ slug: string }>;
-}
-export function generateStaticParams() {
-  return industrialCablePages.map(({ slug }) => ({ slug }));
 }
 function findPage(slug: string) {
   const content = industrialCablePages.find((item) => item.slug === slug);
@@ -29,6 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: content.description,
     alternates: { canonical: path },
     openGraph: {
+      images: defaultOgImages,
       title: content.title,
       description: content.description,
       type: "website",
@@ -38,6 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 export default async function CablePage({ params }: PageProps) {
   const { content, group } = findPage((await params).slug);
+  const products = await landingService.industrialCableProducts(content.slug);
   return (
     <div className="container py-10">
       <script
@@ -61,6 +65,16 @@ export default async function CablePage({ params }: PageProps) {
         Цена, наличие, изготовитель и срок поставки подтверждаются по заявке. Размеры ниже —
         варианты для запроса, а не складские остатки.
       </p>
+      {products.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-xl font-semibold text-primary">{content.name} в каталоге</h2>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {products.slice(0, 8).map((product, i) => (
+              <ProductCard key={product.id} product={product} priority={i === 0} />
+            ))}
+          </div>
+        </section>
+      )}
       <section className="mt-8">
         <h2 className="text-xl font-semibold text-primary">Размеры {content.name} для расчёта</h2>
         <p className="mt-2 text-sm">

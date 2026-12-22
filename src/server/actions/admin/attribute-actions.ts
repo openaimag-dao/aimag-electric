@@ -1,17 +1,19 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { attributeAdminRepository } from "@/server/repositories/admin";
 import { attributeFormSchema } from "@/lib/validations/admin";
 import { ok, fail, validate, prismaError, type ActionResult } from "@/server/actions/action-result";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function revalidate() {
   revalidatePath("/admin/attributes");
   revalidatePath("/admin/attribute-values");
   revalidatePath("/catalog");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 export async function createAttribute(input: unknown): Promise<ActionResult> {

@@ -434,6 +434,58 @@ test.describe("Защита маршрутов", () => {
   });
 });
 
+test("страница группы товаров: позиции каталога, расшифровка и 404 для неизвестной", async ({
+  page,
+}) => {
+  await page.goto("/produkciya");
+  const first = page.getByRole("main").locator('a[href^="/produkciya/"]').last();
+  const href = await first.getAttribute("href");
+  await first.click();
+  await expect(page).toHaveURL((url) => url.pathname === href);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("main").locator('a[href^="/catalog/"]').first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Частые вопросы" })).toBeVisible();
+  for (const missing of ["/produkciya/net-takoy", "/catalog/net-takogo-tovara", "/blog/net-takoy"])
+    expect((await page.request.get(missing)).status()).toBe(404);
+});
+
+test("товар без цены: запрос цены по одному телефону с карточки", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const prisma = new PrismaClient();
+  try {
+    const template = await prisma.product.findFirstOrThrow({
+      where: { published: true },
+      select: { categoryId: true, brandId: true },
+    });
+    const id = crypto.randomUUID();
+    const product = await prisma.product.create({
+      data: {
+        ...template,
+        slug: `no-price-${id}`,
+        sku: `NP-${id}`,
+        title: "Тест товара с нулевой ценой",
+        unit: "шт",
+        prices: { create: { kind: "BASE", amount: 0, minQty: 1, validFrom: new Date(0) } },
+      },
+    });
+    await page.goto(`/catalog/${product.slug}`);
+    await expect(page.locator("#purchase")).toContainText("по запросу");
+    await expect(page.locator("#purchase")).not.toContainText("0 ₸");
+    await page.getByRole("link", { name: "Узнать цену" }).click();
+    const form = page.getByRole("form", { name: "Быстрый запрос цены" });
+    await form.getByLabel("Телефон для ответа с ценой").fill("+7 700 000 00 00");
+    await form.getByRole("button", { name: "Узнать цену" }).click();
+    await expect(page.getByText("Запрос отправлен")).toBeVisible();
+    const quote = await prisma.quote.findFirstOrThrow({
+      where: { sourcePath: `/catalog/${product.slug}` },
+      include: { items: true },
+    });
+    expect(quote.items).toMatchObject([{ productId: product.id, qty: 1, amountTiyn: null }]);
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
 test("выбранное количество передаётся в корзину, КП и WhatsApp на телефоне", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const prisma = new PrismaClient();

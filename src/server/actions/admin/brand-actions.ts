@@ -13,6 +13,7 @@ function revalidate() {
   revalidatePath("/admin/brands");
   revalidatePath("/");
   revalidateTag(CACHE_TAGS.brands);
+  revalidateTag(CACHE_TAGS.products);
 }
 
 export async function createBrand(input: unknown): Promise<ActionResult> {
