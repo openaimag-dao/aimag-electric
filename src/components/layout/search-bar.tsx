@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Loader2, FolderOpen } from "lucide-react";
+import { Search, Loader2, FolderOpen, History, TrendingUp, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatTenge } from "@/lib/money";
@@ -16,6 +16,12 @@ import {
   type SearchSuggestions,
 } from "@/server/actions/search-actions";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import {
+  POPULAR_SEARCHES,
+  addRecentSearch,
+  clearRecentSearches,
+  readRecentSearches,
+} from "@/lib/recent-searches";
 import { useT } from "@/i18n/use-t";
 
 interface SearchBarProps {
@@ -54,6 +60,7 @@ export function SearchBar({
   const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
+  const [recent, setRecent] = React.useState<string[]>([]);
 
   const rootRef = React.useRef<HTMLFormElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -116,6 +123,7 @@ export function SearchBar({
   }
 
   function goToCatalog(text: string, category?: string) {
+    setRecent(addRecentSearch(text));
     const params = new URLSearchParams({ q: text });
     if (category) params.set("cat", category);
     router.push(`/catalog?${params.toString()}`);
@@ -162,6 +170,8 @@ export function SearchBar({
   }
 
   const showDropdown = open && q.length >= MIN_QUERY_LENGTH;
+  // Empty box: recent searches from this browser and a few that always find plenty.
+  const showStarters = open && q.length === 0;
   const optionId = (i: number) => `${listId}-opt-${i}`;
   const hero = variant === "hero";
 
@@ -197,7 +207,10 @@ export function SearchBar({
           setQuery(e.target.value);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          setRecent(readRecentSearches());
+          setOpen(true);
+        }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder ?? t("Поиск по каталогу")}
         aria-label={t("Поиск по каталогу")}
@@ -229,12 +242,67 @@ export function SearchBar({
         </button>
       )}
 
+      {showStarters && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-input bg-card p-3 text-left shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h,7.25rem)] sm:min-w-72">
+          {recent.length > 0 && (
+            <div className="mb-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <History className="size-3.5" aria-hidden />
+                  {t("Недавние запросы")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRecentSearches();
+                    setRecent([]);
+                  }}
+                  className="inline-flex min-h-8 items-center gap-1 px-1 text-xs text-muted-foreground hover:text-red-600"
+                >
+                  <X className="size-3" aria-hidden />
+                  {t("Очистить")}
+                </button>
+              </div>
+              <ul>
+                {recent.map((r) => (
+                  <li key={r}>
+                    <button
+                      type="button"
+                      onClick={() => goToCatalog(r)}
+                      className="flex min-h-10 w-full items-center gap-2 rounded px-2 text-left text-sm text-primary hover:bg-secondary/60"
+                    >
+                      <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="truncate">{r}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <span className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <TrendingUp className="size-3.5" aria-hidden />
+            {t("Часто ищут")}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {POPULAR_SEARCHES.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => goToCatalog(p)}
+                className="inline-flex min-h-9 items-center rounded-full border border-border bg-secondary/50 px-3 text-xs font-medium text-primary hover:border-signal hover:bg-signal/10"
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {showDropdown && (
         <div
           id={listId}
           role="listbox"
           aria-label={t("Подсказки поиска")}
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] min-w-72 overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card text-left shadow-lg"
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card text-left shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h,7.25rem)] sm:min-w-72"
         >
           {data.correctedQuery && (
             <p className="border-b border-input/60 px-3 py-2 text-xs text-muted-foreground">
