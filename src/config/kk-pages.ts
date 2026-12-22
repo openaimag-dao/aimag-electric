@@ -1,4 +1,5 @@
 import type { ArticleBlock } from "@/config/articles";
+import { kkProductPages } from "@/config/kk-product-pages";
 import type { TranslatedPath } from "@/i18n/config";
 
 /**
@@ -29,7 +30,10 @@ const defaultCta = {
   message: "",
 };
 
-export const kkPages: KkPage[] = [
+/** Last change to the Kazakh texts: goes to the sitemap, so IndexNow reports the pages as updated. */
+export const KK_PAGES_UPDATED = "2026-12-22";
+
+const kkMainPages: KkPage[] = [
   {
     path: "/kabeli-vvg-avvg",
     name: "ВВГ / АВВГ кабелі",
@@ -388,3 +392,5 @@ export const kkPages: KkPage[] = [
     cta: defaultCta,
   },
 ];
+
+export const kkPages: KkPage[] = [...kkProductPages, ...kkMainPages];

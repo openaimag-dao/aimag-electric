@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/config/site";
+import { isTranslatedPath, translatedAlternates } from "@/i18n/config";
 import { defaultOgImages } from "@/lib/og-image";
 import { availabilityLabels } from "@/config/catalog-sort";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: { absolute: landing.title },
     description: landing.description,
-    alternates: { canonical: path },
+    alternates: isTranslatedPath(path) ? translatedAlternates(path, "ru") : { canonical: path },
     openGraph: {
       images: defaultOgImages,
       title: landing.title,

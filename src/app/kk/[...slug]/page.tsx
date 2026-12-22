@@ -1,30 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { QuoteForm } from "@/components/common/quote-form";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { availabilityLabels } from "@/config/catalog-sort";
-import { kkPages } from "@/config/kk-pages";
+import { kkPages, type KkPage } from "@/config/kk-pages";
 import { siteConfig } from "@/config/site";
 import { kkPath, translatedAlternates } from "@/i18n/config";
 import { kk } from "@/i18n/dictionaries/kk";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { formatTenge } from "@/lib/money";
 import { defaultOgImages } from "@/lib/og-image";
-import { catalogService } from "@/server/services";
+import { catalogService, landingService } from "@/server/services";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string[] }>;
 }
 
-const findPage = (slug: string) => kkPages.find((page) => page.path === `/${slug}`);
+/** Items listed on a product-family page; the Russian page has all of them. */
+const FAMILY_ITEMS = 30;
+
+const familySlug = (page: KkPage) => /^\/produkciya\/(.+)$/.exec(page.path)?.[1];
+
+/** A family without enough catalog items has no Russian page, so it gets no Kazakh one either. */
+const findPage = cache(async (path: string) => {
+  const page = kkPages.find((item) => item.path === `/${path}`);
+  const family = page && familySlug(page);
+  if (!family) return page;
+  return (await landingService.live()).some((item) => item.slug === family) ? page : undefined;
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const page = findPage((await params).slug);
+  const page = await findPage((await params).slug.join("/"));
   if (!page) return { title: "Бет табылмады" };
   return {
     title: page.title,
@@ -41,7 +53,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-async function loadProducts(marks: string[]) {
+async function loadProducts(page: KkPage) {
+  const family = familySlug(page);
+  if (family) return (await landingService.products(family)).slice(0, FAMILY_ITEMS);
+  const marks = page.products?.queries ?? [];
   const results = await Promise.all(
     marks.map(async (mark) => {
       const found = await catalogService.searchSuggestions(mark, 48);
@@ -54,9 +69,10 @@ async function loadProducts(marks: string[]) {
 }
 
 export default async function KazakhPage({ params }: PageProps) {
-  const page = findPage((await params).slug);
+  const page = await findPage((await params).slug.join("/"));
   if (!page) notFound();
-  const products = page.products ? await loadProducts(page.products.queries) : [];
+  const products = await loadProducts(page);
+  const allProductsHref = page.products?.href ?? page.path;
 
   return (
     <div className="bg-secondary/20">
@@ -85,7 +101,7 @@ export default async function KazakhPage({ params }: PageProps) {
 
       <div className="container grid gap-10 py-8 lg:grid-cols-[1fr_26rem]">
         <div className="min-w-0">
-          {page.products && products.length > 0 && (
+          {products.length > 0 && (
             <section>
               <h2 className="font-display text-xl font-semibold text-primary">
                 Каталогтағы тауарлар мен бағалар
@@ -125,7 +141,7 @@ export default async function KazakhPage({ params }: PageProps) {
                 </table>
               </div>
               <Link
-                href={page.products.href}
+                href={allProductsHref}
                 className="mt-3 inline-block py-1.5 text-sm font-medium text-signal-700 hover:underline"
               >
                 Каталогтағы барлық тауарлар (орыс тілінде) →
