@@ -61,6 +61,14 @@ export function SearchBar({
   const [loading, setLoading] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const [recent, setRecent] = React.useState<string[]>([]);
+  // The empty-box panel opens on a tap/click or ↓ only — not on programmatic
+  // focus (a drawer auto-focusing its search must not cover the drawer).
+  const [startersRequested, setStartersRequested] = React.useState(false);
+  const requestStarters = () => {
+    setRecent(readRecentSearches());
+    setStartersRequested(true);
+    setOpen(true);
+  };
 
   const rootRef = React.useRef<HTMLFormElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -104,7 +112,10 @@ export function SearchBar({
 
   React.useEffect(() => {
     function onClickOutside(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setStartersRequested(false);
+      }
     }
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
@@ -119,6 +130,7 @@ export function SearchBar({
 
   function close() {
     setOpen(false);
+    setStartersRequested(false);
     onSubmitted?.();
   }
 
@@ -157,6 +169,12 @@ export function SearchBar({
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       setOpen(false);
+      setStartersRequested(false);
+      return;
+    }
+    if (e.key === "ArrowDown" && q.length === 0) {
+      e.preventDefault();
+      requestStarters();
       return;
     }
     if (!open || rows.length === 0) return;
@@ -171,7 +189,7 @@ export function SearchBar({
 
   const showDropdown = open && q.length >= MIN_QUERY_LENGTH;
   // Empty box: recent searches from this browser and a few that always find plenty.
-  const showStarters = open && q.length === 0;
+  const showStarters = open && startersRequested && q.length === 0;
   const optionId = (i: number) => `${listId}-opt-${i}`;
   const hero = variant === "hero";
 
@@ -207,10 +225,8 @@ export function SearchBar({
           setQuery(e.target.value);
           setOpen(true);
         }}
-        onFocus={() => {
-          setRecent(readRecentSearches());
-          setOpen(true);
-        }}
+        onFocus={() => setOpen(true)}
+        onPointerDown={requestStarters}
         onKeyDown={handleKeyDown}
         placeholder={placeholder ?? t("Поиск по каталогу")}
         aria-label={t("Поиск по каталогу")}
