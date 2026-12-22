@@ -5,7 +5,9 @@ import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
-import type { CatalogFacets } from "@/lib/catalog";
+import { activeFilterCount, emptyFilters, type CatalogFacets } from "@/lib/catalog";
+import { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { pluralGoods } from "@/lib/plural";
 
 export function MobileFilterDrawer({
   facets,
@@ -16,6 +18,7 @@ export function MobileFilterDrawer({
   activeCount: number;
   total: number;
 }) {
+  const { filters, commit } = useCatalogFilters();
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -34,9 +37,18 @@ export function MobileFilterDrawer({
           <FilterSidebar facets={facets} />
         </div>
         {/* Filters apply instantly; this just closes the drawer onto the results. */}
-        <div className="border-t border-border bg-card p-3">
+        <div className="flex gap-2 border-t border-border bg-card p-3">
+          {activeFilterCount({ ...filters, q: "" }) > 0 && (
+            <Button
+              variant="outline"
+              className="shrink-0"
+              onClick={() => commit({ ...emptyFilters, q: filters.q, sort: filters.sort })}
+            >
+              Сбросить
+            </Button>
+          )}
           <SheetClose asChild>
-            <Button className="w-full">
+            <Button className="min-w-0 flex-1">
               {total > 0
                 ? `Показать ${total} ${pluralGoods(total)}`
                 : "Нет позиций — изменить фильтры"}
@@ -46,12 +58,4 @@ export function MobileFilterDrawer({
       </SheetContent>
     </Sheet>
   );
-}
-
-function pluralGoods(n: number) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return "товар";
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "товара";
-  return "товаров";
 }

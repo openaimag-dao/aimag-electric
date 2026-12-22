@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
-import type { CatalogFacets } from "@/lib/catalog";
+import { emptyFilters, type CatalogFacets } from "@/lib/catalog";
 
 interface Chip {
   key: string;
@@ -13,7 +13,7 @@ interface Chip {
 
 /** Removable chips summarizing every active filter — DigiKey-style. */
 export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
-  const { filters, update, toggle, toggleNum, toggleAttr } = useCatalogFilters();
+  const { filters, update, toggle, toggleNum, toggleAttr, commit } = useCatalogFilters();
 
   const labelFor = <T extends string | number>(options: { value: T; label: string }[], value: T) =>
     options.find((o) => o.value === value)?.label ?? String(value);
@@ -110,6 +110,15 @@ export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
           <X className="size-3" />
         </button>
       ))}
+      {chips.length > 1 && (
+        <button
+          type="button"
+          onClick={() => commit({ ...emptyFilters, sort: filters.sort })}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-signal-700 underline-offset-2 hover:underline lg:min-h-0"
+        >
+          Сбросить всё
+        </button>
+      )}
     </div>
   );
 }
