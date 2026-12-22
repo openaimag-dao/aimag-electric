@@ -132,7 +132,7 @@ export default async function VvgAvvgPage() {
                 Весь каталог кабеля и проводов →
               </Link>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {products.map((p, i) => (
                 <ProductCard key={p.id} product={p as CatalogProduct} priority={i === 0} />
               ))}

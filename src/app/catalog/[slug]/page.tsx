@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
+import { brandLabel } from "@/lib/brand-label";
 import { siteConfig } from "@/config/site";
 import { availabilityLabels } from "@/config/catalog-sort";
 import { productService } from "@/server/services";
@@ -175,7 +176,9 @@ export default async function ProductPage({ params }: PageProps) {
             Desktop: gallery left, title + sticky purchase panel right. */}
         <div className="mt-4 grid gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 lg:gap-y-4">
           <div className="lg:col-start-2 lg:row-start-1">
-            <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>
+            {brandLabel(product.manufacturer) && (
+              <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>
+            )}
             <h1 className="mt-1 font-display text-xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
               {product.title}
             </h1>

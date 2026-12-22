@@ -105,9 +105,19 @@ export async function enrichCatalog(
     typesPerCategory: {},
   };
 
+  // The full reference book of each category, so an old auto-type is recognised as
+  // stale regardless of the order products are processed in.
+  const typeOf = (c: (typeof classified)[number]) =>
+    genericByCategory.get(c.p.category.slug)?.get(c.type) ?? c.type;
+  const typesBySlug = new Map<string, Set<string>>();
   for (const c of classified) {
     const slug = c.p.category.slug;
-    const type = genericByCategory.get(slug)?.get(c.type) ?? c.type;
+    typesBySlug.set(slug, (typesBySlug.get(slug) ?? new Set()).add(typeOf(c)));
+  }
+
+  for (const c of classified) {
+    const slug = c.p.category.slug;
+    const type = typeOf(c);
     const perCat = (report.typesPerCategory[slug] ??= {});
     perCat[type] = (perCat[type] ?? 0) + 1;
     if (type === OTHER_TYPE)
@@ -117,7 +127,7 @@ export async function enrichCatalog(
     for (const [k, v] of Object.entries(c.params)) if (v !== undefined) wanted[k] = v;
 
     const current = new Map(c.p.values.map((v) => [v.attribute.key, v]));
-    const validTypes = new Set(Object.keys(perCat));
+    const validTypes = typesBySlug.get(slug)!;
     for (const [key, value] of Object.entries(wanted)) {
       const attributeId = attrIdByKey.get(key);
       const existing = current.get(key);
@@ -128,7 +138,8 @@ export async function enrichCatalog(
         const staleAutoType =
           key === PRODUCT_TYPE_KEY &&
           existing.valueString != null &&
-          !validTypes.has(existing.valueString);
+          // "Прочее" only means "no rule matched yet": a recognised type always replaces it.
+          (existing.valueString === OTHER_TYPE || !validTypes.has(existing.valueString));
         // Shared engineering fields (material, cores…) are never overwritten here:
         // a mismatch there is a data-quality finding for check-catalog, not an auto-fix.
         if ((SHARED_KEYS as readonly string[]).includes(key) || (!opts.overwrite && !staleAutoType))

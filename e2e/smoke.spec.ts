@@ -267,6 +267,27 @@ test.describe("Публичные страницы", () => {
     });
   }
 
+  test("каталог на телефоне: компактные карточки и быстрый выбор раздела", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/catalog");
+    const card = page.getByRole("main").locator("article").first();
+    expect((await card.boundingBox())!.height).toBeLessThan(300);
+    const picks = page.getByRole("navigation", { name: "Разделы каталога" });
+    await picks.getByRole("button").first().click();
+    await expect(page).toHaveURL(/[?&]cat=/);
+    await page.getByRole("button", { name: "Все разделы" }).click();
+    await expect(page).not.toHaveURL(/[?&]cat=/);
+  });
+
+  test("вид «Списком» сохраняется после перезагрузки", async ({ page }) => {
+    await page.goto("/catalog");
+    const list = page.getByRole("button", { name: "Списком", exact: true });
+    await list.click();
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("руководства категории доступны на мобильном экране и скрыты в поиске", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/catalog?cat=armatura-sip");

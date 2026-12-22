@@ -100,7 +100,13 @@ export function QuantityInput({
       >
         <Plus className="size-3.5" />
       </button>
-      {unit && <span className="pr-2 text-xs text-muted-foreground">{unit}</span>}
+      {unit && (
+        <span
+          className={cn("pr-2 text-xs text-muted-foreground", size === "sm" && "hidden sm:inline")}
+        >
+          {unit}
+        </span>
+      )}
     </div>
   );
 }

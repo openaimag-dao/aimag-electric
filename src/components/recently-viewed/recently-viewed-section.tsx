@@ -38,7 +38,7 @@ export function RecentlyViewedSection({ excludeProductId }: { excludeProductId?:
       <h2 className="font-display text-2xl font-bold tracking-tight text-primary">
         Недавно просмотренные
       </h2>
-      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
