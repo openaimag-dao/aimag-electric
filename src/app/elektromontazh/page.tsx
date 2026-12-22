@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import Link from "next/link";
 
 import { QuoteForm } from "@/components/common/quote-form";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: "Электромонтажные работы под ключ в Шымкенте и по Казахстану",
   description:
     "AIMAG ELECTRIC принимает заявки на электромонтажные работы под ключ в Шымкенте и по всему Казахстану: силовые линии, щиты, освещение, заземление. Обсудим состав работ, сроки и стоимость.",
-  alternates: { canonical: path },
+  alternates: translatedAlternates("/elektromontazh", "ru"),
   openGraph: {
     images: defaultOgImages,
     title: "Электромонтажные работы под ключ в Шымкенте и по Казахстану",

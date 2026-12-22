@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 
@@ -5,8 +7,11 @@ import { Logo } from "@/components/common/logo";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { footerNav, legalNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
+import { useLocale, useT } from "@/i18n/use-t";
 
 export function Footer() {
+  const t = useT();
+  const locale = useLocale();
   const year = new Date().getFullYear();
   const tel = siteConfig.contacts.phone.replace(/[\s()-]/g, "");
 
@@ -17,10 +22,10 @@ export function Footer() {
         <div className="container flex flex-col items-center justify-between gap-5 py-10 text-center sm:flex-row sm:text-left">
           <div>
             <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-              Готовы посчитать ваш проект?
+              {t("Готовы посчитать ваш проект?")}
             </h2>
             <p className="mt-1 text-sm text-steel-400">
-              Пришлите спецификацию — уточним наличие, цену и срок поставки.
+              {t("Пришлите спецификацию — уточним наличие, цену и срок поставки.")}
             </p>
           </div>
           <QuoteDialog size="lg" />
@@ -29,9 +34,13 @@ export function Footer() {
 
       <div className="container grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <Logo variant="light" />
+          <Logo
+            variant="light"
+            homeHref={locale === "kk" ? "/kk" : "/"}
+            label={t("AIMAG ELECTRIC — на главную")}
+          />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-steel-400">
-            {siteConfig.description}
+            {t(siteConfig.description)}
           </p>
           <ul className="mt-6 space-y-2.5 text-sm">
             <li className="flex items-center gap-2.5">
@@ -48,13 +57,14 @@ export function Footer() {
             </li>
             <li className="flex items-center gap-2.5">
               <MapPin className="size-4 text-signal" />
-              г. {siteConfig.contacts.address.addressLocality},{" "}
-              {siteConfig.contacts.address.streetAddress}
+              {t(
+                `г. ${siteConfig.contacts.address.addressLocality}, ${siteConfig.contacts.address.streetAddress}`
+              )}
             </li>
           </ul>
         </div>
 
-        {footerNav.map((group) => (
+        {footerNav[locale].map((group) => (
           <div key={group.title}>
             <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-steel-500">
               {group.title}
@@ -78,17 +88,17 @@ export function Footer() {
       <div className="border-t border-steel-800">
         <div className="container flex flex-col items-center justify-between gap-2 py-6 text-xs text-steel-500 sm:flex-row">
           <p>
-            © {year} {siteConfig.name}. Все права защищены.
+            © {year} {siteConfig.name}. {t("Все права защищены.")}
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             {legalNav.map((item) => (
               <Link key={item.href} href={item.href} className="hover:text-white">
-                {item.label}
+                {t(item.label)}
               </Link>
             ))}
           </div>
           <p className="font-mono uppercase tracking-wider">
-            Электротехника для бизнеса и промышленности
+            {t("Электротехника для бизнеса и промышленности")}
           </p>
         </div>
       </div>

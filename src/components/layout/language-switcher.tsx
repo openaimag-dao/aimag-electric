@@ -1,70 +1,51 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { Languages } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { setLocale } from "@/server/actions";
-import type { Locale } from "@/i18n/config";
-import type { Dictionary } from "@/i18n/types";
+import { switchPath, type Locale } from "@/i18n/config";
+import { useLocale } from "@/i18n/use-t";
+
+const OPTIONS: { locale: Locale; short: string; name: string }[] = [
+  { locale: "ru", short: "RU", name: "Русский" },
+  { locale: "kk", short: "ҚАЗ", name: "Қазақша" },
+];
 
 /**
- * Two-way toggle (not a full dropdown — there are only two locales right
- * now). Sets a cookie server-side, then refreshes so the server components
- * that read it (layout, header/footer nav) re-render with the new locale.
+ * Plain links to the same page in the other language, so crawlers follow them
+ * too. A full page load (not next/link) makes the server render the new <html lang>.
  */
-export function LanguageSwitcher({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const router = useRouter();
-  const [pending, setPending] = React.useState(false);
-
-  async function switchTo(next: Locale) {
-    if (next === locale || pending) return;
-    setPending(true);
-    await setLocale(next);
-    router.refresh();
-    setPending(false);
-  }
-
+export function LanguageSwitcher({ className }: { className?: string }) {
+  const pathname = usePathname() ?? "/";
+  const current = useLocale();
   return (
-    <div
-      className="inline-flex items-center gap-1 rounded-md border border-border p-0.5 text-xs"
-      role="group"
-      aria-label={dict.languageSwitcher.label}
-    >
-      <Languages className="ml-1 size-3.5 text-muted-foreground" aria-hidden />
-      <button
-        type="button"
-        onClick={() => switchTo("ru")}
-        aria-pressed={locale === "ru"}
-        aria-label={dict.languageSwitcher.ru}
-        title={dict.languageSwitcher.ru}
-        disabled={pending}
-        className={cn(
-          "rounded px-1.5 py-1 font-medium transition-colors",
-          locale === "ru"
-            ? "bg-primary text-primary-foreground"
-            : "text-steel-600 hover:bg-secondary hover:text-primary"
-        )}
-      >
-        RU
-      </button>
-      <button
-        type="button"
-        onClick={() => switchTo("kk")}
-        aria-pressed={locale === "kk"}
-        aria-label={dict.languageSwitcher.kk}
-        title={dict.languageSwitcher.kk}
-        disabled={pending}
-        className={cn(
-          "rounded px-1.5 py-1 font-medium transition-colors",
-          locale === "kk"
-            ? "bg-primary text-primary-foreground"
-            : "text-steel-600 hover:bg-secondary hover:text-primary"
-        )}
-      >
-        KZ
-      </button>
-    </div>
+    <nav aria-label="Язык / Тіл" className={cn("inline-flex items-center gap-1", className)}>
+      {OPTIONS.map(({ locale, short, name }) => (
+        <a
+          key={locale}
+          href={switchPath(pathname, locale)}
+          hrefLang={locale}
+          lang={locale}
+          aria-label={name}
+          aria-current={locale === current ? "true" : undefined}
+          className={cn(
+            "inline-flex min-h-7 items-center rounded px-2 font-medium",
+            locale === current ? "bg-signal text-steel-950" : "opacity-80 hover:opacity-100"
+          )}
+        >
+          {short}
+        </a>
+      ))}
+    </nav>
   );
+}
+
+/** Keeps <html lang> right after client-side navigation between languages. */
+export function HtmlLang() {
+  const locale = useLocale();
+  React.useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+  return null;
 }

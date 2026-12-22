@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import { StaticPage } from "@/components/static/static-page";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/o-kompanii" },
+  alternates: translatedAlternates("/o-kompanii", "ru"),
   title: "О компании",
   description:
     "AIMAG ELECTRIC — поставщик электротехнической продукции в Казахстане: кабель, провод, СИП, арматура, низковольтное и высоковольтное оборудование. Работаем с юридическими лицами по всей стране.",

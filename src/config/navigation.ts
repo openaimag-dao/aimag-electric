@@ -1,13 +1,64 @@
+import type { Locale } from "@/i18n/config";
+
 export interface NavItem {
   label: string;
   href: string;
 }
 
-// Main nav labels/hrefs now live in i18n/dictionaries/{ru,kk}.ts (dict.nav) —
-// see Header/MobileNav — so they can be localized. footerNav/legalNav below
-// aren't localized yet (Block 9 is chrome-only for now), so they stay here.
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
 
-export const footerNav: { title: string; items: NavItem[] }[] = [
+export const mainNav: Record<Locale, NavItem[]> = {
+  ru: [
+    { label: "Каталог", href: "/catalog" },
+    { label: "Электромонтаж", href: "/elektromontazh" },
+    { label: "Блог", href: "/blog" },
+    { label: "Компания", href: "/o-kompanii" },
+    { label: "Доставка", href: "/dostavka" },
+    { label: "Контакты", href: "/kontakty" },
+  ],
+  kk: [
+    { label: "Каталог", href: "/catalog" },
+    { label: "Электр монтажы", href: "/kk/elektromontazh" },
+    { label: "Компания", href: "/kk/o-kompanii" },
+    { label: "Жеткізу", href: "/kk/dostavka" },
+    { label: "Төлем", href: "/kk/oplata" },
+    { label: "Байланыс", href: "/kk/kontakty" },
+  ],
+};
+
+const footerNavKk: NavGroup[] = [
+  {
+    title: "Өнімдер",
+    items: [
+      { label: "ВВГ / АВВГ кабелі", href: "/kk/kabeli-vvg-avvg" },
+      { label: "СИП сымы", href: "/kk/kabeli-sip" },
+      { label: "Кабель арматурасы", href: "/catalog?cat=kabelnaya-armatura" },
+      { label: "Оқшаулағыштар және желілік арматура", href: "/catalog?cat=izolyatory-armatura" },
+      { label: "Автоматты ажыратқыштар", href: "/catalog?cat=avtomaty" },
+      { label: "Жоғары вольтты жабдық", href: "/catalog?cat=vysokovoltnoe" },
+    ],
+  },
+  {
+    title: "Сатып алушыларға",
+    items: [
+      { label: "Жеткізу", href: "/kk/dostavka" },
+      { label: "Төлем", href: "/kk/oplata" },
+    ],
+  },
+  {
+    title: "Компания",
+    items: [
+      { label: "Компания туралы", href: "/kk/o-kompanii" },
+      { label: "Электр монтаж жұмыстары", href: "/kk/elektromontazh" },
+      { label: "Байланыс", href: "/kk/kontakty" },
+    ],
+  },
+];
+
+const footerNavRu: NavGroup[] = [
   {
     title: "Продукция",
     items: [
@@ -43,6 +94,8 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
     ],
   },
 ];
+
+export const footerNav: Record<Locale, NavGroup[]> = { ru: footerNavRu, kk: footerNavKk };
 
 /** Правовые ссылки — выводятся мелкой строкой в нижней полосе футера. */
 export const legalNav: NavItem[] = [

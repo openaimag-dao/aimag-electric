@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import { StaticPage, CompanyRequisites } from "@/components/static/static-page";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/kontakty" },
+  alternates: translatedAlternates("/kontakty", "ru"),
   title: "Контакты",
   description:
     "Контакты AIMAG ELECTRIC: г. Шымкент, ул. Байтерекова, 202. Телефон +7 (705) 615-17-17. Поставки электротехнической продукции по всему Казахстану.",

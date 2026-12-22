@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -21,7 +22,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/kabeli-vvg-avvg" },
+  alternates: translatedAlternates("/kabeli-vvg-avvg", "ru"),
   openGraph: {
     images: defaultOgImages,
     title: TITLE,

@@ -6,18 +6,25 @@ interface LogoProps {
   className?: string;
   /** Render mark on dark backgrounds (footer, hero). */
   variant?: "light" | "dark";
+  homeHref?: string;
+  label?: string;
 }
 
 /**
  * AIMAG ELECTRIC wordmark. The mark is a stylized "A" drawn as a live
  * conductor terminal — a nod to the product world rather than a stock icon.
  */
-export function Logo({ className, variant = "dark" }: LogoProps) {
+export function Logo({
+  className,
+  variant = "dark",
+  homeHref = "/",
+  label = "AIMAG ELECTRIC — на главную",
+}: LogoProps) {
   const isLight = variant === "light";
   return (
     <Link
-      href="/"
-      aria-label="AIMAG ELECTRIC — на главную"
+      href={homeHref}
+      aria-label={label}
       className={cn("group inline-flex items-center gap-2.5", className)}
     >
       <span className="relative inline-flex size-9 items-center justify-center rounded-md bg-signal">

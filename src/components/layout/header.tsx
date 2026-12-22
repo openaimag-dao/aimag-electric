@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Phone } from "lucide-react";
 
@@ -13,18 +15,14 @@ import { CartBadge } from "@/components/cart/cart-badge";
 import { FavoritesBadge } from "@/components/favorites/favorites-badge";
 import { CompareBadge } from "@/components/compare/compare-badge";
 import { siteConfig } from "@/config/site";
-import type { Locale } from "@/i18n/config";
-import type { Dictionary } from "@/i18n/types";
+import { mainNav } from "@/config/navigation";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { useLocale, useT } from "@/i18n/use-t";
 
-export function Header({
-  locale,
-  dict,
-  navCategories,
-}: {
-  locale: Locale;
-  dict: Dictionary;
-  navCategories: { slug: string; title: string }[];
-}) {
+export function Header({ navCategories }: { navCategories: { slug: string; title: string }[] }) {
+  const t = useT();
+  const locale = useLocale();
+  const categories = navCategories.map((c) => ({ slug: c.slug, title: t(c.title) }));
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
       <HeaderHeightVar />
@@ -32,10 +30,12 @@ export function Header({
       <div className="hidden border-b border-border/70 bg-primary text-primary-foreground lg:block">
         <div className="container flex h-9 items-center justify-between text-xs">
           <span className="font-mono uppercase tracking-wider text-signal">
-            B2B-поставки электротехники · {siteConfig.contacts.city}
+            {t("B2B-поставки электротехники")} · {t(siteConfig.contacts.city)}
           </span>
           <div className="flex items-center gap-5">
-            <span className="text-primary-foreground/70">{siteConfig.contacts.workingHours}</span>
+            <span className="text-primary-foreground/70">
+              {t(siteConfig.contacts.workingHours)}
+            </span>
             <a
               href={`tel:${siteConfig.contacts.phone.replace(/[\s()-]/g, "")}`}
               className="inline-flex items-center gap-1.5 font-medium hover:text-signal"
@@ -43,22 +43,27 @@ export function Header({
               <Phone className="size-3.5" />
               {siteConfig.contacts.phone}
             </a>
+            <LanguageSwitcher />
           </div>
         </div>
       </div>
 
       {/* Main bar */}
       <div className="container flex h-16 items-center gap-4">
-        <Logo />
+        <Logo homeHref={locale === "kk" ? "/kk" : "/"} label={t("AIMAG ELECTRIC — на главную")} />
 
-        <nav aria-label="Основная навигация" className="ml-4 hidden items-center gap-1 xl:flex">
-          {dict.nav.map((item) =>
+        <nav
+          aria-label={t("Основная навигация")}
+          className="ml-4 hidden items-center gap-1 xl:flex"
+        >
+          {mainNav[locale].map((item) =>
             item.href === "/catalog" ? (
               <MegaMenu
                 key={item.href}
                 label={item.label}
+                allLabel={t("Весь каталог →")}
                 href={item.href}
-                categories={navCategories}
+                categories={categories}
               />
             ) : (
               <Link
@@ -76,12 +81,6 @@ export function Header({
           <SearchBar />
         </div>
 
-        {/* LanguageSwitcher (RU/KZ) is intentionally not rendered — see
-            src/i18n/dictionaries/kk.ts: only 5 nav labels have a draft
-            Kazakh translation, the rest of the site stays in Russian, so
-            showing the toggle would make switching to "Қазақша" look
-            broken rather than unfinished. Re-add it once kk.ts has a real,
-            reviewed translation of product/blog/static-page copy. */}
         <div className="ml-auto hidden items-center gap-2 xl:ml-3 xl:flex">
           <CompareBadge />
           <FavoritesBadge />
@@ -101,7 +100,7 @@ export function Header({
         <div className="ml-auto flex items-center gap-1 xl:hidden">
           <a
             href={`tel:${siteConfig.contacts.phone.replace(/[\s()-]/g, "")}`}
-            aria-label={`Позвонить: ${siteConfig.contacts.phone}`}
+            aria-label={`${t("Позвонить")}: ${siteConfig.contacts.phone}`}
             className="inline-flex size-11 items-center justify-center rounded-md text-primary transition-colors hover:bg-secondary"
           >
             <Phone className="size-5" />
@@ -109,11 +108,11 @@ export function Header({
           <CartBadge />
         </div>
 
-        <MobileNav dict={dict} />
+        <MobileNav />
       </div>
       <div className="container flex items-center gap-2 pb-2 xl:hidden">
-        <MobileCatalogNav categories={navCategories} locale={locale} />
-        <SearchBar className="min-w-0 flex-1" placeholder="Найти товар" />
+        <MobileCatalogNav categories={categories} />
+        <SearchBar className="min-w-0 flex-1" placeholder={t("Найти товар")} />
       </div>
     </header>
   );

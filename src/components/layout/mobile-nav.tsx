@@ -13,9 +13,13 @@ import { AccountLink } from "@/components/auth/account-link";
 import { useCart } from "@/components/cart/cart-provider";
 import { useFavorites } from "@/components/favorites/favorites-provider";
 import { useCompare } from "@/components/compare/compare-provider";
-import type { Dictionary } from "@/i18n/types";
+import { mainNav } from "@/config/navigation";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { useLocale, useT } from "@/i18n/use-t";
 
-export function MobileNav({ dict }: { dict: Dictionary }) {
+export function MobileNav() {
+  const t = useT();
+  const locale = useLocale();
   const [open, setOpen] = React.useState(false);
   const { count: cartCount } = useCart();
   const { count: favoritesCount } = useFavorites();
@@ -24,12 +28,15 @@ export function MobileNav({ dict }: { dict: Dictionary }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Открыть меню">
+        <Button variant="ghost" size="icon" className="xl:hidden" aria-label={t("Открыть меню")}>
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
       <SheetContent>
-        <Logo />
+        <div className="flex items-center justify-between gap-3 pr-8">
+          <Logo homeHref={locale === "kk" ? "/kk" : "/"} label={t("AIMAG ELECTRIC — на главную")} />
+          <LanguageSwitcher className="text-sm text-primary" />
+        </div>
         <SearchBar onSubmitted={() => setOpen(false)} />
         <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
           <SheetClose asChild>
@@ -39,7 +46,11 @@ export function MobileNav({ dict }: { dict: Dictionary }) {
             <SheetClose asChild>
               <Link
                 href="/compare"
-                aria-label={`Сравнение: ${compareCount} товаров`}
+                aria-label={
+                  locale === "kk"
+                    ? `${t("Сравнение")}: ${compareCount}`
+                    : `Сравнение: ${compareCount} товаров`
+                }
                 className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <Scale className="size-5" />
@@ -53,7 +64,11 @@ export function MobileNav({ dict }: { dict: Dictionary }) {
             <SheetClose asChild>
               <Link
                 href="/favorites"
-                aria-label={`Избранное: ${favoritesCount} товаров`}
+                aria-label={
+                  locale === "kk"
+                    ? `${t("Избранное")}: ${favoritesCount}`
+                    : `Избранное: ${favoritesCount} товаров`
+                }
                 className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <Heart className="size-5" />
@@ -67,7 +82,11 @@ export function MobileNav({ dict }: { dict: Dictionary }) {
             <SheetClose asChild>
               <Link
                 href="/cart"
-                aria-label={`Корзина: ${cartCount} позиций`}
+                aria-label={
+                  locale === "kk"
+                    ? `${t("Корзина")}: ${cartCount}`
+                    : `Корзина: ${cartCount} позиций`
+                }
                 className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <ShoppingCart className="size-5" />
@@ -81,7 +100,7 @@ export function MobileNav({ dict }: { dict: Dictionary }) {
           </div>
         </div>
         <nav className="flex flex-col">
-          {dict.nav.map((item) => (
+          {mainNav[locale].map((item) => (
             <SheetClose asChild key={item.href}>
               <Link
                 href={item.href}
