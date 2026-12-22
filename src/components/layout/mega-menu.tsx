@@ -75,13 +75,15 @@ export function MegaMenu({
           aria-label={label}
           className="absolute left-0 top-full z-50 mt-1 w-[560px] rounded-xl border border-border bg-card p-4 shadow-lg"
         >
-          <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+          {/* Column-major (top to bottom, then the next column) so the menu reads in the
+              same order as the catalog's category filter. */}
+          <div className="columns-2 gap-x-6">
             {categories.map((c) => (
               <Link
                 key={c.slug}
                 role="menuitem"
                 href={`/catalog?cat=${c.slug}`}
-                className="truncate rounded-md px-2 py-1.5 text-sm text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
+                className="block break-inside-avoid truncate rounded-md px-2 py-1.5 text-sm text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
                 onClick={() => setOpen(false)}
               >
                 {c.title}
