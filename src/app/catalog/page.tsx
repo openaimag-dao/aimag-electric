@@ -9,6 +9,7 @@ import { ListChecks } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { categorySeo } from "@/config/category-seo";
 import { articles } from "@/config/articles";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
@@ -18,7 +19,7 @@ import { QuoteDialog } from "@/components/common/quote-dialog";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
-import { catalogService } from "@/server/services";
+import { catalogService, landingService } from "@/server/services";
 import { searchParamsToFilters } from "@/lib/catalog-url";
 import { catalogSeo } from "@/lib/catalog-seo";
 
@@ -64,6 +65,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     alternates: { canonical },
     robots,
     openGraph: {
+      images: defaultOgImages,
       title,
       description,
       url: `${siteConfig.url}${canonical}`,
@@ -76,11 +78,12 @@ export default async function CatalogPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const filters = searchParamsToFilters(sp);
   const cat = singleCategorySlug(sp);
-  const [result, facets, categories, total] = await Promise.all([
+  const [result, facets, categories, total, landings] = await Promise.all([
     catalogService.query(filters),
     catalogService.facets(filters),
     catalogService.loadCategories(),
     catalogService.count(),
+    landingService.live(),
   ]);
   // The query layer clamps page numbers for UI callers; an out-of-range URL
   // must not expose an unlimited number of copies of the last page to crawlers.
@@ -94,6 +97,9 @@ export default async function CatalogPage({ searchParams }: PageProps) {
         const article = articles.find((item) => item.slug === slug);
         return article ? [article] : [];
       })
+    : [];
+  const categoryLandings = category
+    ? landings.filter((landing) => landing.categories[0] === category.slug)
     : [];
   const faqLd = seo ? buildFaqJsonLd(seo.faq) : null;
 
@@ -184,6 +190,23 @@ export default async function CatalogPage({ searchParams }: PageProps) {
               Заказ по списку артикулов
             </Link>
           </div>
+
+          {showCategoryContent && categoryLandings.length > 0 && (
+            <nav aria-label="Популярные группы категории" className="mt-3">
+              <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                {categoryLandings.map((landing) => (
+                  <li key={landing.slug} className="shrink-0">
+                    <Link
+                      href={`/produkciya/${landing.slug}`}
+                      className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm text-primary transition-colors hover:border-signal hover:bg-signal/10"
+                    >
+                      {landing.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
 

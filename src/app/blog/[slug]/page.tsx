@@ -9,6 +9,7 @@ import { ContentBlocks } from "@/components/common/content-blocks";
 import { articles } from "@/config/articles";
 import { buyingGuides } from "@/config/buying-guides";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { articleQuote } from "@/config/article-quote";
 import { findBlogTopic } from "@/config/blog-topics";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
@@ -78,6 +79,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: article.excerpt,
     alternates: { canonical: `/blog/${article.slug}` },
     openGraph: {
+      images: defaultOgImages,
       title: article.title,
       description: article.excerpt,
       url: `${siteConfig.url}/blog/${article.slug}`,
@@ -85,7 +87,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: article.date,
       modifiedTime: article.updatedDate ?? article.date,
     },
-    twitter: { card: "summary", title: article.title, description: article.excerpt },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description: article.excerpt,
+      images: defaultOgImages,
+    },
   };
 }
 

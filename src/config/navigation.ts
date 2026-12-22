@@ -11,6 +11,7 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
   {
     title: "Продукция",
     items: [
+      { label: "Популярные группы товаров", href: "/produkciya" },
       { label: "Кабель ВВГ / АВВГ", href: "/kabeli-vvg-avvg" },
       { label: "Промышленные кабели", href: "/promyshlennye-kabeli" },
       { label: "Провод СИП", href: "/kabeli-sip" },

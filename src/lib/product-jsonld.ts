@@ -28,7 +28,7 @@ function priceValidUntilDate(): string {
 export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number | null) {
   const url = `${siteConfig.url}/catalog/${product.slug}`;
   const images = productImageUrls(product.images);
-  const hasPrice = product.price !== null && Number.isFinite(product.price) && product.price >= 0;
+  const hasPrice = product.price !== null && Number.isFinite(product.price) && product.price > 0;
   const brand = product.manufacturer.trim();
   const availability =
     product.availability === "in_stock"

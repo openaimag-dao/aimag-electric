@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { productInclude, productListSelect } from "@/server/repositories/types";
+import { productFeedSelect, productInclude, productListSelect } from "@/server/repositories/types";
 import { rankSearchResults } from "@/lib/search/rank";
 import { expandSeparatorVariants } from "@/lib/search/normalize";
 
@@ -15,6 +15,23 @@ export const productRepository = {
     return prisma.product.findMany({
       where: { published: true },
       select: productListSelect,
+    });
+  },
+
+  /** One category's products with description and named attributes — for the Yandex feed. */
+  findForFeed(categorySlug: string) {
+    return prisma.product.findMany({
+      where: { published: true, category: { slug: categorySlug } },
+      select: productFeedSelect,
+      orderBy: { sku: "asc" },
+    });
+  },
+
+  /** Ids and titles only — product-family pages match on the title in code. */
+  titlesByCategories(categorySlugs: string[]) {
+    return prisma.product.findMany({
+      where: { published: true, category: { slug: { in: categorySlugs } } },
+      select: { id: true, title: true, category: { select: { slug: true } } },
     });
   },
 

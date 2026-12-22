@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { QuoteDialog } from "@/components/common/quote-dialog";
@@ -29,7 +30,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: `${siteConfig.url}${path}`, type: "website" },
+    openGraph: {
+      images: defaultOgImages,
+      title,
+      description,
+      url: `${siteConfig.url}${path}`,
+      type: "website",
+    },
   };
 }
 

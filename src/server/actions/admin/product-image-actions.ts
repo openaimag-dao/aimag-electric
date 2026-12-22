@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { put } from "@vercel/blob";
 
 import { productImageAdminRepository } from "@/server/repositories/admin";
@@ -8,6 +8,7 @@ import { productImageFormSchema } from "@/lib/validations/admin";
 import { ok, fail, validate, prismaError, type ActionResult } from "@/server/actions/action-result";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, formatFileSize } from "@/lib/uploads";
 import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 
@@ -15,6 +16,7 @@ function revalidate() {
   revalidatePath("/admin/product-images");
   revalidatePath("/admin/products");
   revalidatePath("/catalog");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 /** Images for one product — powers the inline photo panel in the product edit dialog. */

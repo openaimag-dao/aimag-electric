@@ -4,6 +4,7 @@ import Link from "next/link";
 import { QuoteForm } from "@/components/common/quote-form";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 const path = "/elektromontazh";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
     "AIMAG ELECTRIC принимает заявки на электромонтажные работы под ключ в Шымкенте и по всему Казахстану: силовые линии, щиты, освещение, заземление. Обсудим состав работ, сроки и стоимость.",
   alternates: { canonical: path },
   openGraph: {
+    images: defaultOgImages,
     title: "Электромонтажные работы под ключ в Шымкенте и по Казахстану",
     description:
       "Силовая разводка, щиты, освещение, заземление и молниезащита, пусконаладка — заявки на электромонтаж под ключ для объектов любой сложности.",

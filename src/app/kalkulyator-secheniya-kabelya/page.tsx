@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { buildHowToJsonLd } from "@/lib/howto-jsonld";
 import { ContentBlocks } from "@/components/common/content-blocks";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/kalkulyator-secheniya-kabelya" },
   openGraph: {
+    images: defaultOgImages,
     title: TITLE,
     description: DESCRIPTION,
     url: `${siteConfig.url}/kalkulyator-secheniya-kabelya`,

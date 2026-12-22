@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+
+import { articles } from "@/config/articles";
+import {
+  foldName,
+  industrialCableMatch,
+  landingForProduct,
+  productLandings,
+} from "@/config/product-landings";
+import { industrialCablePages } from "@/config/industrial-cable-pages";
+
+const slugOf = (title: string, category: string) => landingForProduct(title, category)?.slug;
+
+describe("product landings", () => {
+  it("matches real catalog names, including Latin look-alike letters", () => {
+    expect(slugOf("PB3-10/630-III", "kommutatsiya")).toBe("razediniteli-vysokovoltnye");
+    expect(slugOf("BP32-37B 31250-400A", "kommutatsiya")).toBe("rubilniki-vr32");
+    expect(slugOf("CJX2-0910 9А", "kommutatsiya")).toBe("kontaktory-cjx2");
+    expect(slugOf("Трансформатор напряжение HOЛIIM-10 10000/100", "transformatory")).toBe(
+      "transformatory-napryazheniya"
+    );
+    expect(slugOf("РС83-А2.0 — Микропроцессорное устройство защиты", "zashchita")).toBe(
+      "rs83-relejnaya-zaschita"
+    );
+    expect(slugOf("Трансформатор тока Т-0,66 75/5А", "transformatory")).toBe(
+      "transformatory-toka-t-066"
+    );
+  });
+
+  it("does not take neighbours of the family", () => {
+    expect(slugOf("Механическая блокировка для CJX2", "kommutatsiya")).toBeUndefined();
+    expect(slugOf("Датчик уровня поплавковый ДПЭ-1", "zashchita")).toBeUndefined();
+    expect(slugOf("Муфта асбестовая д. 100", "kabelnaya-armatura")).toBeUndefined();
+    expect(slugOf("CJX2-0910 9А", "instrument")).toBeUndefined();
+  });
+
+  it("keeps titles and descriptions within search snippet limits and slugs unique", () => {
+    expect(new Set(productLandings.map((l) => l.slug)).size).toBe(productLandings.length);
+    for (const landing of productLandings) {
+      expect(landing.title.length, landing.slug).toBeLessThanOrEqual(65);
+      expect(landing.description.length, landing.slug).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("links only to existing pages", () => {
+    const slugs = new Set(productLandings.map((l) => `/produkciya/${l.slug}`));
+    const posts = new Set(articles.map((a) => `/blog/${a.slug}`));
+    for (const { href } of productLandings.flatMap((l) => l.related)) {
+      if (href.startsWith("/produkciya/")) expect(slugs).toContain(href);
+      if (href.startsWith("/blog/")) expect(posts).toContain(href);
+    }
+  });
+
+  it("covers every industrial cable page and tells the marks apart", () => {
+    expect(Object.keys(industrialCableMatch).sort()).toEqual(
+      industrialCablePages.map((page) => page.slug).sort()
+    );
+    const matches = (slug: string, title: string) =>
+      industrialCableMatch[slug].test(foldName(title));
+    expect(matches("vvgng-ls", "Кабель ВВГнг(A)-LS 5×10ok")).toBe(true);
+    expect(matches("vvgng-ls", "Кабель ВВГнг(В)-FRLS 1×35")).toBe(false);
+    expect(matches("vvgng-ls", "Кабель АВВГнг-LS 4×16")).toBe(false);
+    expect(matches("vbshv", "Кабель АВБШв 3×240")).toBe(false);
+  });
+});

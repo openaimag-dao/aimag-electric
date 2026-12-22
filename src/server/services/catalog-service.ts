@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 import { productRepository, categoryRepository, attributeRepository } from "@/server/repositories";
 import {
@@ -33,6 +34,8 @@ import {
   type FilterKey,
 } from "@/config/category-filters";
 import { OTHER_TYPE } from "@/lib/catalog-taxonomy";
+import { CACHE_TAGS } from "@/lib/cache-tags";
+import { catalogSeo } from "@/lib/catalog-seo";
 
 const FIXED_FACET_KEYS = new Set<string>([
   "manufacturers",
@@ -60,28 +63,45 @@ function sortOtherLast<T extends { value: string }>(options: T[], last = OTHER_T
  * always fetched per-filter-state — see catalog-query.ts for why.
  */
 
-const loadCategories = cache(async (): Promise<CategoryDTO[]> => {
-  const rows = await categoryRepository.findMany();
-  return rows.map((c) => ({
-    slug: c.slug,
-    title: c.title,
-    description: c.description,
-    spec: c.spec,
-    icon: c.icon,
-    image: c.image,
-  }));
-});
+const CACHE_OPTIONS = {
+  tags: [CACHE_TAGS.products, CACHE_TAGS.categories, CACHE_TAGS.brands],
+  revalidate: 600,
+};
 
-const loadAttributes = cache(async (): Promise<AttributeDef[]> => {
-  const rows = await attributeRepository.findFilterable();
-  return rows.map((a) => ({
-    key: a.key,
-    name: a.name,
-    unit: a.unit,
-    type: a.type,
-    order: a.order,
-  }));
-});
+const loadCategories = cache(
+  unstable_cache(
+    async (): Promise<CategoryDTO[]> => {
+      const rows = await categoryRepository.findMany();
+      return rows.map((c) => ({
+        slug: c.slug,
+        title: c.title,
+        description: c.description,
+        spec: c.spec,
+        icon: c.icon,
+        image: c.image,
+      }));
+    },
+    ["catalog-categories-v1"],
+    CACHE_OPTIONS
+  )
+);
+
+const loadAttributes = cache(
+  unstable_cache(
+    async (): Promise<AttributeDef[]> => {
+      const rows = await attributeRepository.findFilterable();
+      return rows.map((a) => ({
+        key: a.key,
+        name: a.name,
+        unit: a.unit,
+        type: a.type,
+        order: a.order,
+      }));
+    },
+    ["catalog-attributes-v1"],
+    CACHE_OPTIONS
+  )
+);
 
 /**
  * Facet values in a STABLE order — numbers ascending, text alphabetically —
@@ -108,6 +128,51 @@ function toNumericOptions(
     .sort((a, b) => a.value - b.value);
 }
 
+/**
+ * Plain browsing — the whole catalog or one existing category, no search and no
+ * filters. These are the URLs search engines crawl and most visitors open, and
+ * there are few of them, so they are cached; every other combination is not.
+ */
+function isBrowse(filters: CatalogFilters): boolean {
+  return catalogSeo(filters, true).indexable;
+}
+
+function browseFilters(category: string | null, page = 1): CatalogFilters {
+  return { ...emptyFilters, categories: category ? [category] : [], page };
+}
+
+const cachedBrowseQuery = unstable_cache(
+  (category: string | null, page: number) =>
+    catalogService.queryLive(browseFilters(category, page)),
+  ["catalog-browse-query-v1"],
+  CACHE_OPTIONS
+);
+
+const cachedBrowseFacets = unstable_cache(
+  (category: string | null) => catalogService.facetsLive(browseFilters(category)),
+  ["catalog-browse-facets-v1"],
+  CACHE_OPTIONS
+);
+
+/** Made-up category slugs and page numbers must not fill the cache. */
+async function isKnownCategory(category: string | null): Promise<boolean> {
+  return category === null || (await loadCategories()).some((c) => c.slug === category);
+}
+
+const MAX_CACHED_PAGE = 100;
+
+async function browseQuery(category: string | null, page: number): Promise<CatalogResult> {
+  return page <= MAX_CACHED_PAGE && (await isKnownCategory(category))
+    ? cachedBrowseQuery(category, page)
+    : catalogService.queryLive(browseFilters(category, page));
+}
+
+async function browseFacets(category: string | null): Promise<CatalogFacets> {
+  return (await isKnownCategory(category))
+    ? cachedBrowseFacets(category)
+    : catalogService.facetsLive(browseFilters(category));
+}
+
 export const catalogService = {
   loadCategories,
   loadAttributes,
@@ -125,6 +190,12 @@ export const catalogService = {
    * never disagree with the product page on what a price or stock badge is.
    */
   async query(filters: CatalogFilters = emptyFilters): Promise<CatalogResult> {
+    return isBrowse(filters)
+      ? browseQuery(filters.categories[0] ?? null, filters.page)
+      : catalogService.queryLive(filters);
+  },
+
+  async queryLive(filters: CatalogFilters): Promise<CatalogResult> {
     const q = filters.q.trim();
     const [{ ids, total, page, pageCount }, outcome] = await Promise.all([
       findCatalogPageIds(filters),
@@ -203,6 +274,12 @@ export const catalogService = {
    * материал/жилы.
    */
   async facets(filters: CatalogFilters = emptyFilters): Promise<CatalogFacets> {
+    return isBrowse(filters)
+      ? browseFacets(filters.categories[0] ?? null)
+      : catalogService.facetsLive(filters);
+  },
+
+  async facetsLive(filters: CatalogFilters): Promise<CatalogFacets> {
     const [names, attributeDefs, categories, priceBounds] = await Promise.all([
       this.getCategoryNames(),
       loadAttributes(),

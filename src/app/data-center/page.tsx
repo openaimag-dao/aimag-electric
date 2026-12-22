@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Boxes, FileCheck2, FileSearch, Handshake, ListChecks, Workflow } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { dataCenterCategories } from "@/config/data-center";
 import { DataCenterRequestDialog } from "@/components/data-center/request-dialog";
 import { DataCenterRequestForm } from "@/components/data-center/request-form";
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
   // but shouldn't be crawled/indexed under aimag.kz in the meantime.
   robots: { index: false, follow: false },
   openGraph: {
+    images: defaultOgImages,
     title: "Оборудование для дата-центров — комплексные поставки",
     description:
       "Электротехническое оборудование и инженерная инфраструктура для ЦОД: подбор, коммерческие предложения, сопровождение тендерных закупок.",

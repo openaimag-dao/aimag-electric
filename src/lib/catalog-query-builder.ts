@@ -22,9 +22,9 @@ import type { CatalogFilters, SortKey } from "@/types/catalog";
 export const EFFECTIVE_PRICE_TIYN = Prisma.sql`(
   COALESCE(
     (SELECT pr.amount FROM "Price" pr WHERE pr."productId" = p.id AND pr.kind = 'PROMO'
-      AND pr.amount IS NOT NULL AND pr."minQty" <= 1 AND pr."validFrom" <= now() AND (pr."validTo" IS NULL OR pr."validTo" >= now())),
+      AND pr.amount > 0 AND pr."minQty" <= 1 AND pr."validFrom" <= now() AND (pr."validTo" IS NULL OR pr."validTo" >= now())),
     (SELECT MIN(pr.amount) FROM "Price" pr WHERE pr."productId" = p.id AND pr.kind != 'PROMO'
-      AND pr.amount IS NOT NULL AND pr."minQty" <= 1 AND pr."validFrom" <= now() AND (pr."validTo" IS NULL OR pr."validTo" >= now()))
+      AND pr.amount > 0 AND pr."minQty" <= 1 AND pr."validFrom" <= now() AND (pr."validTo" IS NULL OR pr."validTo" >= now()))
   )
 )`;
 

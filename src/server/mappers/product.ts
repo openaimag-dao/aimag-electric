@@ -4,6 +4,8 @@ import { normalizeProductTitle } from "@/lib/product-title";
 import { publicPriceRow, publicPriceTiyn, type PublicPriceRow } from "@/lib/public-price";
 import { tiynToTenge } from "@/lib/money";
 import { productSpecRows } from "@/lib/product-specs";
+import { productSummary } from "@/lib/product-summary";
+import { landingForProduct } from "@/config/product-landings";
 import { NO_BRAND } from "@/config/category-filters";
 import { deriveAvailabilityFromStock, isLowStock } from "@/lib/availability";
 import {
@@ -178,18 +180,35 @@ function mapReviews(p: ProductWithRelations): ProductReview[] {
     }));
 }
 
+type ProductForDescription = Pick<ProductWithRelations, "title" | "sku" | "description"> & {
+  brand: { name: string };
+  category: { slug: string };
+  values: Parameters<typeof productSpecRows>[0];
+};
+
+/** Real text from the database, or a summary of known facts when there is none. */
+export function productDescription(p: ProductForDescription): string[] {
+  const written = isLegacySeedDescription(p.description, p.title, p.brand.name, p.sku)
+    ? []
+    : (p.description ?? "")
+        .split("\n\n")
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean);
+  if (written.length) return written;
+  const title = normalizeProductTitle(p.title);
+  return productSummary({
+    title,
+    note: landingForProduct(title, p.category.slug)?.note,
+    specs: productSpecRows(p.values),
+  });
+}
+
 export function toDetailDTO(p: ProductWithRelations): ProductDetailDTO {
   const base = toCatalogDTO(p);
   const images = productImages(p);
-  const hasSeedDescription = isLegacySeedDescription(p.description, p.title, p.brand.name, p.sku);
   return {
     ...base,
-    description: hasSeedDescription
-      ? []
-      : (p.description ?? "")
-          .split("\n\n")
-          .map((paragraph) => paragraph.trim())
-          .filter(Boolean),
+    description: productDescription(p),
     images,
     specGroups: buildSpecGroups(p),
     documents: mapDocuments(p),

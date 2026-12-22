@@ -2,6 +2,7 @@
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { Button } from "@/components/ui/button";
 import { formatTenge } from "@/lib/money";
 import type { CartItem } from "@/types/cart";
 
@@ -33,11 +34,17 @@ export function MobileBuyBar({ product }: { product: Omit<CartItem, "qty"> }) {
           className="h-11 shrink-0 px-3"
           label="В корзину"
         />
-        <QuoteDialog
-          triggerLabel="Получить КП"
-          className="h-11 shrink-0 px-3"
-          items={[{ ...product, qty: 1 }]}
-        />
+        {product.priceTenge === null ? (
+          <Button asChild variant="signal" className="h-11 shrink-0 px-3">
+            <a href="#quick-price">Узнать цену</a>
+          </Button>
+        ) : (
+          <QuoteDialog
+            triggerLabel="Получить КП"
+            className="h-11 shrink-0 px-3"
+            items={[{ ...product, qty: 1 }]}
+          />
+        )}
       </div>
     </div>
   );

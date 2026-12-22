@@ -1,13 +1,43 @@
 import "server-only";
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 import { productRepository } from "@/server/repositories";
 import { toDetailDTO, toCatalogDTO } from "@/server/mappers/product";
 import { CROSS_SELL_CATEGORIES } from "@/config/cross-sell-categories";
 import { roundRobinTake } from "@/lib/round-robin";
 import { pickFitting } from "@/lib/cross-sell-fit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
+
+/**
+ * Admin writes clear these tags at once; the TTL covers what they can't —
+ * a price's validity window opening or closing, or a direct database edit.
+ */
+const CACHE_OPTIONS = {
+  tags: [CACHE_TAGS.products, CACHE_TAGS.categories, CACHE_TAGS.brands],
+  revalidate: 600,
+};
+
+const loadProduct = unstable_cache(
+  async (slug: string): Promise<ProductDetailDTO | null> => {
+    const row = await productRepository.findBySlug(slug);
+    return row ? toDetailDTO(row) : null;
+  },
+  ["product-detail-v1"],
+  CACHE_OPTIONS
+);
+
+/** Popular items of a category — the pool for related, analogs and cross-sell. */
+const loadCategoryPool = cache(
+  unstable_cache(
+    async (categorySlug: string): Promise<CatalogProductDTO[]> =>
+      (await productRepository.findByCategory(categorySlug, 50)).map(toCatalogDTO),
+    ["product-category-pool-v1"],
+    CACHE_OPTIONS
+  )
+);
 
 /** Nearest-first by voltage/cross-section distance, then by popularity. */
 function bySimilarity(product: CatalogProductDTO) {
@@ -20,10 +50,7 @@ function bySimilarity(product: CatalogProductDTO) {
 }
 
 export const productService = {
-  getBySlug: cache(async (slug: string): Promise<ProductDetailDTO | null> => {
-    const row = await productRepository.findBySlug(slug);
-    return row ? toDetailDTO(row) : null;
-  }),
+  getBySlug: cache((slug: string) => loadProduct(slug)),
 
   async allSlugs(): Promise<string[]> {
     const rows = await productRepository.allSlugs();
@@ -47,9 +74,8 @@ export const productService = {
 
   /** Related = same category, nearest by voltage/section, excluding self. */
   async getRelated(product: CatalogProductDTO, limit = 4): Promise<CatalogProductDTO[]> {
-    const rows = await productRepository.findByCategory(product.categorySlug, 50);
-    return rows
-      .map(toCatalogDTO)
+    const pool = await loadCategoryPool(product.categorySlug);
+    return pool
       .filter((p) => p.slug !== product.slug)
       .sort(bySimilarity(product))
       .slice(0, limit);
@@ -63,9 +89,8 @@ export const productService = {
    * should only surface this for out-of-stock/on-order products.
    */
   async getAnalogsInStock(product: CatalogProductDTO, limit = 4): Promise<CatalogProductDTO[]> {
-    const rows = await productRepository.findByCategory(product.categorySlug, 50);
-    return rows
-      .map(toCatalogDTO)
+    const pool = await loadCategoryPool(product.categorySlug);
+    return pool
       .filter((p) => p.slug !== product.slug && p.availability === "in_stock")
       .sort(bySimilarity(product))
       .slice(0, limit);
@@ -90,11 +115,7 @@ export const productService = {
     const perCategory = Math.max(1, Math.ceil(limit / pairedSlugs.length));
     const lists = await Promise.all(
       pairedSlugs.map(async (slug) =>
-        pickFitting(
-          product,
-          (await productRepository.findByCategory(slug, 40)).map(toCatalogDTO),
-          perCategory
-        )
+        pickFitting(product, await loadCategoryPool(slug), perCategory)
       )
     );
     return roundRobinTake(lists, limit);
