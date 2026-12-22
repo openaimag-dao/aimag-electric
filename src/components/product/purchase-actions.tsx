@@ -30,7 +30,7 @@ export function PurchaseActions({ product }: { product: Omit<CartItem, "qty"> })
         <p className="mt-1 text-xs text-muted-foreground">
           {product.priceTenge === null
             ? "Укажем цену и срок поставки в коммерческом предложении."
-            : "Без НДС и доставки. Итоговую стоимость подтвердим в КП."}
+            : "С НДС 16%, без доставки. Итоговую стоимость подтвердим в КП."}
         </p>
       </div>
       {product.priceTenge === null && (
