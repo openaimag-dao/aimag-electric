@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsProduct, pickFitting } from "./cross-sell-fit";
+import { fitsProduct, pickFitting, voltageOf } from "./cross-sell-fit";
 
 const base = {
   availability: "in_stock",
@@ -40,5 +40,29 @@ describe("cross-sell fit", () => {
       2
     );
     expect(picked.map((p) => p.slug)).toEqual(["near", "far"]);
+  });
+
+  it("reads voltage from the name when the attribute is empty", () => {
+    expect(voltageOf({ ...base, slug: "a", title: "Разрядник ОПН напр. 10000В HY5WS-17/50" })).toBe(
+      10
+    );
+    expect(voltageOf({ ...base, slug: "b", title: "Выключатель ВНР-10 кВ" })).toBe(10);
+    expect(voltageOf({ ...base, slug: "c", title: "Трансформатор Т-0,66 кВ" })).toBe(0.66);
+    expect(voltageOf({ ...base, slug: "d", title: "Наконечник ТА 16-8" })).toBeNull();
+    expect(
+      fitsProduct(cable, { ...base, slug: "opn", title: "Разрядник ОПН напр. 10000В HY5WS-17/50" })
+    ).toBe(false);
+  });
+
+  it("drops lugs of unknown size and zero-priced items", () => {
+    const sleeve = {
+      ...base,
+      slug: "ga",
+      title: "Гильза ГА 11(70-11)",
+      categorySlug: "kabelnaya-armatura",
+    };
+    expect(fitsProduct(cable, sleeve)).toBe(false);
+    expect(fitsProduct(cable, { ...base, slug: "free", price: 0 })).toBe(false);
+    expect(fitsProduct(cable, { ...base, slug: "clip", categorySlug: "krepezh" })).toBe(true);
   });
 });
