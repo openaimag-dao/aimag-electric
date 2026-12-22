@@ -18,7 +18,7 @@ export function Cta() {
   const tel = siteConfig.contacts.phone.replace(/[\s()-]/g, "");
 
   return (
-    <section id="quote" className="scroll-mt-24 bg-steel-950 py-20 text-white md:py-24">
+    <section id="quote" className="scroll-mt-24 bg-steel-950 py-12 text-white sm:py-20 md:py-24">
       <div className="container">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>

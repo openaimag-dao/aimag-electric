@@ -30,7 +30,7 @@ export function MobileFilterDrawer({
         </Button>
       </SheetTrigger>
       <SheetContent className="flex w-[88%] max-w-sm flex-col p-0">
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-4 pt-12">
           <FilterSidebar facets={facets} />
         </div>
         {/* Filters apply instantly; this just closes the drawer onto the results. */}

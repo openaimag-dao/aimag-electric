@@ -63,4 +63,9 @@ export const NO_CATEGORY_FILTERS: FilterKey[] = ["manufacturers"];
  */
 export const DOMINANT_CATEGORY_SHARE = 0.75;
 
+/** Large but secondary sections of an electrical store: listed after the electrical ones. */
+const SECONDARY_CATEGORIES = new Set(["instrument", "krepezh", "szi-gsm", "prochee"]);
+
+export const isSecondaryCategory = (slug: string) => SECONDARY_CATEGORIES.has(slug);
+
 export const NO_BRAND = "Без бренда";
