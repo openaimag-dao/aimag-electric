@@ -68,6 +68,7 @@ export function PurchasePanel({
             title: product.title,
             unit: product.unit,
             priceTenge: companyPriceTenge ?? product.price,
+            image: product.images?.[0] ?? null,
           }}
         />
         {primaryDoc && (

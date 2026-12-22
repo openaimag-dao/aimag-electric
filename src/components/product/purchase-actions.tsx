@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { InCartNote } from "@/components/cart/in-cart-note";
 import { QuantityInput } from "@/components/catalog/quantity-input";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { QuickPriceRequest } from "@/components/product/quick-price-request";
@@ -46,6 +47,7 @@ export function PurchaseActions({ product }: { product: Omit<CartItem, "qty"> })
         items={[{ ...product, qty }]}
       />
       <AddToCartButton size="lg" className="w-full" qty={qty} product={product} />
+      <InCartNote productId={product.productId} unit={product.unit} />
       <WhatsAppButton
         title={product.title}
         sku={product.sku}

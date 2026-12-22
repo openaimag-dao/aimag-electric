@@ -64,7 +64,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         // later add from a page that knows better (e.g. after login)
         // would have quoted the same product differently.
         return prev.map((i) =>
-          i.productId === item.productId ? { ...item, qty: i.qty + qty } : i
+          i.productId === item.productId
+            ? { ...item, image: item.image ?? i.image, qty: i.qty + qty }
+            : i
         );
       }
       return [...prev, { ...item, qty }];

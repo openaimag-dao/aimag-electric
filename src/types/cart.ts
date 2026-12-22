@@ -10,4 +10,6 @@ export interface CartItem {
   qty: number;
   /** Free-text flag carried through to the quote/order line, e.g. "possible" spec-import match needing technical verification before a price is quoted. */
   note?: string | null;
+  /** Product photo for the cart line (its own photo only, never an example). */
+  image?: string | null;
 }

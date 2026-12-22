@@ -10,6 +10,7 @@ const storedItem = z.object({
   priceTenge: z.number().finite().nonnegative().nullable(),
   qty: z.number().finite().positive(),
   note: z.string().nullable().optional(),
+  image: z.string().max(500).nullable().optional(),
 });
 
 /** Keep usable lines even when a legacy or partially damaged cart contains invalid entries. */
