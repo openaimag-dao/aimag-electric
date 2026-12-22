@@ -8,7 +8,9 @@
  * listed; see category-seo.ts for what each slug actually covers.
  */
 export const CROSS_SELL_CATEGORIES: Record<string, string[]> = {
-  "kabel-provod": ["kabelnaya-armatura", "krepezh", "zashchita"],
+  // Only lugs/sleeves/fittings of a matching section (see cross-sell-fit.ts);
+  // fasteners and protection devices were too generic next to a cable.
+  "kabel-provod": ["kabelnaya-armatura"],
   "kabelnaya-armatura": ["kabel-provod"],
   "armatura-sip": ["kabel-provod"],
   "izolyatory-armatura": ["vysokovoltnoe", "opory-vl"],
