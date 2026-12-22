@@ -28,10 +28,22 @@ export function CategoryPhoto({
     (u): u is string => Boolean(u) && !failed.includes(u as string)
   );
 
+  // An image that already failed before hydration never fires React's
+  // onError — check it once mounted, so the next candidate still gets a try.
+  const imgRef = React.useRef<HTMLImageElement>(null);
+  React.useEffect(() => {
+    const img = imgRef.current;
+    if (imageUrl && img && img.complete && img.naturalWidth === 0) {
+      setFailed((f) => (f.includes(imageUrl) ? f : [...f, imageUrl]));
+    }
+  }, [imageUrl]);
+
   if (imageUrl) {
     return (
       <span className="relative block aspect-[4/3] bg-white">
         <Image
+          ref={imgRef}
+          key={imageUrl}
           src={imageUrl}
           alt=""
           fill
