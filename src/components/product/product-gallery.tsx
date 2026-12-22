@@ -38,12 +38,6 @@ export function ProductGallery({
           size="grid"
           priority
         />
-        {photos.length === 0 && (
-          // No real photo: a neutral plate, never a borrowed or wrong picture.
-          <span className="absolute inset-x-0 bottom-3 text-center text-xs font-medium text-steel-300">
-            Фото по запросу
-          </span>
-        )}
         {badge && (
           <Badge variant="signal" className="absolute left-4 top-4 shadow-sm">
             {badge}
@@ -54,6 +48,12 @@ export function ProductGallery({
           {title}
         </span>
       </div>
+
+      {photos.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Изображение может отличаться от товара. Модель и комплектацию уточняйте у менеджера.
+        </p>
+      )}
 
       {photos.length > 1 && (
         <div className="grid grid-cols-5 gap-2.5">

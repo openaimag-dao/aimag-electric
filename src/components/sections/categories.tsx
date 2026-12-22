@@ -65,7 +65,7 @@ export function Categories({ categories }: { categories: CategoryCardDTO[] }) {
 
 function CategoryTile({ category }: { category: CategoryCardDTO }) {
   const Illustration = resolveCategoryIllustration(category.slug);
-  const FallbackIcon = resolveCategoryIcon(category.icon);
+  const FallbackIcon = resolveCategoryIcon(category.icon, category.slug);
 
   return (
     <Link

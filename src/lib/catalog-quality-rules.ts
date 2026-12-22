@@ -39,6 +39,7 @@ export const QUALITY_RULE_LABELS: Record<string, string> = {
   "brand-unknown": "Бренд не из справочника",
   "brand-mixed-script": "Бренд: смешаны кириллица и латиница",
   "brand-origin": "Бренд: страна происхождения",
+  photo: "Нужно фото",
   manual: "Ручная проверка",
 };
 
