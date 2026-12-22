@@ -36,7 +36,9 @@ function sectionFits(product: Fittable, candidate: Fittable): boolean {
 
 export function fitsProduct(product: Fittable, candidate: Fittable): boolean {
   return (
-    candidate.slug !== product.slug && voltageFits(product, candidate) && sectionFits(product, candidate)
+    candidate.slug !== product.slug &&
+    voltageFits(product, candidate) &&
+    sectionFits(product, candidate)
   );
 }
 
@@ -53,7 +55,11 @@ export function byCrossSellRank(product: Fittable) {
     b.popularity - a.popularity;
 }
 
-export function pickFitting<T extends Fittable>(product: Fittable, candidates: T[], take: number): T[] {
+export function pickFitting<T extends Fittable>(
+  product: Fittable,
+  candidates: T[],
+  take: number
+): T[] {
   return candidates
     .filter((c) => fitsProduct(product, c))
     .sort(byCrossSellRank(product))

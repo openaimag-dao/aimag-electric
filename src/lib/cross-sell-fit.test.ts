@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { fitsProduct, pickFitting } from "./cross-sell-fit";
 
-const base = { availability: "in_stock", price: 100, popularity: 0, voltage: null, crossSection: null };
+const base = {
+  availability: "in_stock",
+  price: 100,
+  popularity: 0,
+  voltage: null,
+  crossSection: null,
+};
 const cable = { ...base, slug: "vvg-3x2-5", crossSection: 2.5 };
 
 describe("cross-sell fit", () => {
