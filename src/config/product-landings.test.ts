@@ -43,6 +43,22 @@ describe("product landings", () => {
     expect(slugOf("Искравой разрядник", "zashchita")).toBeUndefined();
   });
 
+  it("covers overhead-line supports, substations and 10 kV current transformers", () => {
+    const support = (title: string) => slugOf(title, "opory-vl");
+    expect(support("Траверса ТМ-1 оцинкованная")).toBe("traversy-tm");
+    expect(support("Опоры ж-б СВ 105 - 5")).toBe("stojki-sv");
+    expect(support("Стойка железобетонная вибрированная СВ110-3,5 для опор ВЛ")).toBe("stojki-sv");
+    expect(support("Проводник заземляющий ЗП-1 оцинкованный, L=2,0 м")).toBe(
+      "metallokonstrukcii-opor-vl"
+    );
+    const transformer = (title: string) => slugOf(title, "transformatory");
+    expect(transformer("Блочно-модульное здание 2КТПБ-630кВА")).toBe(
+      "transformatornye-podstancii-ktp"
+    );
+    expect(transformer("Трансформатор ТПОЛ-10 150/5")).toBe("transformatory-toka-tpol-tzlm");
+    expect(transformer("Трансформатор тока ТОЛ-10 100/5")).toBe("transformatory-toka-tol");
+  });
+
   it("does not take neighbours of the family", () => {
     expect(slugOf("Механическая блокировка для CJX2", "kommutatsiya")).toBeUndefined();
     expect(slugOf("Датчик уровня поплавковый ДПЭ-1", "zashchita")).toBeUndefined();

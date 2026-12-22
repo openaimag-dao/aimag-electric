@@ -13,6 +13,7 @@ import { translatedAlternates } from "@/i18n/config";
 import {
   Hero,
   Categories,
+  FocusLinks,
   PopularProducts,
   Manufacturers,
   Features,
@@ -20,9 +21,16 @@ import {
   Articles,
   Cta,
 } from "@/components/sections";
-import { homeService } from "@/server/services";
+import { liveFocusGroups } from "@/config/focus-groups";
+import { homeService, landingService } from "@/server/services";
+
+const TITLE = "Кабель, изоляторы, трансформаторы в Шымкенте · AIMAG ELECTRIC";
+const DESCRIPTION =
+  "Кабель и провод, изоляторы, траверсы, опоры ВЛ и трансформаторы: каталог с ценами, запрос КП онлайн. Склад в Шымкенте, доставка по всему Казахстану.";
 
 export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: translatedAlternates("/", "ru"),
 };
 
@@ -38,17 +46,19 @@ export const metadata: Metadata = {
  * bring it back once there are real, published case studies to show.
  */
 export default async function HomePage() {
-  const [categoryCards, popular, brands, productCount] = await Promise.all([
+  const [categoryCards, popular, brands, productCount, landings] = await Promise.all([
     homeService.categoryCards(),
     homeService.popularProducts(8),
     homeService.brands(),
     homeService.productCount(),
+    landingService.live().catch(() => []),
   ]);
 
   return (
     <>
       <Hero categories={categoryCards} productCount={productCount} />
       <Categories categories={categoryCards} />
+      <FocusLinks groups={liveFocusGroups(landings.map((l) => l.slug))} />
       <PopularProducts products={popular} />
       <Manufacturers brands={brands} />
       <Features />

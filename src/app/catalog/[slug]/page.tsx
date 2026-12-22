@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : "";
   const description = `${product.title}${brand}. ${priceText}, ${availabilityLabels[
     product.availability
-  ].toLowerCase()}. Склад в Шымкенте, доставка по Казахстану 1–3 дня. Артикул ${product.sku}. Запросите КП онлайн.`;
+  ].toLowerCase()}. Склад в Шымкенте, доставка по Казахстану. Артикул ${product.sku}. Запросите КП онлайн.`;
   const url = `${siteConfig.url}/catalog/${product.slug}`;
   const images = productImageUrls(product.images);
 

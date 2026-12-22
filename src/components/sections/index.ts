@@ -1,6 +1,7 @@
 export { Hero } from "./hero";
 export { CatalogSearch } from "./catalog-search";
 export { Categories } from "./categories";
+export { FocusLinks } from "./focus-links";
 export { PopularProducts } from "./popular-products";
 export { Manufacturers } from "./manufacturers";
 export { Features } from "./features";

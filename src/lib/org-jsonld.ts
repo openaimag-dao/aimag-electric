@@ -1,4 +1,10 @@
+import { DELIVERY_CITIES } from "@/config/delivery-cities";
+import { focusGroups } from "@/config/focus-groups";
 import { siteConfig } from "@/config/site";
+
+/** Stable ids, so product offers and pages point at one and the same company. */
+export const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
+export const STORE_ID = `${siteConfig.url}/#store`;
 
 /**
  * Organization + WebSite JSON-LD for the site root. Establishes the brand
@@ -9,6 +15,7 @@ export function buildOrganizationJsonLd() {
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ORGANIZATION_ID,
     name: siteConfig.name,
     url: siteConfig.url,
     // Square, ≥112×112 per Google's logo guideline for Organization markup.
@@ -16,8 +23,9 @@ export function buildOrganizationJsonLd() {
     description: siteConfig.description,
     areaServed: [
       { "@type": "City", name: siteConfig.contacts.address.addressLocality },
-      { "@type": "Country", name: "Kazakhstan" },
+      { "@type": "Country", name: "Казахстан" },
     ],
+    knowsAbout: focusGroups.map((group) => group.name),
     address: {
       "@type": "PostalAddress",
       ...siteConfig.contacts.address,
@@ -40,8 +48,26 @@ export function buildOrganizationJsonLd() {
   const localBusiness = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    "@id": STORE_ID,
     name: siteConfig.name,
     url: siteConfig.url,
+    image: `${siteConfig.url}/apple-icon.png`,
+    parentOrganization: { "@id": ORGANIZATION_ID },
+    currenciesAccepted: "KZT",
+    areaServed: [
+      { "@type": "City", name: siteConfig.contacts.address.addressLocality },
+      ...DELIVERY_CITIES.map((city) => ({ "@type": "City", name: city.name })),
+      { "@type": "Country", name: "Казахстан" },
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Каталог электротехнической продукции",
+      itemListElement: focusGroups.map((group) => ({
+        "@type": "OfferCatalog",
+        name: group.name,
+        url: `${siteConfig.url}${group.href}`,
+      })),
+    },
     telephone: siteConfig.contacts.phone,
     email: siteConfig.contacts.email,
     address: {
