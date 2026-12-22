@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { User, LogIn } from "lucide-react";
 
+import { useT } from "@/i18n/use-t";
+
 /** Header affordance: "Кабинет" when signed in, otherwise "Вход". */
 export function AccountLink({ showLabel = true }: { showLabel?: boolean }) {
+  const t = useT();
   const { status } = useSession();
   const signedIn = status === "authenticated";
-  const label = signedIn ? "Кабинет" : "Вход";
+  const label = signedIn ? t("Кабинет") : t("Вход");
   return (
     <Link
       href={signedIn ? "/account" : "/login"}

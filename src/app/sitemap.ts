@@ -6,6 +6,7 @@ import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
 import { landingService } from "@/server/services";
+import { kkPath, translatedPaths } from "@/i18n/config";
 import { articles } from "@/config/articles";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -113,6 +114,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${base}${path}`,
       changeFrequency: "weekly" as const,
       priority: 0.65,
+    })),
+    ...translatedPaths.map((path) => ({
+      url: `${base}${kkPath(path)}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
     })),
   ];
 

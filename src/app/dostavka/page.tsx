@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import Link from "next/link";
 import { StaticPage } from "@/components/static/static-page";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/dostavka" },
+  alternates: translatedAlternates("/dostavka", "ru"),
   title: "Доставка",
   description:
     "Доставка электротехнической продукции по всему Казахстану транспортными компаниями. Отгрузка со склада в Шымкенте, самовывоз по договорённости.",

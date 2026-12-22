@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { QuoteForm } from "@/components/common/quote-form";
+import { useT } from "@/i18n/use-t";
 import { track } from "@/lib/analytics";
 import type { CartItem } from "@/types/cart";
 
@@ -35,7 +36,7 @@ interface QuoteDialogProps {
  */
 export function QuoteDialog({
   children,
-  triggerLabel = "Получить КП",
+  triggerLabel,
   variant = "signal",
   size = "default",
   className,
@@ -43,6 +44,7 @@ export function QuoteDialog({
   defaultTitle,
   defaultMessage,
 }: QuoteDialogProps) {
+  const t = useT();
   const [open, setOpen] = React.useState(false);
 
   return (
@@ -56,15 +58,17 @@ export function QuoteDialog({
       <DialogTrigger asChild>
         {children ?? (
           <Button variant={variant} size={size} className={className}>
-            {triggerLabel}
+            {triggerLabel ?? t("Получить КП")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Получить коммерческое предложение</DialogTitle>
+          <DialogTitle>{t("Получить коммерческое предложение")}</DialogTitle>
           <DialogDescription>
-            Оставьте данные — инженер подберёт продукцию и пришлёт КП с ценами и сроками поставки.
+            {t(
+              "Оставьте данные — инженер подберёт продукцию и пришлёт КП с ценами и сроками поставки."
+            )}
           </DialogDescription>
         </DialogHeader>
         <QuoteForm items={items} defaultTitle={defaultTitle} defaultMessage={defaultMessage} />

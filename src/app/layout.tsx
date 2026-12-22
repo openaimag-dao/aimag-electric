@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 
 import { Header } from "@/components/layout/header";
@@ -13,8 +14,8 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { FavoritesProvider } from "@/components/favorites/favorites-provider";
 import { CompareProvider } from "@/components/compare/compare-provider";
 import { RecentlyViewedProvider } from "@/components/recently-viewed/recently-viewed-provider";
-import { getLocale } from "@/i18n/locale-cookie";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { HtmlLang } from "@/components/layout/language-switcher";
+import { LOCALE_HEADER } from "@/i18n/config";
 import { homeService } from "@/server/services/home-service";
 import "./globals.css";
 
@@ -94,8 +95,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { organization, website, localBusiness } = buildOrganizationJsonLd();
-  const locale = await getLocale();
-  const dict = getDictionary(locale);
+  const locale = (await headers()).get(LOCALE_HEADER) === "kk" ? "kk" : "ru";
   const navCategories = await homeService.navCategories();
   return (
     <html lang={locale} className={`${sans.variable} ${display.variable} ${mono.variable}`}>
@@ -119,7 +119,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <FavoritesProvider>
               <CompareProvider>
                 <RecentlyViewedProvider>
-                  <Header locale={locale} dict={dict} navCategories={navCategories} />
+                  <HtmlLang />
+                  <Header navCategories={navCategories} />
                   <main className="flex-1">{children}</main>
                   <Footer />
                   <FloatingWhatsApp />

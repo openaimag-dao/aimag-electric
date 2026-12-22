@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { quoteSchema, type QuoteInput } from "@/lib/validations/quote";
 import { submitQuote, uploadQuoteAttachment } from "@/server/actions";
+import { useT } from "@/i18n/use-t";
 import { formatTenge } from "@/lib/money";
 import { track } from "@/lib/analytics";
 import { captureCampaignAttribution } from "@/lib/campaign-attribution";
@@ -43,6 +44,7 @@ export function QuoteForm({
   defaultMessage,
   messagePlaceholder,
 }: QuoteFormProps) {
+  const t = useT();
   const formId = React.useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [submitted, setSubmitted] = React.useState(false);
@@ -87,7 +89,7 @@ export function QuoteForm({
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!result.ok || !result.data) {
-      setUploadError(result.error ?? "Не удалось загрузить файл");
+      setUploadError(t(result.error ?? "Не удалось загрузить файл"));
       return;
     }
     setFiles((prev) => [...prev, result.data!]);
@@ -111,7 +113,9 @@ export function QuoteForm({
       });
     } catch {
       setServerError(
-        "Не удалось получить подтверждение отправки. Проверьте связь или уточните у менеджера, получена ли заявка, прежде чем отправлять её повторно."
+        t(
+          "Не удалось получить подтверждение отправки. Проверьте связь или уточните у менеджера, получена ли заявка, прежде чем отправлять её повторно."
+        )
       );
       return;
     }
@@ -119,7 +123,7 @@ export function QuoteForm({
       for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
         if (message) setError(field as keyof QuoteInput, { type: "server", message });
       }
-      setServerError(result.error ?? "Не удалось отправить заявку");
+      setServerError(t(result.error ?? "Не удалось отправить заявку"));
       return;
     }
     setServerError(null);
@@ -136,13 +140,14 @@ export function QuoteForm({
     return (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
         <CheckCircle2 className="size-12 text-signal-600" />
-        <p className="font-display text-lg font-semibold text-primary">Заявка отправлена</p>
+        <p className="font-display text-lg font-semibold text-primary">{t("Заявка отправлена")}</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Инженер AIMAG ELECTRIC подготовит коммерческое предложение и свяжется с вами в рабочее
-          время.
+          {t(
+            "Инженер AIMAG ELECTRIC подготовит коммерческое предложение и свяжется с вами в рабочее время."
+          )}
         </p>
         <Button variant="outline" size="sm" onClick={() => setSubmitted(false)}>
-          Отправить ещё одну
+          {t("Отправить ещё одну")}
         </Button>
       </div>
     );
@@ -153,7 +158,7 @@ export function QuoteForm({
       {hasItems && (
         <div className="rounded-lg border border-border bg-secondary/40 p-3">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Позиции заявки ({items!.length})
+            {t("Позиции заявки")} ({items!.length})
           </p>
           <ul className="space-y-1.5 text-sm">
             {items!.map((i) => (
@@ -165,7 +170,7 @@ export function QuoteForm({
                   </span>
                 </span>
                 <span className="whitespace-nowrap font-medium text-primary">
-                  {i.priceTenge !== null ? formatTenge(i.priceTenge * i.qty) : "по запросу"}
+                  {i.priceTenge !== null ? formatTenge(i.priceTenge * i.qty) : t("по запросу")}
                 </span>
               </li>
             ))}
@@ -175,17 +180,17 @@ export function QuoteForm({
 
       {hasItems && (
         <div className="grid gap-2">
-          <Label htmlFor={fieldId("title")}>Название проекта (необязательно)</Label>
+          <Label htmlFor={fieldId("title")}>{t("Название проекта (необязательно)")}</Label>
           <Input
             id={fieldId("title")}
-            placeholder="Электроснабжение объекта №1"
+            placeholder={t("Электроснабжение объекта №1")}
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? fieldId("title-error") : undefined}
             {...register("title")}
           />
           {errors.title && (
             <p id={fieldId("title-error")} className="text-xs text-red-600">
-              {errors.title.message}
+              {t(errors.title.message ?? "")}
             </p>
           )}
         </div>
@@ -193,17 +198,17 @@ export function QuoteForm({
 
       {errors.items && (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          Проверьте состав заявки: не более 200 позиций, количество каждой — больше нуля и не более
-          1 000 000. Если ошибка остаётся, удалите проблемную позицию и добавьте её из каталога
-          заново.
+          {t(
+            "Проверьте состав заявки: не более 200 позиций, количество каждой — больше нуля и не более 1 000 000. Если ошибка остаётся, удалите проблемную позицию и добавьте её из каталога заново."
+          )}
         </p>
       )}
 
       <div className="grid gap-2">
-        <Label htmlFor={fieldId("company")}>Компания</Label>
+        <Label htmlFor={fieldId("company")}>{t("Компания")}</Label>
         <Input
           id={fieldId("company")}
-          placeholder="ТОО / ИП"
+          placeholder={t("ТОО / ИП")}
           autoComplete="organization"
           aria-invalid={Boolean(errors.company)}
           aria-describedby={errors.company ? fieldId("company-error") : undefined}
@@ -211,17 +216,17 @@ export function QuoteForm({
         />
         {errors.company && (
           <p id={fieldId("company-error")} className="text-xs text-red-600">
-            {errors.company.message}
+            {t(errors.company.message ?? "")}
           </p>
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
-          <Label htmlFor={fieldId("name")}>Контактное лицо</Label>
+          <Label htmlFor={fieldId("name")}>{t("Контактное лицо")}</Label>
           <Input
             id={fieldId("name")}
-            placeholder="Имя"
+            placeholder={t("Имя")}
             autoComplete="name"
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? fieldId("name-error") : undefined}
@@ -229,12 +234,12 @@ export function QuoteForm({
           />
           {errors.name && (
             <p id={fieldId("name-error")} className="text-xs text-red-600">
-              {errors.name.message}
+              {t(errors.name.message ?? "")}
             </p>
           )}
         </div>
         <div className="grid gap-2">
-          <Label htmlFor={fieldId("phone")}>Телефон</Label>
+          <Label htmlFor={fieldId("phone")}>{t("Телефон")}</Label>
           <Input
             id={fieldId("phone")}
             type="tel"
@@ -246,14 +251,14 @@ export function QuoteForm({
           />
           {errors.phone && (
             <p id={fieldId("phone-error")} className="text-xs text-red-600">
-              {errors.phone.message}
+              {t(errors.phone.message ?? "")}
             </p>
           )}
         </div>
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor={fieldId("email")}>E-mail (необязательно)</Label>
+        <Label htmlFor={fieldId("email")}>{t("E-mail (необязательно)")}</Label>
         <Input
           id={fieldId("email")}
           type="email"
@@ -265,22 +270,22 @@ export function QuoteForm({
         />
         {errors.email && (
           <p id={fieldId("email-error")} className="text-xs text-red-600">
-            {errors.email.message}
+            {t(errors.email.message ?? "")}
           </p>
         )}
       </div>
 
       <div className="grid gap-2">
         <Label htmlFor={fieldId("message")}>
-          {hasItems ? "Комментарий (необязательно)" : "Что нужно"}
+          {hasItems ? t("Комментарий (необязательно)") : t("Что нужно")}
         </Label>
         <Textarea
           id={fieldId("message")}
           placeholder={
             hasItems
-              ? "Особые условия, адрес доставки, сроки…"
+              ? t("Особые условия, адрес доставки, сроки…")
               : (messagePlaceholder ??
-                "Марка кабеля, сечение, метраж, регион доставки или ссылка на спецификацию")
+                t("Марка кабеля, сечение, метраж, регион доставки или ссылка на спецификацию"))
           }
           aria-invalid={Boolean(errors.message)}
           aria-describedby={errors.message ? fieldId("message-error") : undefined}
@@ -288,13 +293,13 @@ export function QuoteForm({
         />
         {errors.message && (
           <p id={fieldId("message-error")} className="text-xs text-red-600">
-            {errors.message.message}
+            {t(errors.message.message ?? "")}
           </p>
         )}
       </div>
 
       <div className="grid gap-2">
-        <Label>Фото или файл (необязательно)</Label>
+        <Label>{t("Фото или файл (необязательно)")}</Label>
         <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
@@ -320,7 +325,7 @@ export function QuoteForm({
                 </span>
                 <button
                   type="button"
-                  aria-label="Удалить файл"
+                  aria-label={t("Удалить файл")}
                   onClick={() => removeFile(f.url)}
                   className="text-muted-foreground hover:text-red-600"
                 >
@@ -348,12 +353,12 @@ export function QuoteForm({
         disabled={isSubmitting || (turnstileRequired && !turnstileToken)}
       >
         {isSubmitting && <Loader2 className="animate-spin" />}
-        {isSubmitting ? "Отправляем…" : "Отправить заявку"}
+        {isSubmitting ? t("Отправляем…") : t("Отправить заявку")}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        Нажимая кнопку, вы соглашаетесь на обработку данных для подготовки КП. Подробнее — в{" "}
+        {t("Нажимая кнопку, вы соглашаетесь на обработку данных для подготовки КП. Подробнее — в")}{" "}
         <Link href="/privacy" className="underline underline-offset-2">
-          политике конфиденциальности
+          {t("политике конфиденциальности")}
         </Link>
         .
       </p>

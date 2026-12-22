@@ -16,6 +16,7 @@ import {
   type SearchSuggestions,
 } from "@/server/actions/search-actions";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { useT } from "@/i18n/use-t";
 
 interface SearchBarProps {
   className?: string;
@@ -46,6 +47,7 @@ export function SearchBar({
   variant = "header",
   placeholder,
 }: SearchBarProps) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
   const [data, setData] = React.useState<SearchSuggestions>(EMPTY);
@@ -197,8 +199,8 @@ export function SearchBar({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder ?? "Поиск по каталогу"}
-        aria-label="Поиск по каталогу"
+        placeholder={placeholder ?? t("Поиск по каталогу")}
+        aria-label={t("Поиск по каталогу")}
         role="combobox"
         aria-expanded={showDropdown}
         aria-controls={listId}
@@ -223,7 +225,7 @@ export function SearchBar({
           type="submit"
           className="inline-flex h-11 shrink-0 items-center rounded-lg bg-signal px-4 text-sm font-semibold text-steel-950 hover:bg-signal/90"
         >
-          {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Найти"}
+          {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : t("Найти")}
         </button>
       )}
 
@@ -231,12 +233,12 @@ export function SearchBar({
         <div
           id={listId}
           role="listbox"
-          aria-label="Подсказки поиска"
+          aria-label={t("Подсказки поиска")}
           className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] min-w-72 overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card text-left shadow-lg"
         >
           {data.correctedQuery && (
             <p className="border-b border-input/60 px-3 py-2 text-xs text-muted-foreground">
-              Показаны результаты по запросу «
+              {t("Показаны результаты по запросу")} «
               <span className="font-medium text-primary">{data.correctedQuery}</span>»
             </p>
           )}
@@ -263,7 +265,7 @@ export function SearchBar({
                     >
                       <FolderOpen className="size-4 shrink-0 text-signal-700" aria-hidden />
                       <span className="min-w-0 flex-1 truncate text-primary">
-                        «{q}» в разделе <span className="font-medium">{row.title}</span>
+                        «{q}» {t("в разделе")} <span className="font-medium">{t(row.title)}</span>
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">{row.count}</span>
                     </button>
@@ -281,7 +283,7 @@ export function SearchBar({
                         active && "bg-secondary/60"
                       )}
                     >
-                      Показать все результаты ({data.total}) →
+                      {t("Показать все результаты")} ({data.total}) →
                     </button>
                   );
                 }
@@ -319,30 +321,32 @@ export function SearchBar({
                         {r.title}
                       </div>
                       <div className="truncate text-xs text-muted-foreground">
-                        арт. {r.sku} ·{" "}
+                        {t("арт.")} {r.sku} ·{" "}
                         <span className={r.availability === "in_stock" ? "text-emerald-700" : ""}>
-                          {availabilityLabels[r.availability]}
+                          {t(availabilityLabels[r.availability])}
                         </span>
                       </div>
                     </div>
                     <div className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary">
-                      {r.price !== null ? formatTenge(r.price) : "по запросу"}
+                      {r.price !== null ? formatTenge(r.price) : t("по запросу")}
                     </div>
                   </Link>
                 );
               })
             : !loading && (
                 <div className="px-3 py-4 text-center">
-                  <p className="text-sm text-muted-foreground">Ничего не найдено по «{q}»</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("Ничего не найдено по")} «{q}»
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Пришлите спецификацию — подберём позицию или аналог.
+                    {t("Пришлите спецификацию — подберём позицию или аналог.")}
                   </p>
                   <div className="mt-3">
                     <QuoteDialog
-                      triggerLabel="Отправить запрос"
+                      triggerLabel={t("Отправить запрос")}
                       variant="outline"
                       size="sm"
-                      defaultMessage={`Не нашёл в каталоге: «${q}»`}
+                      defaultMessage={`${t("Не нашёл в каталоге:")} «${q}»`}
                     />
                   </div>
                 </div>
