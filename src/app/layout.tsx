@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Geist_Mono, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -29,12 +29,23 @@ const display = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
+  // Space Grotesk has no Cyrillic. Next's Arial-based fallback would draw it on
+  // Windows, so skip that and let Tailwind's stack fall through to Inter.
+  adjustFontFallback: false,
 });
 
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+});
+
+// JetBrains Mono lacks Ә Ғ Қ Ң Ұ Һ; globals.css switches to this one on Kazakh pages.
+const monoKk = Geist_Mono({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-mono-kk",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -98,7 +109,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = (await headers()).get(LOCALE_HEADER) === "kk" ? "kk" : "ru";
   const navCategories = await homeService.navCategories();
   return (
-    <html lang={locale} className={`${sans.variable} ${display.variable} ${mono.variable}`}>
+    <html
+      lang={locale}
+      className={`${sans.variable} ${display.variable} ${mono.variable} ${monoKk.variable}`}
+    >
       <body className="flex min-h-screen flex-col font-sans">
         <script
           type="application/ld+json"
