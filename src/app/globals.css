@@ -26,6 +26,10 @@
     @apply border-border;
   }
 
+  html[lang="kk"] {
+    --font-mono: var(--font-mono-kk);
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "ss01", "cv01", "cv03";
