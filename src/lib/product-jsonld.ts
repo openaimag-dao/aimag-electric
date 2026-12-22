@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { ORGANIZATION_ID } from "@/lib/org-jsonld";
 import type { ProductDetailDTO } from "@/server/dto";
 
 /** Only real, fetchable product images — shared by JSON-LD and social previews. */
@@ -39,6 +40,12 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
 
   const hasRating = avgRating !== null && Number.isFinite(avgRating) && product.reviews.length > 0;
 
+  // The same characteristics the page shows, so search and assistants can match
+  // «кабель 5×6 медный» to the exact item.
+  const properties = product.specGroups
+    .flatMap((group) => group.rows)
+    .map((row) => ({ "@type": "PropertyValue", name: row.label, value: row.value }));
+
   // Google's product snippets require one of offers / review / aggregateRating.
   // A request-only item with no reviews has none of them, so a Product block
   // would only produce a Search Console error ("Укажите offers, review или
@@ -59,6 +66,7 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
             : {}),
           description: product.description.join(" ") || undefined,
           ...(images.length ? { image: images } : {}),
+          ...(properties.length ? { additionalProperty: properties } : {}),
           // A request-only item has no public price; emitting an incomplete Offer
           // makes the markup invalid and must never be replaced with a zero price.
           ...(hasPrice
@@ -79,7 +87,13 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
                   validFrom: product.priceValidFrom ?? new Date().toISOString().slice(0, 10),
                   priceValidUntil: priceValidUntilDate(),
                   availability,
-                  seller: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
+                  areaServed: { "@type": "Country", name: "Казахстан" },
+                  seller: {
+                    "@type": "Organization",
+                    "@id": ORGANIZATION_ID,
+                    name: siteConfig.name,
+                    url: siteConfig.url,
+                  },
                 },
               }
             : {}),

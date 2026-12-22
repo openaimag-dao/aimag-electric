@@ -9,6 +9,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { formatTenge } from "@/lib/money";
 import { catalogService, landingService } from "@/server/services";
 import { ProductCard } from "@/components/catalog/product-card";
+import { BuyingFacts } from "@/components/common/buying-facts";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
@@ -173,6 +174,21 @@ export default async function ProductLandingPage({ params }: PageProps) {
 
         <div className="mt-12 max-w-3xl">
           <ContentBlocks blocks={landing.content} />
+
+          <BuyingFacts
+            subject={landing.name}
+            supply={[
+              `${products.length} поз.`,
+              inStock > 0 ? `в наличии ${inStock}` : "",
+              priceFrom !== null && priceFrom >= MIN_ADVERTISED_PRICE
+                ? `цены от ${formatTenge(priceFrom)}`
+                : priceFrom === null
+                  ? "цена по заявке"
+                  : "",
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          />
 
           <section className="mt-10">
             <h2 className="font-display text-xl font-semibold text-primary">Частые вопросы</h2>

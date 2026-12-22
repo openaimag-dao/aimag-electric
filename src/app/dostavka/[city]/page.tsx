@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
+import Link from "next/link";
+import { focusGroups } from "@/config/focus-groups";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 
@@ -84,6 +86,24 @@ export default async function DeliveryCityPage({ params }: PageProps) {
               Вместе с грузом передаётся полный комплект документов: накладная, счёт-фактура,
               паспорта и сертификаты на продукцию (по запросу).
             </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="font-display text-xl font-semibold text-primary">
+            Что отправляем в {city.nameIn}
+          </h2>
+          <ul className="mt-2">
+            {focusGroups.map((group) => (
+              <li key={group.href}>
+                <Link
+                  href={group.href}
+                  className="inline-block py-1.5 text-signal-700 underline underline-offset-2"
+                >
+                  {group.name}
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
 
