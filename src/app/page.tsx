@@ -8,6 +8,7 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 
 import {
   Hero,
@@ -22,7 +23,7 @@ import {
 import { homeService } from "@/server/services";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: translatedAlternates("/", "ru"),
 };
 
 /**

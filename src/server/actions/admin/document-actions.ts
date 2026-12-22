@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { put } from "@vercel/blob";
 
 import { documentAdminRepository } from "@/server/repositories/admin";
@@ -8,12 +8,14 @@ import { documentFormSchema } from "@/lib/validations/admin";
 import { ok, fail, validate, prismaError, type ActionResult } from "@/server/actions/action-result";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_SIZE, formatFileSize } from "@/lib/uploads";
 import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
 
 function revalidate() {
   revalidatePath("/admin/documents");
   revalidatePath("/catalog");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 /** Uploads a real document file to Vercel Blob and returns its URL + human-readable size — the form still submits through createDocument/updateDocument, same as the URL-paste flow. */

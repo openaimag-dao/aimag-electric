@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { QuantityInput } from "@/components/catalog/quantity-input";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { QuickPriceRequest } from "@/components/product/quick-price-request";
 import { WhatsAppButton } from "@/components/product/whatsapp-button";
 import { formatTenge } from "@/lib/money";
 import type { CartItem } from "@/types/cart";
@@ -32,8 +33,14 @@ export function PurchaseActions({ product }: { product: Omit<CartItem, "qty"> })
             : "Без НДС и доставки. Итоговую стоимость подтвердим в КП."}
         </p>
       </div>
+      {product.priceTenge === null && (
+        <div id="quick-price" className="scroll-mt-32">
+          <QuickPriceRequest item={{ ...product, qty }} />
+        </div>
+      )}
       <QuoteDialog
         size="lg"
+        variant={product.priceTenge === null ? "outline" : "signal"}
         triggerLabel="Получить КП"
         className="w-full"
         items={[{ ...product, qty }]}

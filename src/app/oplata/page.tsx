@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import { StaticPage, CompanyRequisites } from "@/components/static/static-page";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/oplata" },
+  alternates: translatedAlternates("/oplata", "ru"),
   title: "Оплата",
   description:
     "Способы оплаты: безналичный расчёт для юридических лиц, Kaspi и банковские карты, наличные. Реквизиты для оплаты по счёту.",

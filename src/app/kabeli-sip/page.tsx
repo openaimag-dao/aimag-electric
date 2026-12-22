@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { translatedAlternates } from "@/i18n/config";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { defaultOgImages } from "@/lib/og-image";
 import { articles } from "@/config/articles";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { catalogService } from "@/server/services";
@@ -20,8 +22,9 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/kabeli-sip" },
+  alternates: translatedAlternates("/kabeli-sip", "ru"),
   openGraph: {
+    images: defaultOgImages,
     title: TITLE,
     description: DESCRIPTION,
     url: `${siteConfig.url}/kabeli-sip`,

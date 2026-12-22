@@ -39,10 +39,14 @@ describe("public unit price", () => {
       )
     ).toBeNull();
   });
-  it("honors validity boundaries and zero as an explicit price", () => {
-    expect(
-      publicPriceTiyn([row({ amount: 0, validFrom: new Date(now), validTo: new Date(now) })], now)
-    ).toBe(0);
+  it("honors validity boundaries", () => {
+    expect(publicPriceTiyn([row({ validFrom: new Date(now), validTo: new Date(now) })], now)).toBe(
+      123400
+    );
+  });
+  it("treats a zero amount as price on request and prefers a real price over it", () => {
+    expect(publicPriceTiyn([row({ amount: 0 })], now)).toBeNull();
+    expect(publicPriceTiyn([row(), row({ kind: "PROMO", amount: 0 })], now)).toBe(123400);
   });
 });
 

@@ -18,10 +18,12 @@ interface NavCategory {
  */
 export function MegaMenu({
   label,
+  allLabel,
   href,
   categories,
 }: {
   label: string;
+  allLabel: string;
   href: string;
   categories: NavCategory[];
 }) {
@@ -96,7 +98,7 @@ export function MegaMenu({
               className="text-sm font-medium text-signal-700 hover:text-signal-600"
               onClick={() => setOpen(false)}
             >
-              Весь каталог →
+              {allLabel}
             </Link>
           </div>
         </div>

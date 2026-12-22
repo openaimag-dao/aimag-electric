@@ -3,9 +3,11 @@ import { unstable_cache } from "next/cache";
 
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
-import { toCatalogDTO } from "@/server/mappers/product";
+import { productDescription, toCatalogDTO } from "@/server/mappers/product";
 import { productImageUrls } from "@/lib/product-jsonld";
 import { mergedCategorySlugs } from "@/config/category-merges";
+import { brandLabel } from "@/lib/brand-label";
+import { productSpecRows } from "@/lib/product-specs";
 import { escapeXml } from "@/lib/xml";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 
@@ -21,51 +23,64 @@ interface FeedOffer {
   id: string;
   url: string;
   price: number;
-  categoryId: number;
   picture: string | null;
   name: string;
-  vendor: string;
+  vendor: string | null;
   available: boolean;
+  description: string;
+  params: { label: string; value: string }[];
+}
+
+const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 3600 };
+
+/** Yandex cuts longer texts anyway; the cap also keeps each cache entry small. */
+const MAX_DESCRIPTION = 900;
+
+const loadFeedCategories = unstable_cache(
+  async (): Promise<FeedCategory[]> =>
+    (await categoryRepository.findMany())
+      .filter((category) => !(category.slug in mergedCategorySlugs))
+      .map((category, index) => ({ id: index + 1, slug: category.slug, title: category.title })),
+  ["yandex-market-feed-categories-v2"],
+  CACHE_OPTIONS
+);
+
+function shorten(text: string): string {
+  if (text.length <= MAX_DESCRIPTION) return text;
+  const cut = text.slice(0, MAX_DESCRIPTION);
+  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
 
 /**
- * Catalog read is identical to the sitemap's — cached the same way so
- * Yandex Market's periodic re-fetch doesn't add a second full-catalog query
- * pattern alongside the sitemap's.
+ * Offers are cached per category, not as one feed: with descriptions and
+ * parameters the whole catalog no longer fits the 2 MB limit of a cache entry.
  */
-const loadFeedData = unstable_cache(
-  async (): Promise<{ categories: FeedCategory[]; offers: FeedOffer[] }> => {
-    const [products, allCategories] = await Promise.all([
-      productRepository.findMany(),
-      categoryRepository.findMany(),
-    ]);
-
-    const categories = allCategories
-      .filter((category) => !(category.slug in mergedCategorySlugs))
-      .map((category, index) => ({ id: index + 1, slug: category.slug, title: category.title }));
-    const categoryIdBySlug = new Map(categories.map((c) => [c.slug, c.id]));
-
-    // Yandex Market requires a real price on every offer — items with no
-    // public price (request-only / volume-priced items) aren't eligible for
-    // the feed, same rule the product page itself uses to hide the price.
-    const offers: FeedOffer[] = products
-      .map(toCatalogDTO)
-      .filter((p) => p.price !== null && categoryIdBySlug.has(p.categorySlug))
-      .map((p) => ({
-        id: p.sku,
-        url: `${siteConfig.url}/catalog/${p.slug}`,
-        price: p.price as number,
-        categoryId: categoryIdBySlug.get(p.categorySlug) as number,
-        picture: productImageUrls(p.image ? [p.image] : [])[0] ?? null,
-        name: p.title,
-        vendor: p.manufacturer,
-        available: p.availability !== "out",
-      }));
-
-    return { categories, offers };
+const loadFeedOffers = unstable_cache(
+  async (categorySlug: string): Promise<FeedOffer[]> => {
+    const rows = await productRepository.findForFeed(categorySlug);
+    return rows.flatMap((row) => {
+      const product = toCatalogDTO(row);
+      // Yandex Market requires a real price on every offer — items with no
+      // public price (request-only / volume-priced items) aren't eligible for
+      // the feed, same rule the product page itself uses to hide the price.
+      if (product.price === null) return [];
+      return [
+        {
+          id: product.sku,
+          url: `${siteConfig.url}/catalog/${product.slug}`,
+          price: product.price,
+          picture: productImageUrls(product.image ? [product.image] : [])[0] ?? null,
+          name: product.title,
+          vendor: brandLabel(product.manufacturer) || null,
+          available: product.availability !== "out",
+          description: shorten(productDescription(row).join(" ")),
+          params: productSpecRows(row.values),
+        },
+      ];
+    });
   },
-  ["yandex-market-feed-v1"],
-  { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 3600 }
+  ["yandex-market-feed-offers-v2"],
+  CACHE_OPTIONS
 );
 
 function formatFeedDate(date: Date): string {
@@ -74,22 +89,37 @@ function formatFeedDate(date: Date): string {
 
 /** YML (Yandex Market Language) product feed — https://yandex.ru/support/partnermarket/export/yml.html */
 export async function GET() {
-  const { categories, offers } = await loadFeedData();
+  const categories = await loadFeedCategories();
+  const offers = (
+    await Promise.all(
+      categories.map(async ({ id, slug }) =>
+        (await loadFeedOffers(slug)).map((offer) => ({ ...offer, categoryId: id }))
+      )
+    )
+  ).flat();
 
   const categoriesXml = categories
     .map((c) => `    <category id="${c.id}">${escapeXml(c.title)}</category>`)
     .join("\n");
 
   const offersXml = offers
-    .map(
-      (o) => `    <offer id="${escapeXml(o.id)}" available="${o.available}">
-      <url>${escapeXml(o.url)}</url>
-      <price>${o.price}</price>
-      <currencyId>KZT</currencyId>
-      <categoryId>${o.categoryId}</categoryId>
-      ${o.picture ? `<picture>${escapeXml(o.picture)}</picture>\n      ` : ""}<name>${escapeXml(o.name)}</name>
-      <vendor>${escapeXml(o.vendor)}</vendor>
-    </offer>`
+    .map((o) =>
+      [
+        `    <offer id="${escapeXml(o.id)}" available="${o.available}">`,
+        `      <url>${escapeXml(o.url)}</url>`,
+        `      <price>${o.price}</price>`,
+        "      <currencyId>KZT</currencyId>",
+        `      <categoryId>${o.categoryId}</categoryId>`,
+        ...(o.picture ? [`      <picture>${escapeXml(o.picture)}</picture>`] : []),
+        `      <name>${escapeXml(o.name)}</name>`,
+        ...(o.vendor ? [`      <vendor>${escapeXml(o.vendor)}</vendor>`] : []),
+        ...(o.description ? [`      <description>${escapeXml(o.description)}</description>`] : []),
+        ...o.params.map(
+          ({ label, value }) =>
+            `      <param name="${escapeXml(label)}">${escapeXml(value)}</param>`
+        ),
+        "    </offer>",
+      ].join("\n")
     )
     .join("\n");
 

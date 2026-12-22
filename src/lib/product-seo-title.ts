@@ -1,0 +1,20 @@
+import { siteConfig } from "@/config/site";
+
+/** Search engines cut titles at roughly this length. */
+export const MAX_SEO_TITLE = 65;
+
+/**
+ * <title> of a product page. City + "цена" match how buyers search («купить ВВГ
+ * 3х1,5 Шымкент цена»), but catalog names are often long, so the suffix shrinks
+ * until the whole title fits — the model name always stays complete and first.
+ */
+export function productSeoTitle(productTitle: string): string {
+  const suffixes = [
+    ` — купить в Шымкенте, цена · ${siteConfig.name}`,
+    " — купить в Шымкенте, цена",
+    " — цена в Шымкенте",
+    " — цена",
+  ];
+  const suffix = suffixes.find((s) => productTitle.length + s.length <= MAX_SEO_TITLE) ?? "";
+  return productTitle + suffix;
+}

@@ -1,15 +1,17 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { warehouseAdminRepository } from "@/server/repositories/admin";
 import { warehouseFormSchema, stockQuantityFormSchema } from "@/lib/validations/admin";
 import { ok, fail, validate, prismaError, type ActionResult } from "@/server/actions/action-result";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function revalidate() {
   revalidatePath("/admin/warehouses");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 export async function createWarehouse(input: unknown): Promise<ActionResult> {
@@ -85,6 +87,7 @@ export async function updateStockQuantity(
       meta: { warehouseId },
     });
     revalidatePath(`/admin/warehouses/${warehouseId}`);
+    revalidateTag(CACHE_TAGS.products);
     return ok();
   } catch (e) {
     return fail(prismaError(e));

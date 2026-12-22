@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
-import { withAuth } from "next-auth/middleware";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
+
+import { LOCALE_HEADER, localeFromPath } from "@/i18n/config";
 
 /**
  * Route protection at the edge.
@@ -8,7 +10,7 @@ import { withAuth } from "next-auth/middleware";
  * Unauthenticated users hitting either area are redirected to /login with a
  * callbackUrl so they return after signing in.
  */
-export default withAuth(
+const protectRoutes = withAuth(
   function middleware(req) {
     const { pathname } = req.nextUrl;
     const role = req.nextauth.token?.role as string | undefined;
@@ -32,6 +34,15 @@ export default withAuth(
   }
 );
 
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (localeFromPath(req.nextUrl.pathname) === "kk") {
+    const headers = new Headers(req.headers);
+    headers.set(LOCALE_HEADER, "kk");
+    return NextResponse.next({ request: { headers } });
+  }
+  return protectRoutes(req as NextRequestWithAuth, event);
+}
+
 export const config = {
-  matcher: ["/admin/:path*", "/account/:path*"],
+  matcher: ["/kk", "/kk/:path*", "/admin/:path*", "/account/:path*"],
 };

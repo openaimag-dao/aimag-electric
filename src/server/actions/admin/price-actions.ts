@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { priceAdminRepository } from "@/server/repositories/admin";
 import { priceFormSchema } from "@/lib/validations/admin";
@@ -8,6 +8,7 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { tengeToTiyn } from "@/lib/money";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function revalidate() {
   revalidatePath("/admin/prices");
@@ -15,6 +16,7 @@ function revalidate() {
   revalidatePath("/admin/warehouses", "layout");
   revalidatePath("/catalog", "layout");
   revalidatePath("/");
+  revalidateTag(CACHE_TAGS.products);
 }
 
 // Форма принимает тенге; в БД цена хранится в тиынах (×100).

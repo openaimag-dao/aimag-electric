@@ -57,6 +57,20 @@ export const productListSelect = {
   },
 } satisfies Prisma.ProductSelect;
 
+/** Listing shape plus the text and every filled attribute — for the product feed. */
+export const productFeedSelect = {
+  ...productListSelect,
+  description: true,
+  values: {
+    select: {
+      valueString: true,
+      valueNumber: true,
+      valueBool: true,
+      attribute: { select: { key: true, name: true, unit: true, order: true } },
+    },
+  },
+} satisfies Prisma.ProductSelect;
+
 export type ProductForListing = Prisma.ProductGetPayload<{
   select: typeof productListSelect;
 }>;

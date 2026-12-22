@@ -34,9 +34,11 @@ export function CategoryTiles({ categories }: { categories: CategoryCardDTO[] })
 export function CategoryPhotoTile({
   category,
   priority = false,
+  countLabel = "поз.",
 }: {
   category: CategoryCardDTO;
   priority?: boolean;
+  countLabel?: string;
 }) {
   return (
     <Link
@@ -51,7 +53,7 @@ export function CategoryPhotoTile({
       />
       <span className="flex flex-1 flex-col gap-1 border-t border-border p-3 sm:p-4">
         <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
-          {category.productCount} поз.
+          {category.productCount} {countLabel}
         </span>
         <span className="font-display text-sm font-semibold leading-snug text-primary group-hover:text-signal-700 sm:text-base">
           {category.title}

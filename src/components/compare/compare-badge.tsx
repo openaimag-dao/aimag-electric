@@ -4,15 +4,18 @@ import Link from "next/link";
 import { Scale } from "lucide-react";
 
 import { useCompare } from "@/components/compare/compare-provider";
+import { useLocale, useT } from "@/i18n/use-t";
 
 export function CompareBadge() {
+  const t = useT();
+  const locale = useLocale();
   const { count } = useCompare();
   if (count === 0) return null;
 
   return (
     <Link
       href="/compare"
-      aria-label={`Сравнение: ${count} товаров`}
+      aria-label={locale === "kk" ? `${t("Сравнение")}: ${count}` : `Сравнение: ${count} товаров`}
       className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
     >
       <Scale className="size-5" />
