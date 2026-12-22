@@ -487,7 +487,8 @@ test("выбранное количество передаётся в корзи
     ).toBeVisible();
     await expect(page.getByRole("img", { name: product.title, exact: true })).toHaveAttribute(
       "src",
-      "/icon.svg"
+      // next/image rewrites src to its absolute form when the image has an error handler.
+      /^(https?:\/\/[^/]+)?\/icon\.svg$/
     );
     await page.goto(`/catalog/${product.slug}`);
     await expect(page.getByRole("main").locator("#specs")).toContainText("Проверочный ток");

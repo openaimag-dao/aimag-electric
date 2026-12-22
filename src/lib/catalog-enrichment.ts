@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import {
   EXTRACTED_ATTRIBUTES,
@@ -115,6 +115,8 @@ export async function enrichCatalog(
     typesBySlug.set(slug, (typesBySlug.get(slug) ?? new Set()).add(typeOf(c)));
   }
 
+  // New values are written in one go: a first run over the catalog adds hundreds of rows.
+  const toCreate: Prisma.AttributeValueCreateManyInput[] = [];
   for (const c of classified) {
     const slug = c.p.category.slug;
     const type = typeOf(c);
@@ -156,16 +158,17 @@ export async function enrichCatalog(
       } else {
         report.valuesCreated++;
         if (!opts.dryRun && attributeId) {
-          await prisma.attributeValue.create({
-            data: {
-              productId: c.p.id,
-              attributeId,
-              ...(isNumber ? { valueNumber: value } : { valueString: value }),
-            },
+          toCreate.push({
+            productId: c.p.id,
+            attributeId,
+            ...(isNumber ? { valueNumber: value } : { valueString: value }),
           });
         }
       }
     }
+  }
+  if (toCreate.length) {
+    await prisma.attributeValue.createMany({ data: toCreate, skipDuplicates: true });
   }
   return report;
 }
