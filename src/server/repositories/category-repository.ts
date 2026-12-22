@@ -36,29 +36,32 @@ export const categoryRepository = {
           // itself must require a real url, or a popular-but-photo-less
           // product can silently win the tiebreak and the tile falls back
           // to the icon.
-          category.image
-            ? null
-            : prisma.product.findFirst({
-                where: {
-                  categoryId: category.id,
-                  published: true,
-                  images: { some: { AND: [{ url: { not: null } }, { NOT: { url: "" } }] } },
-                },
-                orderBy: { popularity: "desc" },
-                select: {
-                  images: {
-                    where: { AND: [{ url: { not: null } }, { NOT: { url: "" } }] },
-                    orderBy: { order: "asc" },
-                    take: 1,
-                    select: { url: true },
-                  },
-                },
-              }),
+          prisma.product.findFirst({
+            where: {
+              categoryId: category.id,
+              published: true,
+              images: { some: { AND: [{ url: { not: null } }, { NOT: { url: "" } }] } },
+              // A photo the quality check marked as wrong/borrowed must not
+              // become the face of a whole category.
+              reviewFlags: { none: { rule: "photo", resolvedAt: null } },
+            },
+            orderBy: [{ popularity: "desc" }, { updatedAt: "desc" }],
+            select: {
+              images: {
+                where: { AND: [{ url: { not: null } }, { NOT: { url: "" } }] },
+                orderBy: { order: "asc" },
+                take: 1,
+                select: { url: true },
+              },
+            },
+          }),
         ]);
         return {
           ...category,
           productCount,
           image: category.image || topProduct?.images[0]?.url || null,
+          ownImage: category.image || null,
+          productPhoto: topProduct?.images[0]?.url ?? null,
         };
       })
     );

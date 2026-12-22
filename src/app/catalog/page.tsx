@@ -19,7 +19,11 @@ import { QuoteDialog } from "@/components/common/quote-dialog";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
-import { catalogService, landingService } from "@/server/services";
+import { catalogService, homeService, landingService } from "@/server/services";
+import { CategoryTiles } from "@/components/catalog/category-tiles";
+import { activeFilterCount } from "@/lib/catalog";
+import { sortCategories } from "@/lib/category-order";
+import { mergedCategorySlugs } from "@/config/category-merges";
 import { searchParamsToFilters } from "@/lib/catalog-url";
 import { catalogSeo } from "@/lib/catalog-seo";
 
@@ -78,13 +82,19 @@ export default async function CatalogPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const filters = searchParamsToFilters(sp);
   const cat = singleCategorySlug(sp);
-  const [result, facets, categories, total, landings] = await Promise.all([
+  // The plain catalog (header "Каталог") opens with photo tiles of every section.
+  const showSectionTiles = activeFilterCount(filters) === 0 && filters.page === 1;
+  const [result, facets, categories, total, landings, categoryCards] = await Promise.all([
     catalogService.query(filters),
     catalogService.facets(filters),
     catalogService.loadCategories(),
     catalogService.count(),
     landingService.live(),
+    showSectionTiles ? homeService.categoryCards() : Promise.resolve([]),
   ]);
+  const sectionTiles = sortCategories(
+    categoryCards.filter((c) => !(c.slug in mergedCategorySlugs) && c.productCount > 0)
+  );
   // The query layer clamps page numbers for UI callers; an out-of-range URL
   // must not expose an unlimited number of copies of the last page to crawlers.
   if (filters.page > result.pageCount) notFound();
@@ -212,6 +222,14 @@ export default async function CatalogPage({ searchParams }: PageProps) {
 
       {/* Catalog body */}
       <div className="container py-4 sm:py-8">
+        {sectionTiles.length > 0 && (
+          <>
+            <CategoryTiles categories={sectionTiles} />
+            <h2 className="mb-4 font-display text-lg font-semibold text-primary sm:text-xl">
+              Все товары
+            </h2>
+          </>
+        )}
         <Suspense fallback={<CatalogSkeleton />}>
           <CatalogView
             items={result.items}
