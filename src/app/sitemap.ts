@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
 import { landingService } from "@/server/services";
 import { kkPath, translatedPaths } from "@/i18n/config";
+import { KK_PAGES_UPDATED } from "@/config/kk-pages";
 import { articles } from "@/config/articles";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -117,8 +118,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...translatedPaths.map((path) => ({
       url: `${base}${kkPath(path)}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
+      lastModified: new Date(KK_PAGES_UPDATED),
+      changeFrequency: "weekly" as const,
+      priority: 0.65,
     })),
   ];
 

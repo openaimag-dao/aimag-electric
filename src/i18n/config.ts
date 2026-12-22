@@ -15,6 +15,12 @@ export const translatedPaths = [
   "/oplata",
   "/o-kompanii",
   "/kontakty",
+  "/produkciya/izolyatory-vl",
+  "/produkciya/traversy-tm",
+  "/produkciya/stojki-sv",
+  "/produkciya/transformatory-tmg",
+  "/produkciya/transformatornye-podstancii-ktp",
+  "/produkciya/kabelnye-mufty",
 ] as const;
 export type TranslatedPath = (typeof translatedPaths)[number];
 
@@ -32,6 +38,10 @@ export function switchPath(pathname: string, to: Locale): string {
   const translated = translatedPaths.find((path) => path === ru);
   if (to === "kk") return kkPath(translated ?? "/");
   return localeFromPath(pathname) === "ru" ? pathname : (translated ?? "/");
+}
+
+export function isTranslatedPath(path: string): path is TranslatedPath {
+  return (translatedPaths as readonly string[]).includes(path);
 }
 
 /** `alternates` metadata: canonical for this language plus hreflang links both ways. */
