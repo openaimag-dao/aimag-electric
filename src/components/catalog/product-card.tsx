@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AddToCartWithQty } from "@/components/cart/add-to-cart-with-qty";
 import { ProductThumbnail } from "@/components/catalog/product-thumbnail";
+import { cardSpecs } from "@/lib/card-specs";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { AvailabilityBadge } from "@/components/catalog/availability-badge";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
@@ -34,15 +35,7 @@ export function ProductCard({
   const grid = layout === "grid";
   const brand = brandLabel(product.manufacturer);
 
-  const specs = [
-    product.material,
-    product.cores && product.crossSection
-      ? `${product.cores}×${product.crossSection} мм²`
-      : product.crossSection
-        ? `${product.crossSection} мм²`
-        : null,
-    product.voltage ? `${product.voltage} кВ` : null,
-  ].filter(Boolean) as string[];
+  const specs = cardSpecs(product);
 
   return (
     <article

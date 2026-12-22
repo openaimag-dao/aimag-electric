@@ -4,6 +4,7 @@ import { Clock, Download, ShieldCheck, Truck, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { PurchaseActions } from "@/components/product/purchase-actions";
+import { CopySku } from "@/components/product/copy-sku";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { AvailabilityBadge } from "@/components/catalog/availability-badge";
 import { formatTenge } from "@/lib/money";
@@ -32,7 +33,7 @@ export function PurchasePanel({
     <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <AvailabilityBadge status={product.availability} lowStock={product.lowStock} />
-        <span className="font-mono text-xs text-muted-foreground">Арт. {product.sku}</span>
+        <CopySku sku={product.sku} />
       </div>
 
       <div className="mt-3 sm:mt-4">

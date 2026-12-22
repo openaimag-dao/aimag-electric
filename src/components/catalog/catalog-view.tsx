@@ -23,6 +23,7 @@ import { ActiveFilterChips } from "@/components/catalog/active-filter-chips";
 import { ProductCard } from "@/components/catalog/product-card";
 import { CatalogPagination } from "@/components/catalog/catalog-pagination";
 import { CatalogEmptyState } from "@/components/catalog/empty-state";
+import { BackToTop } from "@/components/common/back-to-top";
 import { PAGE_SIZE } from "@/config/catalog-sort";
 import type { CatalogProduct } from "@/types/catalog";
 
@@ -261,6 +262,7 @@ export function CatalogView({
             <div className="mt-6">
               <CatalogPagination page={loadedPage} pageCount={pageCount} />
             </div>
+            <BackToTop />
           </>
         )}
       </div>
