@@ -35,6 +35,10 @@ const products: SearchDocInput[] = [
   doc("cjx", "Магнитный пускатель (Контактор) CJX2-1210", ["Коммутационная аппаратура"]),
   doc("km", "Контактор КМИ-11210 12А", ["Коммутационная аппаратура"]),
   doc("sip", "Провод СИП-2 4×16", ["Кабель и провод"]),
+  doc("ptm73", "Звено промежуточное ПТМ-7-3", ["Изоляторы и линейная арматура"]),
+  doc("ptm123", "Звено промеж. ПТМ-12-3", ["Изоляторы и линейная арматура"]),
+  doc("u1", "Ушко У1-7-16", ["Изоляторы и линейная арматура"]),
+  doc("ps120", "Изолятор стеклянный ПС-120Б (212W)", ["Изоляторы и линейная арматура"]),
   doc("sku", "Кабель АВВГ 2×2,5", [], true, "KAB-1002"),
   doc("sku2", "Кабель АВВГ 2×25", [], true, "KAB-10021"),
 ];
@@ -86,6 +90,27 @@ describe("search engine", () => {
   it("an exact article returns exactly one product; a prefix ranks first", () => {
     expect(search(index, "KAB-1002")).toMatchObject({ ids: ["sku"], exactSku: true });
     expect(ids("kab 1002")[0]).toBe("sku");
+  });
+
+  it("finds the mark when the description differs from the catalog's wording", () => {
+    expect(search(index, "звено монтажное птм-7-3")).toEqual({
+      ids: ["ptm73"],
+      correctedQuery: "птм-7-3",
+      exactSku: false,
+    });
+    expect(ids("звено птм-12-3 монтажное")).toEqual(["ptm123"]);
+    expect(ids("ушко у1-7-16 однолапчатое")).toEqual(["u1"]);
+    expect(ids("изолятор линейный подвесной тарельчатый стеклянный пс120б")).toEqual(["ps120"]);
+    expect(ids("муфта соединительная KAB-1002")).toEqual(["sku"]);
+  });
+
+  it("never swaps the mark, size or brand for another one", () => {
+    expect(ids("звено монтажное птм-16-3")).toEqual([]);
+    expect(ids("зажим соединительный для грозотроса свс-50")).toEqual([]);
+    expect(ids("гибкий кабель ввг 2х25")).toEqual([]); // only АВВГ 2×25 exists
+    expect(ids("кабель апвббшв силовой 3х2,5")).toEqual([]);
+    expect(ids("автомат schneider модульный 16а")).toEqual([]);
+    expect(ids("розетка накладная 16а")).toEqual([]); // a rating alone is not a mark
   });
 
   it("nonsense finds nothing but still offers similar products", () => {
