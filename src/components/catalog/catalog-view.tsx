@@ -174,7 +174,18 @@ export function CatalogView({
       <div className="min-w-0">
         <QuickPicks facets={facets} />
 
-        <p className="mb-2 text-sm text-muted-foreground sm:hidden">{counter}</p>
+        <p className="mb-2 text-sm text-muted-foreground sm:hidden">
+          {total > 0 ? (
+            <>
+              <span className="font-semibold text-primary">
+                {from}–{to}
+              </span>{" "}
+              из <span className="font-semibold text-primary">{total}</span> {pluralGoods(total)}
+            </>
+          ) : (
+            "Нет позиций"
+          )}
+        </p>
 
         {/* Toolbar — on phones it stays pinned under the header while scrolling,
             so filters and sorting are one tap away from anywhere in the list. */}
@@ -242,7 +253,7 @@ export function CatalogView({
                 <p className="text-xs text-muted-foreground" aria-live="polite">
                   {loadError
                     ? "Не удалось загрузить — попробуйте ещё раз"
-                    : `Показано ${to} из ${total}`}
+                    : `Загружено ${to} из ${total}`}
                 </p>
               </div>
             )}
