@@ -33,6 +33,12 @@ describe("classifyType", () => {
       ["UTP Cat 5e PE 4x2xAWG 24/1", "kabel-provod", "Витая пара (UTP, FTP)"],
       ["Хомут нейлоновый 2,5*100мм, белый", "kabelnaya-armatura", "Хомут и стяжка"],
       ["Бокорезы CROWN CPHPL-DCA06", "instrument", "Плоскогубцы, бокорезы, клещи"],
+      ["Болты М-6* 45", "krepezh", "Болт"],
+      ["Щётка дисковая по металлу 180", "instrument", "Диски, круги, щётки"],
+      ["Основание для промежуточного реле PYF14A", "zashchita", "Реле"],
+      ["Губка ПН2 100А (Рос)", "zashchita", "Держатель и основание предохранителя"],
+      ["Трансформатор тока наружной установки LB6-35кВ", "vysokovoltnoe", "Трансформатор тока"],
+      ["Батареи стартерные свинцово-кислотные 6СТ-75 VL", "osveshchenie", "Аккумуляторная батарея"],
     ];
     for (const [title, category, type] of cases)
       expect(classifyType(title, category).type).toBe(type);
@@ -43,6 +49,12 @@ describe("classifyType", () => {
   it("caps generic types and merges word forms", () => {
     const map = capTypes(["Шина", "Шины", "Шина", "Болт", "Болт", "Уникум"], 30);
     expect(map.get("Шины")).toBe("Шина");
+    expect(map.get("Уникум")).toBe("Прочее");
+  });
+  it("keeps named types apart and never drops them for being rare", () => {
+    const map = capTypes(["Трансформатор тока", "Трансформатор напряжения", "Уникум"], 30);
+    expect(map.get("Трансформатор тока")).toBe("Трансформатор тока");
+    expect(map.get("Трансформатор напряжения")).toBe("Трансформатор напряжения");
     expect(map.get("Уникум")).toBe("Прочее");
   });
 });
