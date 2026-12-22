@@ -87,6 +87,35 @@ describe("extractParams", () => {
   });
 });
 
+describe("extractParams by category", () => {
+  const cases: [string, string, Record<string, unknown>][] = [
+    ["krepezh", "Болт DIN 933 Galvanized кл 5,8 М6х8х16", { thread: "М6", length: 16 }],
+    ["krepezh", "Болт DIN 933/931 M10 x 130mm", { thread: "М10", length: 130 }],
+    ["krepezh", "Шпилька DIN975 30*1000 (уп-3 шт)", { thread: "М30" }],
+    ["shiny-metall", "Шина медная ШМТ М1 4х40", { busSize: "4×40", material: "Медь" }],
+    ["shiny-metall", "Шина алюм.АД31Т 10х120х4000", { busSize: "10×120", material: "Алюминий" }],
+    ["zashchita", "Предохранитель-ППН-33 160/100А габарит 00", { ratedCurrent: 100 }],
+    ["kip", "Амперметр ЭП-75 300/5А", { currentRatio: "300/5" }],
+    ["transformatory", "Трансформатор тока Т-0,66-1-0,5-5ВА-300/5 У3", { currentRatio: "300/5" }],
+    ["shchity-korpusa", "Бокс ЩРВ-П-36 модулей IP41", { modules: 36, ipRating: "IP41" }],
+    ["kabelnaya-armatura", "Наконечник медный луженый ТМЛ 185-16", { crossSection: 185 }],
+    ["kabelnaya-armatura", "Термоусадочная трубка ТУТ 16/8 черная", { shrinkSize: "16/8" }],
+  ];
+  it.each(cases)("%s: %s", (slug, title, expected) => {
+    expect(extractParams(title, slug)).toMatchObject(expected);
+  });
+  it("does not invent values from ranges and catalogue numbers", () => {
+    expect(extractParams("Реле тепловое РТЭ-1314 7-10А", "zashchita").ratedCurrent).toBeUndefined();
+    expect(extractParams("Панель ПУ для 3 фаз 41883 модул TDM", "shchity-korpusa").modules).toBe(
+      undefined
+    );
+    expect(
+      extractParams("Трансформатор тока ТОЛ-10, 0,5/10Р, 10/15ВА, 400/5А", "transformatory")
+        .currentRatio
+    ).toBe("400/5");
+  });
+});
+
 describe("quality rules", () => {
   const base = { sku: "X", categorySlug: "kabel-provod", brand: "Севкабель" };
   it("flags the audit findings", () => {

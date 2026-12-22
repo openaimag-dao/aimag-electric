@@ -22,7 +22,14 @@ export type FilterKey =
   | "breakingCapacity"
   | "leakageCurrent"
   | "coilVoltage"
-  | "power";
+  | "power"
+  | "thread"
+  | "length"
+  | "busSize"
+  | "shrinkSize"
+  | "currentRatio"
+  | "modules"
+  | "ipRating";
 
 export const CATEGORY_FILTERS: Record<string, FilterKey[]> = {
   "kabel-provod": [
@@ -46,8 +53,13 @@ export const CATEGORY_FILTERS: Record<string, FilterKey[]> = {
   ],
   kommutatsiya: ["catalogType", "ratedCurrent", "coilVoltage", "poles", "manufacturers"],
   "izolyatory-armatura": ["catalogType", "voltage", "material", "manufacturers"],
-  transformatory: ["catalogType", "power", "voltage", "manufacturers"],
-  "kabelnaya-armatura": ["catalogType", "crossSection", "voltage", "manufacturers"],
+  transformatory: ["catalogType", "power", "currentRatio", "voltage", "manufacturers"],
+  "kabelnaya-armatura": ["catalogType", "crossSection", "shrinkSize", "voltage", "manufacturers"],
+  krepezh: ["catalogType", "thread", "length", "manufacturers"],
+  "shiny-metall": ["catalogType", "material", "busSize", "manufacturers"],
+  zashchita: ["catalogType", "ratedCurrent", "voltage", "manufacturers"],
+  kip: ["catalogType", "currentRatio", "manufacturers"],
+  "shchity-korpusa": ["catalogType", "modules", "ipRating", "manufacturers"],
 };
 
 /** Any other single category: its type reference book + brand. */

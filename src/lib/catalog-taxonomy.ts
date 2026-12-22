@@ -311,9 +311,27 @@ export type ExtractedParams = Partial<{
   leakageCurrent: number;
   coilVoltage: number;
   power: number;
+  thread: string;
+  length: number;
+  busSize: string;
+  shrinkSize: string;
+  currentRatio: string;
+  modules: number;
+  ipRating: string;
 }>;
 
 const num = (s: string) => Number(s.replace(",", "."));
+
+/** Standard conductor sections, мм² — a lug/sleeve size is trusted only when it is one of these. */
+const STANDARD_SECTIONS = new Set([
+  0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630,
+]);
+
+/** "100/5" of a current transformer or an ammeter wired through one (secondary is always 1 or 5 А). */
+function currentRatio(t: string): string | undefined {
+  const m = t.match(/(?:^|[\s-])(\d{1,4})\s*\/\s*([15])\s*[AА]?(?![\d.,/РPВB(])/i);
+  return m && Number(m[1]) >= 5 ? `${Number(m[1])}/${m[2]}` : undefined;
+}
 
 /** Cable/wire mark as written after "Кабель"/"Провод": "ВВГнг(А)-LS" → mark "ВВГ", execution "нг(А)-LS". */
 export function parseCableMark(title: string): { mark: string; execution: string | null } | null {
@@ -424,6 +442,7 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
       t.match(/(?:ТОЛ|ТПОЛ|ТЗЛМ|ТФЗМ|НАМИ|ЗНОЛ|НОЛ)[\s-]*(\d+)/i);
     if (hv) p.voltage = Number(hv[2] ?? hv[1]);
     else if (/Т-0[,.]66|ТТА-0[,.]66|ТШП\s*0[,.]66/i.test(t)) p.voltage = 0.66;
+    if (/тока|^Т[ОПЛ]/i.test(t)) p.currentRatio = currentRatio(t);
     return p;
   }
 
@@ -444,6 +463,64 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
     const dash = t.match(/(?:ПКВ|КВТп|СТп|ПКНТп|ЗПКВТО|КВТ|СТП)\w*\s*[(-]?\s*(\d+)[-хx×]/i);
     if (dash && p.voltage === undefined && [1, 6, 10, 20, 35].includes(Number(dash[1])))
       p.voltage = Number(dash[1]);
+    // "ТМЛ 10-6", "SC-16 Ф6", "ГА 150", "А-50-10", "ТМЛ-SC 10-8": the first number is the section.
+    const lug = t.match(
+      /^(?:наконечник|гильз)[а-я]*.*?(?:^|[\s,.-])(?:ТМЛ-SC|ТМЛ|ТМ|ТА|ТАМ|SCA\(JGK\)|SC|DTG?|DL|ГА|ГМЛ?|А|НШВИ)[\s-]*(\d+(?:[.,]\d+)?)/i
+    );
+    if (lug && STANDARD_SECTIONS.has(num(lug[1]))) p.crossSection = num(lug[1]);
+    const shrink = t.match(/(\d{1,3})\s*\/\s*(\d{1,3}(?:[.,]\d)?)/);
+    if (shrink && /термоус|ТУТ|ТТ[КШ]/i.test(t) && Number(shrink[1]) > num(shrink[2]))
+      p.shrinkSize = `${shrink[1]}/${shrink[2].replace(",", ".")}`;
+    return p;
+  }
+
+  if (categorySlug === "krepezh") {
+    const thread = t.match(/(?:^|[\s/-])[МM][\s-]?(\d{1,2})(?!\d|[.,]\d)/);
+    if (thread) p.thread = `М${Number(thread[1])}`;
+    else {
+      const rod = t.match(/^шпильк[а-я]*.*?\s(\d{1,2})\s*[*xх×]\s*(?:1000|2000)/i);
+      if (rod) p.thread = `М${Number(rod[1])}`;
+    }
+    // Bolt length is the last "×N" of the size; the middle one ("8g", "8") is the strength grade.
+    if (/^болт/i.test(t) && !/анкерн/i.test(t)) {
+      const len = t.match(/[МM][\s-]?\d{1,2}(?:\s*[*xх×]\s*8g?)?\s*[*xх×]\s*(\d{2,3})(?!\d)/i);
+      if (len) p.length = Number(len[1]);
+    }
+    return p;
+  }
+
+  if (categorySlug === "shiny-metall") {
+    if (!/^(?:шин[аы]|профиль алюм)/i.test(t) || /нулев/i.test(t)) return p;
+    const bus = t.match(/(?:^|[\s])(\d{1,2})\s*[*xх×]\s*(\d{2,3})(?!\d)/i);
+    if (bus && Number(bus[1]) < Number(bus[2])) p.busSize = `${bus[1]}×${bus[2]}`;
+    if (/медн|ШМТ|М1/i.test(t)) p.material = "Медь";
+    else if (/алюм|АД[0З3]/i.test(t)) p.material = "Алюминий";
+    return p;
+  }
+
+  if (categorySlug === "zashchita") {
+    if (/предохранител|вставк|^ПТ|^ППН|^ПН|реле тепл/i.test(t)) {
+      // A range ("50-70А") is a setting, not one rated current.
+      const amps = [
+        ...t.matchAll(/(?<![\d.,]|\d\s?-)(\d+(?:[.,]\d+)?)\s*[AА](?![A-Za-zА-Яа-я])/g),
+      ].map((m) => num(m[1]));
+      if (amps.length) p.ratedCurrent = amps[amps.length - 1];
+    }
+    return p;
+  }
+
+  if (categorySlug === "kip") {
+    if (/амперметр|^АМ\s?75|^AM\s?75/i.test(t)) p.currentRatio = currentRatio(t);
+    return p;
+  }
+
+  if (categorySlug === "shchity-korpusa") {
+    const ip = t.match(/IP[\s-]?(\d{2})(?!\d)/i);
+    if (ip) p.ipRating = `IP${ip[1]}`;
+    const modules =
+      t.match(/(?<!\d)(\d{1,2})\s*мод/i) ??
+      t.match(/ЩР[НВ]о?(?:-П)?\s*-\s*(\d{1,2})(?!\d|\s*[*xх×])/i);
+    if (modules && Number(modules[1]) > 1) p.modules = Number(modules[1]);
     return p;
   }
 
@@ -465,4 +542,11 @@ export const EXTRACTED_ATTRIBUTES: Record<
   leakageCurrent: { name: "Ток утечки", type: "NUMBER", unit: "мА", order: 14 },
   coilVoltage: { name: "Напряжение катушки", type: "NUMBER", unit: "В", order: 15 },
   power: { name: "Мощность", type: "NUMBER", unit: "кВА", order: 16 },
+  thread: { name: "Резьба", type: "STRING", unit: null, order: 17 },
+  length: { name: "Длина", type: "NUMBER", unit: "мм", order: 18 },
+  busSize: { name: "Размер шины", type: "STRING", unit: "мм", order: 19 },
+  shrinkSize: { name: "Диаметр до/после усадки", type: "STRING", unit: "мм", order: 20 },
+  currentRatio: { name: "Номинальный ток, перв./втор.", type: "STRING", unit: "А", order: 21 },
+  modules: { name: "Модулей", type: "NUMBER", unit: null, order: 22 },
+  ipRating: { name: "Степень защиты", type: "STRING", unit: null, order: 23 },
 };

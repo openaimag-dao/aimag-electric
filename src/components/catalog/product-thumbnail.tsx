@@ -1,31 +1,16 @@
+"use client";
+
+import * as React from "react";
 import Image from "next/image";
-import {
-  Cable,
-  Zap,
-  Shield,
-  Link2,
-  Combine,
-  ToggleRight,
-  Factory,
-  type LucideIcon,
-} from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { resolveCategoryIcon } from "@/lib/category-icons";
 import { isPreOptimizedImage } from "@/lib/images";
-
-const iconByCategory: Record<string, LucideIcon> = {
-  kabeli: Cable,
-  provoda: Zap,
-  izolyatory: Shield,
-  "armatura-sip": Link2,
-  mufty: Combine,
-  avtomaty: ToggleRight,
-  vysokovoltnoe: Factory,
-};
 
 /**
  * Product visual. Renders the product's photo when available; falls back to
- * a clean, category-coded "nameplate" for products without one yet.
+ * a neutral "Фото по запросу" plate with the category icon when there is no
+ * photo or it fails to load — never a borrowed or broken picture.
  */
 export function ProductThumbnail({
   categorySlug,
@@ -43,7 +28,10 @@ export function ProductThumbnail({
   /** Mark true only for the single largest above-the-fold image per page (LCP). */
   priority?: boolean;
 }) {
-  if (imageUrl) {
+  // Remember which URL failed, so a new photo in the same slot gets its own try.
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
+
+  if (imageUrl && imageUrl !== failedUrl) {
     return (
       <div className={cn("relative overflow-hidden bg-white", className)}>
         <Image
@@ -53,17 +41,18 @@ export function ProductThumbnail({
           className="object-contain p-2"
           sizes="(max-width: 768px) 50vw, 300px"
           priority={priority}
+          onError={() => setFailedUrl(imageUrl)}
           unoptimized={isPreOptimizedImage(imageUrl)}
         />
       </div>
     );
   }
 
-  const Icon = iconByCategory[categorySlug] ?? Cable;
+  const Icon = resolveCategoryIcon(null, categorySlug);
   return (
     <div
       className={cn(
-        "relative flex items-center justify-center overflow-hidden bg-steel-950",
+        "relative flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-steel-950",
         className
       )}
     >
@@ -73,10 +62,15 @@ export function ProductThumbnail({
         aria-hidden
       />
       <Icon
-        className={cn("relative text-signal", size === "grid" ? "size-14" : "size-8")}
+        className={cn("relative text-signal", size === "grid" ? "size-10" : "size-8")}
         strokeWidth={1.5}
         aria-hidden
       />
+      {size === "grid" && (
+        <span className="relative px-1 text-center text-[11px] font-medium leading-tight text-steel-300">
+          Фото по запросу
+        </span>
+      )}
     </div>
   );
 }

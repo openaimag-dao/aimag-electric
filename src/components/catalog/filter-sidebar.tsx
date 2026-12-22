@@ -38,6 +38,13 @@ const DEFAULT_OPEN = [
     "leakageCurrent",
     "coilVoltage",
     "power",
+    "thread",
+    "length",
+    "busSize",
+    "shrinkSize",
+    "currentRatio",
+    "modules",
+    "ipRating",
   ].map(sectionId),
 ];
 
