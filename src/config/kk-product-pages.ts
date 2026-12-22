@@ -5,7 +5,7 @@ import type { KkPage } from "@/config/kk-pages";
  * kk-pages.ts: facts mirror the Russian page, a native speaker should review the
  * wording. The items and prices on the page come from the catalog.
  */
-export const kkProductPages: KkPage[] = [
+export const kkFeaturedPages: KkPage[] = [
   {
     path: "/produkciya/izolyatory-vl",
     name: "Әуе желісінің оқшаулағыштары",

@@ -36,9 +36,10 @@ const footerNavKk: NavGroup[] = [
       { label: "ВВГ / АВВГ кабелі", href: "/kk/kabeli-vvg-avvg" },
       { label: "СИП сымы", href: "/kk/kabeli-sip" },
       { label: "Кабель арматурасы", href: "/catalog?cat=kabelnaya-armatura" },
-      { label: "Оқшаулағыштар және желілік арматура", href: "/catalog?cat=izolyatory-armatura" },
-      { label: "Автоматты ажыратқыштар", href: "/catalog?cat=avtomaty" },
-      { label: "Жоғары вольтты жабдық", href: "/catalog?cat=vysokovoltnoe" },
+      { label: "Әуе желісінің оқшаулағыштары", href: "/kk/produkciya/izolyatory-vl" },
+      { label: "Күштік автоматтар", href: "/kk/produkciya/avtomaty-va98" },
+      { label: "ТМГ трансформаторлары", href: "/kk/produkciya/transformatory-tmg" },
+      { label: "Барлық өнім топтары", href: "/kk/produkciya" },
     ],
   },
   {

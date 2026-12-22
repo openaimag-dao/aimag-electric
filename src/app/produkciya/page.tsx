@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
+import { translatedAlternates } from "@/i18n/config";
 import { defaultOgImages } from "@/lib/og-image";
 import { catalogService, landingService } from "@/server/services";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
@@ -15,7 +16,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/produkciya" },
+  alternates: translatedAlternates("/produkciya", "ru"),
   openGraph: {
     images: defaultOgImages,
     title: TITLE,

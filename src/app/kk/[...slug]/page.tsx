@@ -7,7 +7,7 @@ import { ContentBlocks } from "@/components/common/content-blocks";
 import { QuoteForm } from "@/components/common/quote-form";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { availabilityLabels } from "@/config/catalog-sort";
-import { kkPages, type KkPage } from "@/config/kk-pages";
+import { kkMainPages, kkPages, kkProductPages, type KkPage } from "@/config/kk-pages";
 import { siteConfig } from "@/config/site";
 import { kkPath, translatedAlternates } from "@/i18n/config";
 import { kk } from "@/i18n/dictionaries/kk";
@@ -53,6 +53,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/** Kazakh pages worth opening next: related families on a family page, the main pages elsewhere. */
+async function relatedPages(page: KkPage): Promise<KkPage[]> {
+  const family = familySlug(page);
+  if (!family) return kkMainPages.filter((other) => other !== page);
+  const live = await landingService.live();
+  const current = live.find((item) => item.slug === family);
+  const hrefs = new Set([
+    ...(current?.related.map((link) => link.href) ?? []),
+    ...live
+      .filter((item) => item.categories[0] === current?.categories[0])
+      .map((item) => `/produkciya/${item.slug}`),
+  ]);
+  const livePaths = new Set(live.map((item) => `/produkciya/${item.slug}`));
+  return [...kkProductPages.filter((other) => livePaths.has(other.path)), ...kkMainPages].filter(
+    (other) => other !== page && hrefs.has(other.path)
+  );
+}
+
 async function loadProducts(page: KkPage) {
   const family = familySlug(page);
   if (family) return (await landingService.products(family)).slice(0, FAMILY_ITEMS);
@@ -71,7 +89,7 @@ async function loadProducts(page: KkPage) {
 export default async function KazakhPage({ params }: PageProps) {
   const page = await findPage((await params).slug.join("/"));
   if (!page) notFound();
-  const products = await loadProducts(page);
+  const [products, related] = await Promise.all([loadProducts(page), relatedPages(page)]);
   const allProductsHref = page.products?.href ?? page.path;
 
   return (
@@ -89,6 +107,7 @@ export default async function KazakhPage({ params }: PageProps) {
           <SeoBreadcrumbs
             items={[
               { name: "Басты бет", href: "/kk" },
+              ...(familySlug(page) ? [{ name: "Өнім топтары", href: kkPath("/produkciya") }] : []),
               { name: page.name, href: kkPath(page.path) },
             ]}
           />
@@ -168,18 +187,24 @@ export default async function KazakhPage({ params }: PageProps) {
           <nav aria-label="Басқа беттер" className="mt-10">
             <h2 className="font-display text-xl font-semibold text-primary">Тағы қараңыз</h2>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-              {kkPages
-                .filter((other) => other !== page)
-                .map((other) => (
-                  <li key={other.path}>
-                    <Link
-                      href={kkPath(other.path)}
-                      className="inline-block py-1.5 text-signal-700 underline underline-offset-2"
-                    >
-                      {other.name}
-                    </Link>
-                  </li>
-                ))}
+              {related.map((other) => (
+                <li key={other.path}>
+                  <Link
+                    href={kkPath(other.path)}
+                    className="inline-block py-1.5 text-signal-700 underline underline-offset-2"
+                  >
+                    {other.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href={kkPath("/produkciya")}
+                  className="inline-block py-1.5 text-signal-700 underline underline-offset-2"
+                >
+                  Барлық өнім топтары
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

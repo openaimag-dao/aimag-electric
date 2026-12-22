@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { kkPages } from "@/config/kk-pages";
+import { kkPages, kkProductPages } from "@/config/kk-pages";
+import { productLandings } from "@/config/product-landings";
 import { translatedPaths } from "@/i18n/config";
 
 describe("Kazakh pages", () => {
   it("exist for every path advertised in hreflang, and only for those", () => {
-    expect(["/", ...kkPages.map((page) => page.path)].sort()).toEqual([...translatedPaths].sort());
+    expect(["/", "/produkciya", ...kkPages.map((page) => page.path)].sort()).toEqual(
+      [...translatedPaths].sort()
+    );
+  });
+
+  it("cover every product family", () => {
+    expect(kkProductPages.map((page) => page.path).sort()).toEqual(
+      productLandings.map((landing) => `/produkciya/${landing.slug}`).sort()
+    );
   });
 
   it("have snippet-sized, unique titles and descriptions", () => {
