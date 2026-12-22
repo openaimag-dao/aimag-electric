@@ -30,11 +30,13 @@ const loadCategoryCards = unstable_cache(
       icon: c.icon,
       image: c.image,
       productCount: c.productCount,
+      productPhoto: c.productPhoto,
+      ownImage: c.ownImage,
     }));
   },
   // Key bumped (v2) alongside the null-url image-selection fix below, so the
   // fix takes effect immediately on deploy instead of waiting out the 1h TTL.
-  ["home-category-cards-v2"],
+  ["home-category-cards-v3"],
   { tags: [CACHE_TAGS.categories, CACHE_TAGS.products], revalidate: 3600 }
 );
 

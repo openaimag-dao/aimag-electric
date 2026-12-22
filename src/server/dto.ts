@@ -19,6 +19,10 @@ export interface CategoryDTO {
 /** CategoryDTO + a real published-product count — the homepage category grid. */
 export interface CategoryCardDTO extends CategoryDTO {
   productCount: number;
+  /** Photo of the most popular product with a photo — a fallback for the section tile. */
+  productPhoto?: string | null;
+  /** Photo set for the category itself in the admin (Category.image), if any. */
+  ownImage?: string | null;
 }
 
 export interface BrandDTO {
