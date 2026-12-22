@@ -75,6 +75,6 @@ th{background:#f3f4f6;font-weight:600}td.n{text-align:right;white-space:nowrap}
 <p>${escapeHtml(opts.company)} · ${escapeHtml(opts.phone)} · ${escapeHtml(opts.email)} · ${escapeHtml(opts.date)}</p>
 <table><thead><tr>${SPEC_HEADER.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
 ${total > 0 ? `<div class="total">Итого по позициям с ценой: ${escapeHtml(formatTenge(total))}</div>` : ""}
-<p class="note">Цены ориентировочные, без НДС и доставки. Итоговую стоимость и наличие подтвердим в коммерческом предложении.</p>
+<p class="note">Цены ориентировочные, с НДС 16%, без доставки. Итоговую стоимость и наличие подтвердим в коммерческом предложении.</p>
 </body></html>`;
 }

@@ -86,6 +86,13 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
                   // current price row took effect (falls back to today if unknown).
                   validFrom: product.priceValidFrom ?? new Date().toISOString().slice(0, 10),
                   priceValidUntil: priceValidUntilDate(),
+                  // Catalog prices are entered and shown with VAT (НДС 16%).
+                  priceSpecification: {
+                    "@type": "UnitPriceSpecification",
+                    price: product.price,
+                    priceCurrency: "KZT",
+                    valueAddedTaxIncluded: true,
+                  },
                   availability,
                   areaServed: { "@type": "Country", name: "Казахстан" },
                   seller: {

@@ -24,7 +24,7 @@ export function MobileBuyBar({ product }: { product: Omit<CartItem, "qty"> }) {
             {product.priceTenge !== null ? formatTenge(product.priceTenge) : "Цена по запросу"}
           </div>
           {product.priceTenge !== null && (
-            <div className="text-[11px] text-muted-foreground">за {product.unit}, без НДС</div>
+            <div className="text-[11px] text-muted-foreground">за {product.unit}, с НДС</div>
           )}
         </div>
         <AddToCartButton
