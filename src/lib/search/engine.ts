@@ -22,6 +22,8 @@ import {
  * ×0.6 of title tokens. Ties: in stock first, then popularity.
  * Article numbers: an exact SKU match returns only that product; a SKU
  * prefix is ranked first.
+ * When nothing matches every word, descriptive words stop being required and
+ * the mark alone decides ("звено монтажное ПТМ-7-3" → ПТМ-7-3), see searchByMark.
  */
 
 export interface SearchDocInput {
@@ -56,7 +58,7 @@ export interface SearchIndex {
 export interface SearchOutcome {
   /** Matching product ids, best first. */
   ids: string[];
-  /** When the literal query found nothing and a layout-switched / transliterated one did. */
+  /** The query actually used when the literal one found nothing: other layout, transliteration, or just the mark. */
   correctedQuery: string | null;
   /** True when ids come from an exact article (SKU) match. */
   exactSku: boolean;
@@ -301,6 +303,47 @@ export function correctSpelling(index: SearchIndex, query: string): string {
     .join(" ");
 }
 
+/**
+ * An ordinary descriptive word ("монтажное", "ушко"), as opposed to a mark.
+ * Marks and abbreviations (ВВГ, АПвБбШв, НАС, ИЭК) are short or have at most
+ * one vowel; Latin words are brands or models. Neither may ever be dropped.
+ */
+function isDescriptive(word: string): boolean {
+  return word
+    .split("-")
+    .every(
+      (part) => /^[а-яё]{4,}$/i.test(part) && (part.match(/[аеёиоуыэюя]/gi) ?? []).length >= 2
+    );
+}
+
+/**
+ * Second chance for "description + mark" queries copied from a specification:
+ * the catalog may name the same part with other words. The mark and all
+ * numbers must still match, without synonyms (АВВГ is no answer to АПвБбШв);
+ * the description only orders the results.
+ */
+function searchByMark(index: SearchIndex, query: string): SearchOutcome | null {
+  const words = query.split(/[\s,;:()"«»]+(?!\d)|\s+/).filter(Boolean);
+  const kept = words.filter((word) => !isDescriptive(word) && !SKIP_WORDS.has(word.toLowerCase()));
+  if (kept.length === words.length) return null;
+  const mark = kept.join(" ");
+  const tokens = tokenize(mark);
+  // A bare size or rating ("16А", "3×2,5") without a mark would match unrelated goods.
+  if (!tokens.some((t) => t.num) || !tokens.some((t) => !t.num)) return null;
+  const found = runLiteral({ ...index, synonyms: [] }, mark);
+  if (!found.ids.length) return null;
+  const allowed = new Set(found.ids);
+  const ranked = scoreDocs(index, buildSlots(tokenize(query), index.synonyms), false)
+    .filter((s) => allowed.has(s.doc.id))
+    .sort((a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score)
+    .map((s) => s.doc.id);
+  return {
+    ids: [...new Set([...ranked, ...found.ids])],
+    correctedQuery: mark,
+    exactSku: found.exactSku,
+  };
+}
+
 export function search(index: SearchIndex, query: string): SearchOutcome {
   const q = query.trim();
   if (!q) return { ids: [], correctedQuery: null, exactSku: false };
@@ -329,7 +372,7 @@ export function search(index: SearchIndex, query: string): SearchOutcome {
     }
   }
   if (literal.ids.length) return { ...literal, correctedQuery: null };
-  return { ids: [], correctedQuery: null, exactSku: false };
+  return searchByMark(index, q) ?? { ids: [], correctedQuery: null, exactSku: false };
 }
 
 /**
