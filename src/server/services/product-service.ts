@@ -6,6 +6,7 @@ import { productRepository } from "@/server/repositories";
 import { toDetailDTO, toCatalogDTO } from "@/server/mappers/product";
 import { CROSS_SELL_CATEGORIES } from "@/config/cross-sell-categories";
 import { roundRobinTake } from "@/lib/round-robin";
+import { pickFitting } from "@/lib/cross-sell-fit";
 import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
 
 /** Nearest-first by voltage/cross-section distance, then by popularity. */
@@ -83,10 +84,17 @@ export const productService = {
     // Round-robin across the paired categories so one popular category
     // doesn't crowd out the others — e.g. with 3 paired categories and a
     // limit of 4, this still pulls from at least two of them.
+    // Pull a wider pool per category and keep only items that fit this
+    // product (same voltage class, close cross-section — see
+    // cross-sell-fit.ts), so a house cable doesn't suggest a 10 kV arrester.
     const perCategory = Math.max(1, Math.ceil(limit / pairedSlugs.length));
     const lists = await Promise.all(
       pairedSlugs.map(async (slug) =>
-        (await productRepository.findByCategory(slug, perCategory)).map(toCatalogDTO)
+        pickFitting(
+          product,
+          (await productRepository.findByCategory(slug, 40)).map(toCatalogDTO),
+          perCategory
+        )
       )
     );
     return roundRobinTake(lists, limit);

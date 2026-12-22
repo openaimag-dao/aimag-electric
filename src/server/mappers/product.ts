@@ -4,6 +4,7 @@ import { normalizeProductTitle } from "@/lib/product-title";
 import { publicPriceRow, publicPriceTiyn, type PublicPriceRow } from "@/lib/public-price";
 import { tiynToTenge } from "@/lib/money";
 import { productSpecRows } from "@/lib/product-specs";
+import { NO_BRAND } from "@/config/category-filters";
 import { deriveAvailabilityFromStock, isLowStock } from "@/lib/availability";
 import {
   isLegacySeedDescription,
@@ -137,7 +138,8 @@ export function toCatalogDTO(p: ProductForCatalog): CatalogProductDTO {
 
 function buildSpecGroups(p: ProductWithRelations): SpecGroup[] {
   const main = [
-    { label: "Производитель", value: p.brand.name },
+    // "Без бренда" tells a buyer nothing, so the row is left out.
+    ...(p.brand.name === NO_BRAND ? [] : [{ label: "Производитель", value: p.brand.name }]),
     { label: "Артикул", value: p.sku },
     { label: "Категория", value: p.category.title },
   ];
