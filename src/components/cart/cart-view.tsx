@@ -27,10 +27,24 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useCart } from "@/components/cart/cart-provider";
+import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { formatTenge } from "@/lib/money";
 import { pluralPositions } from "@/lib/plural";
 
 export function CartView() {
+  const { items } = useCart();
+  return (
+    <>
+      <CartContents />
+      <RecentlyViewedSection
+        excludeProductIds={items.map((item) => item.productId)}
+        className="mt-12"
+      />
+    </>
+  );
+}
+
+function CartContents() {
   const { items, totalTenge, hasUnpricedItems, removeItem, setQty, clear } = useCart();
   const hasPricedItems = items.some((item) => item.priceTenge !== null);
   const [requesting, setRequesting] = React.useState(false);

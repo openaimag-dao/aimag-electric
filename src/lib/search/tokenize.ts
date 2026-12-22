@@ -37,6 +37,8 @@ const UNIT_ALIASES: [RegExp, string][] = [
 const UNIT_RE =
   /^(мм2|мм²|mm2|mm²|кв\.?мм|ква|kva|квт|kw|кв|kv|кг|kg|ма|ma|mа|мa|ка|ka|вт|мм|mm|а|a|в|v|w|p|р|п)(?![a-zа-я0-9])/;
 
+const GLUED_UNIT_RE = /^(ва|va)(?![a-zа-я0-9])/;
+
 const CABLE_MARK_NG = /^(а?[бвгджзклмнпрстфхцчшщ]{1,6})нг$/;
 
 /** Trip curve letter before a current: "c16", "с16" (Cyrillic с), "b25", "d40". */
@@ -91,7 +93,9 @@ export function tokenize(input: string): Token[] {
       if (num) {
         let t = num[0];
         rest = rest.slice(t.length);
-        const unit = rest.match(UNIT_RE);
+        // "15ВА" (volt-amperes) only when glued to the number: a separate
+        // "ВА" is the breaker series ("2 ВА47-29"), not a unit.
+        const unit = rest.match(UNIT_RE) ?? rest.match(GLUED_UNIT_RE);
         if (unit) {
           t += canonicalUnit(unit[1]);
           rest = rest.slice(unit[1].length);

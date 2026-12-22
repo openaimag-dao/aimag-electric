@@ -41,11 +41,20 @@ const products: SearchDocInput[] = [
   doc("ps120", "Изолятор стеклянный ПС-120Б (212W)", ["Изоляторы и линейная арматура"]),
   doc("sku", "Кабель АВВГ 2×2,5", [], true, "KAB-1002"),
   doc("sku2", "Кабель АВВГ 2×25", [], true, "KAB-10021"),
+  doc("tt", "Трансформатор тока Т-0,66-1-0,5-5ВА-300/5 У3", ["Трансформаторы"]),
 ];
 const index = buildSearchIndex(products, DEFAULT_SYNONYM_GROUPS);
 const ids = (q: string) => search(index, q).ids;
 
 describe("search engine", () => {
+  it("a typo in a synonym phrase still ranks the meant products first (автамат)", () => {
+    const r = ids("автамат");
+    expect(r.slice(0, 4).sort()).toEqual(["a16", "a16b", "a25", "uzo"].sort());
+    // "5ВА" is volt-amperes, not the ВА breaker series
+    expect(r).not.toContain("tt");
+    expect(ids("автомат")).not.toContain("tt");
+  });
+
   it("автомат 16А finds 16 A breakers (curve notation too), not 25 A", () => {
     const r = ids("автомат 16А");
     expect(r.slice(0, 2).sort()).toEqual(["a16", "a16b"]);

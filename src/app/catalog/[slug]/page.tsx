@@ -179,7 +179,7 @@ export default async function ProductPage({ params }: PageProps) {
 
         {/* Top. Phone order: title → compact photo → price/stock/CTA → photo request.
             Desktop: gallery left, title + sticky purchase panel right. */}
-        <div className="mt-4 grid gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 lg:gap-y-4">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 lg:gap-y-4">
           <div className="lg:col-start-2 lg:row-start-1">
             {brandLabel(product.manufacturer) && (
               <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>

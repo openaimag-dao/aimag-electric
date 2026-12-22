@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+
+import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { Loader2, Scale, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -189,17 +191,20 @@ function EmptyCompare({
   text?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
-      <span className="inline-flex size-14 items-center justify-center rounded-full bg-secondary text-steel-500">
-        <Scale className="size-7" />
-      </span>
-      <h3 className="mt-4 font-display text-lg font-semibold text-primary">
-        Пока нечего сравнивать
-      </h3>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">{text}</p>
-      <Button asChild className="mt-6">
-        <Link href="/catalog">Перейти в каталог</Link>
-      </Button>
-    </div>
+    <>
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
+        <span className="inline-flex size-14 items-center justify-center rounded-full bg-secondary text-steel-500">
+          <Scale className="size-7" />
+        </span>
+        <h3 className="mt-4 font-display text-lg font-semibold text-primary">
+          Пока нечего сравнивать
+        </h3>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">{text}</p>
+        <Button asChild className="mt-6">
+          <Link href="/catalog">Перейти в каталог</Link>
+        </Button>
+      </div>
+      <RecentlyViewedSection className="mt-12" />
+    </>
   );
 }

@@ -20,6 +20,11 @@ describe("tokenize", () => {
     expect(tokenStrings("2п")).toEqual(["2p"]);
   });
 
+  it("reads ВА glued to a number as volt-amperes, a separate ВА as the breaker series", () => {
+    expect(tokenStrings("10/15ВА")).toEqual(["10", "15ва"]);
+    expect(tokenStrings("ВА 57-630")).toEqual(["ва", "57", "630"]);
+  });
+
   it("ignores hyphens, dots and case in marks", () => {
     expect(tokenStrings("СИП-2")).toEqual(tokenStrings("сип2"));
     expect(tokenStrings("ВА47-29")).toEqual(tokenStrings("ВА 47 29"));
