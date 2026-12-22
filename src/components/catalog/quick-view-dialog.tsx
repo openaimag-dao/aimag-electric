@@ -16,6 +16,7 @@ import { ProductPrice } from "@/components/catalog/product-price";
 import { AvailabilityBadge } from "@/components/catalog/availability-badge";
 import { AddToCartWithQty } from "@/components/cart/add-to-cart-with-qty";
 import { leadTimeForAvailability } from "@/lib/availability";
+import { brandLabel } from "@/lib/brand-label";
 import { formatTenge } from "@/lib/money";
 import type { CatalogProduct } from "@/types/catalog";
 
@@ -61,7 +62,9 @@ export function QuickViewDialog({ product }: { product: CatalogProduct }) {
           />
           <div>
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-signal-700">{product.manufacturer}</span>
+              <span className="font-medium text-signal-700">
+                {brandLabel(product.manufacturer)}
+              </span>
               <span className="font-mono text-muted-foreground">{product.sku}</span>
             </div>
 

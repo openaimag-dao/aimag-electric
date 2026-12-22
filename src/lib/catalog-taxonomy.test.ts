@@ -24,6 +24,22 @@ describe("classifyType", () => {
     expect(genericType("10205 ЩИТОК О/У")).toBe("Щиток");
     expect(classifyType("10205 ЩИТОК О/У", "shchity-korpusa").type).toBe("Щиток");
   });
+  it("names products that used to fall into «Прочее»", () => {
+    const cases: [string, string, string][] = [
+      ["ПТ-1,1-10-31,5А (55*410)", "zashchita", "Предохранитель"],
+      ["AM 75-A 100/5", "kip", "Амперметр"],
+      ["АВР 100A NXZM 125S/3B CHINT", "kommutatsiya", "Устройство АВР"],
+      ["Пост кнопочный ПКЕ 212-1 IP54, 10А", "kommutatsiya", "Кнопка и пост управления"],
+      ["UTP Cat 5e PE 4x2xAWG 24/1", "kabel-provod", "Витая пара (UTP, FTP)"],
+      ["Хомут нейлоновый 2,5*100мм, белый", "kabelnaya-armatura", "Хомут и стяжка"],
+      ["Бокорезы CROWN CPHPL-DCA06", "instrument", "Плоскогубцы, бокорезы, клещи"],
+    ];
+    for (const [title, category, type] of cases)
+      expect(classifyType(title, category).type).toBe(type);
+  });
+  it("falls back to the first word when no refinement matches", () => {
+    expect(classifyType("Молоток слесарный 500 г", "instrument").type).toBe("Молоток");
+  });
   it("caps generic types and merges word forms", () => {
     const map = capTypes(["Шина", "Шины", "Шина", "Болт", "Болт", "Уникум"], 30);
     expect(map.get("Шины")).toBe("Шина");

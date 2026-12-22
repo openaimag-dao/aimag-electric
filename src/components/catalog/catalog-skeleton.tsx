@@ -9,9 +9,9 @@ export function CatalogSkeleton() {
       </div>
       <div className="min-w-0">
         <Skeleton className="h-16 w-full rounded-xl" />
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
           {Array.from({ length: 9 }).map((_, i) => (
-            <Skeleton key={i} className="h-[340px] w-full rounded-xl" />
+            <Skeleton key={i} className="h-[210px] w-full rounded-xl sm:h-[340px]" />
           ))}
         </div>
       </div>

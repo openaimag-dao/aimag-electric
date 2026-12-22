@@ -4,11 +4,15 @@ import * as React from "react";
 
 import { activeFilterCount, type CatalogFacets } from "@/lib/catalog";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
+import { useCatalogLayout } from "@/hooks/use-catalog-layout";
+import { cn } from "@/lib/utils";
 import { logCatalogSearch } from "@/server/actions/search-actions";
 import { track } from "@/lib/analytics";
 import { getProductsByIds } from "@/server/actions/product-lookup-actions";
 import { FilterSidebar } from "@/components/catalog/filter-sidebar";
 import { MobileFilterDrawer } from "@/components/catalog/mobile-filter-drawer";
+import { LayoutToggle } from "@/components/catalog/layout-toggle";
+import { QuickPicks } from "@/components/catalog/quick-picks";
 import { SortSelect } from "@/components/catalog/sort-select";
 import { ActiveFilterChips } from "@/components/catalog/active-filter-chips";
 import { ProductCard } from "@/components/catalog/product-card";
@@ -43,6 +47,7 @@ export function CatalogView({
   afterFirstRow,
 }: CatalogViewProps) {
   const { filters } = useCatalogFilters();
+  const [layout, setLayout] = useCatalogLayout();
   const activeCount = activeFilterCount(filters);
 
   // A logged-in company member's negotiated CompanyPrice isn't part of the
@@ -113,25 +118,28 @@ export function CatalogView({
 
       {/* Results */}
       <div className="min-w-0">
+        <QuickPicks facets={facets} />
+
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
+          <div className="flex min-w-0 items-center gap-2">
             <MobileFilterDrawer facets={facets} activeCount={activeCount} total={total} />
-            <p className="text-sm text-muted-foreground">
-              {total > 0 ? (
-                <>
-                  Показано{" "}
-                  <span className="font-semibold text-primary">
-                    {from}–{to}
-                  </span>{" "}
-                  из <span className="font-semibold text-primary">{total}</span>
-                </>
-              ) : (
-                "Нет позиций"
-              )}
-            </p>
+            <SortSelect />
+            <LayoutToggle value={layout} onChange={setLayout} />
           </div>
-          <SortSelect />
+          <p className="text-sm text-muted-foreground">
+            {total > 0 ? (
+              <>
+                Показано{" "}
+                <span className="font-semibold text-primary">
+                  {from}–{to}
+                </span>{" "}
+                из <span className="font-semibold text-primary">{total}</span>
+              </>
+            ) : (
+              "Нет позиций"
+            )}
+          </p>
         </div>
 
         {correctedQuery && filters.q.trim() && (
@@ -156,10 +164,15 @@ export function CatalogView({
           </div>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              className={cn(
+                "mt-4 grid grid-cols-1 gap-3 sm:mt-6",
+                layout === "grid" && "sm:grid-cols-2 sm:gap-5 xl:grid-cols-3"
+              )}
+            >
               {displayItems.map((product, i) => (
                 <React.Fragment key={product.id}>
-                  <ProductCard product={product} priority={i === 0} />
+                  <ProductCard product={product} priority={i === 0} layout={layout} />
                   {afterFirstRow && i === Math.min(2, displayItems.length - 1) && (
                     <div className="col-span-full">{afterFirstRow}</div>
                   )}

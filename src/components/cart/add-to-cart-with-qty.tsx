@@ -39,7 +39,7 @@ export function AddToCartWithQty({
         label="В корзину"
         qty={qty}
         product={product}
-        className="flex-1"
+        className="h-11 flex-1 lg:h-9"
       />
     </div>
   );

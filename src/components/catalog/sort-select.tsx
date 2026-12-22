@@ -23,11 +23,12 @@ export function SortSelect() {
         update((prev) => ({ ...prev, sort: value as SortKey }), { keepPage: true })
       }
     >
-      <SelectTrigger className="w-full min-w-[210px] sm:w-auto">
-        <span className="inline-flex items-center gap-2 text-muted-foreground">
-          <ArrowUpDown className="size-4" />
-          <SelectValue />
-        </span>
+      <SelectTrigger
+        aria-label="Сортировка"
+        className="h-11 min-w-0 flex-1 text-muted-foreground sm:h-10 sm:w-[230px] sm:flex-none [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left"
+      >
+        <ArrowUpDown className="hidden size-4 shrink-0 sm:block" />
+        <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">
         {sortOptions.map((option) => (

@@ -19,7 +19,7 @@ export function MobileFilterDrawer({
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm" className="lg:hidden">
+        <Button variant="outline" size="sm" className="h-11 shrink-0 lg:hidden">
           <SlidersHorizontal className="size-4" />
           Фильтры
           {activeCount > 0 && (
