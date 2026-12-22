@@ -5,6 +5,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ListChecks } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { siteConfig } from "@/config/site";
@@ -175,6 +176,13 @@ export default async function CatalogPage({ searchParams }: PageProps) {
                   `${category ? result.total : total} позиций для энергетики, строительства и промышленности. Фильтруйте по параметрам и запрашивайте КП в один клик.`}
               </p>
             </div>
+            <Link
+              href="/quick-order"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm transition-colors hover:border-signal hover:bg-signal/10"
+            >
+              <ListChecks className="size-4 text-signal-700" aria-hidden="true" />
+              Заказ по списку артикулов
+            </Link>
           </div>
         </div>
       </div>

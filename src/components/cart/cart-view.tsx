@@ -7,14 +7,22 @@ import { Trash2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuoteForm } from "@/components/common/quote-form";
 import { SaveAsProjectButton } from "@/components/cart/save-as-project-button";
+import {
+  CartPasteList,
+  initialPasteListState,
+  type PasteListState,
+} from "@/components/cart/cart-paste-list";
+import { CartTools } from "@/components/cart/cart-tools";
 import { QuantityInput } from "@/components/catalog/quantity-input";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatTenge } from "@/lib/money";
+import { pluralPositions } from "@/lib/plural";
 
 export function CartView() {
   const { items, totalTenge, hasUnpricedItems, removeItem, setQty, clear } = useCart();
   const hasPricedItems = items.some((item) => item.priceTenge !== null);
   const [requesting, setRequesting] = React.useState(false);
+  const [paste, setPaste] = React.useState<PasteListState>(initialPasteListState);
 
   if (items.length === 0 && !requesting) {
     return (
@@ -31,10 +39,11 @@ export function CartView() {
           <Button asChild variant="signal">
             <Link href="/catalog">Перейти в каталог</Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link href="/quick-order">Быстрый заказ по артикулам</Link>
-          </Button>
+          <CartPasteList state={paste} onChange={setPaste} />
         </div>
+        <p className="text-xs text-muted-foreground">
+          Есть список артикулов? Скопируйте строки из Excel — позиции добавятся в корзину сразу.
+        </p>
       </div>
     );
   }
@@ -42,6 +51,14 @@ export function CartView() {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-semibold text-primary">{items.length}</span>{" "}
+            {pluralPositions(items.length)} в спецификации
+          </p>
+          <CartTools items={items} />
+        </div>
+        <CartPasteList state={paste} onChange={setPaste} />
         {items.map((item) => (
           <div
             key={item.productId}

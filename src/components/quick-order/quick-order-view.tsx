@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/table";
 import { QuantityInput } from "@/components/catalog/quantity-input";
 import { useCart } from "@/components/cart/cart-provider";
-import { getProductsBySkus, type SkuLookupLine } from "@/server/actions/product-lookup-actions";
-import { parseSkuLines } from "@/lib/quick-order-parse";
+import { matchPastedSpec, type SkuLookupLine } from "@/server/actions/product-lookup-actions";
+import { parsePastedSpec } from "@/lib/quick-order-parse";
 import { formatTenge } from "@/lib/money";
 
 const PLACEHOLDER = `KAB-1001 10
@@ -33,31 +33,39 @@ export function QuickOrderView() {
   const [searched, setSearched] = React.useState(false);
 
   async function handleSearch() {
-    const lines = parseSkuLines(text);
+    const lines = parsePastedSpec(text);
     if (lines.length === 0) {
       toast.error("Вставьте хотя бы одну строку с артикулом");
       return;
     }
     setPending(true);
     try {
-      const result = await getProductsBySkus(lines.map((l) => ({ sku: l.sku, qty: l.qty })));
-      if (result.length === 0) {
+      const result = await matchPastedSpec(
+        lines.map((l) => ({ candidates: l.candidates, qty: l.qty }))
+      );
+      if (result === null || result.length === 0) {
         toast.error("Слишком много запросов подряд — попробуйте через минуту");
         return;
       }
-      setRows(result);
+      setRows(
+        result.map((r, i) => ({
+          sku: r.product?.sku ?? lines[i].candidates[0],
+          qty: r.qty,
+          product: r.product,
+        }))
+      );
       setSearched(true);
     } finally {
       setPending(false);
     }
   }
 
-  function setQty(sku: string, qty: number) {
-    setRows((prev) => prev.map((r) => (r.sku === sku ? { ...r, qty } : r)));
+  function setQty(index: number, qty: number) {
+    setRows((prev) => prev.map((r, i) => (i === index ? { ...r, qty } : r)));
   }
 
-  function removeRow(sku: string) {
-    setRows((prev) => prev.filter((r) => r.sku !== sku));
+  function removeRow(index: number) {
+    setRows((prev) => prev.filter((_, i) => i !== index));
   }
 
   const found = rows.filter((r) => r.product);
@@ -99,8 +107,8 @@ export function QuickOrderView() {
             className="mt-2 font-mono"
           />
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Формат: артикул и количество через пробел, запятую или табуляцию. Количество можно не
-            указывать — тогда будет добавлена 1 штука.
+            Можно вставить строки прямо из Excel или 1С — артикул и количество найдём в любых
+            колонках. Или по строке: артикул и количество через пробел. Без количества — 1 шт.
           </p>
         </div>
         <Button onClick={handleSearch} disabled={pending}>
@@ -124,8 +132,8 @@ export function QuickOrderView() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.sku}>
+                  {rows.map((row, index) => (
+                    <TableRow key={`${index}-${row.sku}`}>
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {row.sku}
                       </TableCell>
@@ -148,7 +156,7 @@ export function QuickOrderView() {
                         {row.product && (
                           <QuantityInput
                             value={row.qty}
-                            onChange={(qty) => setQty(row.sku, qty)}
+                            onChange={(qty) => setQty(index, qty)}
                             unit={row.product.unit}
                             size="sm"
                           />
@@ -164,7 +172,7 @@ export function QuickOrderView() {
                       <TableCell>
                         <button
                           type="button"
-                          onClick={() => removeRow(row.sku)}
+                          onClick={() => removeRow(index)}
                           aria-label="Удалить строку"
                           className="text-muted-foreground hover:text-red-600"
                         >

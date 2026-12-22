@@ -104,3 +104,50 @@ export async function getProductAlternatives(productId: unknown): Promise<Catalo
   const related = await productService.getRelated(product);
   return withCompanyPrices(related);
 }
+
+export interface PastedSpecMatch {
+  qty: number;
+  product: CatalogProduct | null;
+}
+
+/**
+ * Matches a list pasted into the cart (see parsePastedSpec): each line offers
+ * several cells as article candidates; the first one that is a published SKU
+ * wins (case-insensitive). Public, rate-limited like getProductsBySkus.
+ */
+export async function matchPastedSpec(lines: unknown): Promise<PastedSpecMatch[] | null> {
+  if (!Array.isArray(lines)) return [];
+  const clean = lines.slice(0, MAX_SKU_LINES).map((l) => {
+    const cand = (l as { candidates?: unknown })?.candidates;
+    const qty = Number((l as { qty?: unknown })?.qty);
+    return {
+      candidates: Array.isArray(cand)
+        ? cand
+            .filter((c): c is string => typeof c === "string")
+            .map((c) => c.trim().slice(0, 60))
+            .filter(Boolean)
+            .slice(0, 8)
+        : [],
+      qty: Number.isFinite(qty) && qty > 0 ? Math.min(qty, 1_000_000) : 1,
+    };
+  });
+  if (clean.length === 0) return [];
+
+  const hdrs = await headers();
+  const ip =
+    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  if (!rateLimit(`quick-order:${ip}`, 20, 60_000).ok) return null;
+
+  const all = new Set<string>();
+  for (const l of clean)
+    for (const c of l.candidates) {
+      all.add(c);
+      all.add(c.toUpperCase());
+    }
+  const products = await withCompanyPrices(await productService.getBySkus([...all]));
+  const bySku = new Map(products.map((p) => [p.sku.toUpperCase(), p]));
+  return clean.map((l) => {
+    const hit = l.candidates.map((c) => bySku.get(c.toUpperCase())).find(Boolean) ?? null;
+    return { qty: l.qty, product: hit };
+  });
+}
