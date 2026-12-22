@@ -1,5 +1,6 @@
 import type { ProductBadge } from "@prisma/client";
 
+import { productPhotoOverrides } from "@/config/product-photo-overrides";
 import { normalizeProductTitle } from "@/lib/product-title";
 import { publicPriceRow, publicPriceTiyn, type PublicPriceRow } from "@/lib/public-price";
 import { tiynToTenge } from "@/lib/money";
@@ -98,9 +99,10 @@ function deriveVolumeDiscountMinQty(p: ProductForCatalog): number | null {
   return tiers.length ? Math.min(...tiers.map((price) => price.minQty)) : null;
 }
 
-/** Ordered, non-empty image URLs for a product. */
+/** Ordered, non-empty image URLs for a product; a verified repo photo when the DB has none. */
 function productImages(p: ProductForCatalog): string[] {
-  return p.images.map((i) => i.url).filter((u): u is string => Boolean(u));
+  const own = p.images.map((i) => i.url).filter((u): u is string => Boolean(u));
+  return own.length > 0 ? own : (productPhotoOverrides[p.sku] ?? []);
 }
 
 /** Every attribute value, stringified — feeds the catalog's dynamic facets (see buildFacets). */
