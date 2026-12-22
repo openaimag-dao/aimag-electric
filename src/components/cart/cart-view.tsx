@@ -115,7 +115,7 @@ export function CartView() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               {hasUnpricedItems ? "Стоимость позиций без цены уточним в КП. " : ""}
-              {hasPricedItems ? "Без НДС и доставки. " : ""}
+              {hasPricedItems ? "С НДС 16%, без доставки. " : ""}
               Итоговую стоимость и наличие подтвердим в коммерческом предложении.
             </p>
           </div>

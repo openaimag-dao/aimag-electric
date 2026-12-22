@@ -153,7 +153,7 @@ export function renderQuoteHtml(quote: QuotePdfData): string {
       <tbody>${itemsRows}</tbody>
     </table>
     <div class="total-row">
-      <span class="total-label">Итого${hasUnpriced ? " (по позициям с ценой)" : ""}, без НДС</span>
+      <span class="total-label">Итого${hasUnpriced ? " (по позициям с ценой)" : ""}, с НДС 16%</span>
       <span class="total-value">${esc(formatTiyn(totalTiyn))}</span>
     </div>
   </div>`
@@ -183,7 +183,7 @@ export function renderQuoteHtml(quote: QuotePdfData): string {
   }
 
   <div class="footer">
-    Цены указаны без НДС и подлежат уточнению менеджером с учётом объёма и условий поставки.
+    Цены указаны с НДС 16% и подлежат уточнению менеджером с учётом объёма и условий поставки.
     Настоящий документ носит информационный характер и не является публичной офертой. По
     вопросам — ${esc(siteConfig.contacts.phone)}, ${esc(siteConfig.contacts.email)}.
   </div>
