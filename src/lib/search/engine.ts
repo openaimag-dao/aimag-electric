@@ -20,6 +20,7 @@ import {
  *   letters (1); numbers only exactly (a bare "16" also matches "16а").
  * Synonym alternatives score ×0.6, characteristics/brand/category tokens
  * ×0.6 of title tokens. Ties: in stock first, then popularity.
+ * A mark with its numbers in the typed order (ПГН-5-3, not ПГН-3-5) gets up to +1.
  * Article numbers: an exact SKU match returns only that product; a SKU
  * prefix is ranked first.
  * When nothing matches every word, descriptive words stop being required and
@@ -44,6 +45,8 @@ interface Doc {
   tokens: Map<string, number>;
   /** first positions of title tokens, for the "title starts with the mark" bonus */
   titlePos: Map<string, number>;
+  /** neighbouring title tokens, so ПГН-5-3 can be told from ПГН-3-5 */
+  titlePairs: Set<string>;
   inStock: boolean;
   popularity: number;
 }
@@ -68,6 +71,28 @@ const SKIP_WORDS = new Set(["кабель", "провод", "для", "с", "и"
 
 export function normalizeSku(s: string): string {
   return s.toLowerCase().replace(/[^a-zа-я0-9]/g, "");
+}
+
+const pairKey = (a: Token, b: Token) => `${a.t} ${b.t}`;
+
+/**
+ * Neighbouring tokens of the marks in a query: letters followed by two or
+ * more numbers ("пгн-5-3" → "пгн 5", "5 3"). Only the last number may carry a
+ * unit letter ("7-3а"); a single rating ("автомат 16а") is not a mark.
+ */
+function markPairs(query: Token[]): string[] {
+  const pairs: string[] = [];
+  for (let i = 0; i < query.length; i++) {
+    if (query[i].num) continue;
+    let end = i + 1;
+    while (query[end]?.num) {
+      end++;
+      if (!/^\d+(?:\.\d+)?$/.test(query[end - 1].t)) break;
+    }
+    if (end - i < 3) continue;
+    for (let k = i; k < end - 1; k++) pairs.push(pairKey(query[k], query[k + 1]));
+  }
+  return pairs;
 }
 
 export function buildSearchIndex(inputs: SearchDocInput[], synonymGroups: string[][]): SearchIndex {
@@ -99,6 +124,7 @@ export function buildSearchIndex(inputs: SearchDocInput[], synonymGroups: string
       title: p.title,
       tokens,
       titlePos,
+      titlePairs: new Set(titleTokens.slice(1).map((t, i) => pairKey(titleTokens[i], t))),
       inStock: p.inStock,
       popularity: p.popularity,
     };
@@ -198,7 +224,9 @@ interface Scored {
   matchedSlots: number;
 }
 
-function scoreDocs(index: SearchIndex, slots: Slot[], requireAll: boolean): Scored[] {
+function scoreDocs(index: SearchIndex, query: Token[], requireAll: boolean): Scored[] {
+  const slots = buildSlots(query, index.synonyms);
+  const pairs = markPairs(query);
   const cache = new Map<string, Map<string, number>>();
   const cand = (t: Token) => {
     let c = cache.get(t.t);
@@ -250,6 +278,8 @@ function scoreDocs(index: SearchIndex, slots: Slot[], requireAll: boolean): Scor
     }
     if (score <= 0) continue;
     if (titleLead) score += 1;
+    // numbers of the mark in the order they were typed: ПГН-5-3 before ПГН-3-5
+    if (pairs.length) score += pairs.filter((p) => doc.titlePairs.has(p)).length / pairs.length;
     results.push({ doc, score, matchedSlots: matched });
   }
   return results.sort(
@@ -271,8 +301,7 @@ function runLiteral(index: SearchIndex, query: string): { ids: string[]; exactSk
       ? index.docs.filter((d) => d.skuNorm.startsWith(sku))
       : [];
   const tokens = tokenize(query);
-  const slots = buildSlots(tokens, index.synonyms);
-  const scored = slots.length ? scoreDocs(index, slots, true) : [];
+  const scored = scoreDocs(index, tokens, true);
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const d of [...skuPrefix, ...scored.map((s) => s.doc)]) {
@@ -333,7 +362,7 @@ function searchByMark(index: SearchIndex, query: string): SearchOutcome | null {
   const found = runLiteral({ ...index, synonyms: [] }, mark);
   if (!found.ids.length) return null;
   const allowed = new Set(found.ids);
-  const ranked = scoreDocs(index, buildSlots(tokenize(query), index.synonyms), false)
+  const ranked = scoreDocs(index, tokenize(query), false)
     .filter((s) => allowed.has(s.doc.id))
     .sort((a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score)
     .map((s) => s.doc.id);
@@ -381,12 +410,9 @@ export function search(index: SearchIndex, query: string): SearchOutcome {
  * overlaps at all — the most popular in-stock products.
  */
 export function similarProducts(index: SearchIndex, query: string, limit = 8): string[] {
-  const slots = buildSlots(tokenize(query), index.synonyms);
-  const partial = slots.length
-    ? scoreDocs(index, slots, false).sort(
-        (a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score
-      )
-    : [];
+  const partial = scoreDocs(index, tokenize(query), false).sort(
+    (a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score
+  );
   if (partial.length) return partial.slice(0, limit).map((s) => s.doc.id);
   return [...index.docs]
     .sort((a, b) => Number(b.inStock) - Number(a.inStock) || b.popularity - a.popularity)

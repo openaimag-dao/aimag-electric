@@ -113,6 +113,19 @@ describe("search engine", () => {
     expect(ids("розетка накладная 16а")).toEqual([]); // a rating alone is not a mark
   });
 
+  it("ranks the mark with the same number order first, even when out of stock", () => {
+    const own = buildSearchIndex(
+      [
+        doc("pgn35", "Зажим поддерживающий ПГН-3-5"),
+        doc("pgn53", "Зажим поддерживающий ПГН-5-3(прокладкаЖ)", [], false),
+      ],
+      []
+    );
+    expect(search(own, "зажим поддерживающий пгн-5-3").ids).toEqual(["pgn53", "pgn35"]);
+    expect(search(own, "пгн 5 3").ids).toEqual(["pgn53", "pgn35"]);
+    expect(search(own, "пгн-3-5").ids).toEqual(["pgn35", "pgn53"]);
+  });
+
   it("nonsense finds nothing but still offers similar products", () => {
     expect(ids("абракадабра")).toEqual([]);
     expect(similarProducts(index, "абракадабра", 4)).toHaveLength(4);
