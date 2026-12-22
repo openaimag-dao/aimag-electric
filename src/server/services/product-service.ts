@@ -5,6 +5,7 @@ import { unstable_cache } from "next/cache";
 
 import { productRepository } from "@/server/repositories";
 import { toDetailDTO, toCatalogDTO } from "@/server/mappers/product";
+import { withExamplePhoto } from "@/server/services/example-photo-service";
 import { CROSS_SELL_CATEGORIES } from "@/config/cross-sell-categories";
 import { roundRobinTake } from "@/lib/round-robin";
 import { pickFitting } from "@/lib/cross-sell-fit";
@@ -50,7 +51,7 @@ function bySimilarity(product: CatalogProductDTO) {
 }
 
 export const productService = {
-  getBySlug: cache((slug: string) => loadProduct(slug)),
+  getBySlug: cache(async (slug: string) => withExamplePhoto(await loadProduct(slug))),
 
   async allSlugs(): Promise<string[]> {
     const rows = await productRepository.allSlugs();

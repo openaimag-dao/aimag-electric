@@ -33,6 +33,8 @@ export interface CatalogProduct {
   popularity: number;
   badge?: "Хит" | "Новинка" | "Со склада";
   image?: string | null;
+  /** `image` is a same-type product's photo ("Фото для примера"). */
+  imageIsExample?: boolean;
 }
 
 export type SortKey = "grouped" | "popular" | "price_asc" | "price_desc" | "new" | "title";

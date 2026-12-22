@@ -15,16 +15,21 @@ import { Badge } from "@/components/ui/badge";
 export function ProductGallery({
   categorySlug,
   images,
+  exampleImage,
   badge,
   title,
 }: {
   categorySlug: string;
   images?: string[];
+  /** No own photo: a same-type product's photo, shown labelled as an example. */
+  exampleImage?: string | null;
   badge?: string;
   title: string;
 }) {
   const [active, setActive] = React.useState(0);
-  const photos = images ?? [];
+  const own = images ?? [];
+  const isExample = own.length === 0 && Boolean(exampleImage);
+  const photos = isExample ? [exampleImage as string] : own;
 
   return (
     <div className="flex flex-col gap-3">
@@ -37,6 +42,7 @@ export function ProductGallery({
           className="h-full w-full"
           size="grid"
           priority
+          isExample={isExample}
         />
         {badge && (
           <Badge variant="signal" className="absolute left-4 top-4 shadow-sm">
@@ -51,7 +57,9 @@ export function ProductGallery({
 
       {photos.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Изображение может отличаться от товара. Модель и комплектацию уточняйте у менеджера.
+          {isExample
+            ? "Своего фото у этой позиции пока нет — показан похожий товар того же типа. Модель и комплектацию уточняйте у менеджера."
+            : "Изображение может отличаться от товара. Модель и комплектацию уточняйте у менеджера."}
         </p>
       )}
 

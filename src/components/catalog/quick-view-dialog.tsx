@@ -57,6 +57,7 @@ export function QuickViewDialog({ product }: { product: CatalogProduct }) {
           <ProductThumbnail
             categorySlug={product.categorySlug}
             imageUrl={product.image}
+            isExample={product.imageIsExample}
             alt={product.title}
             className="h-40 w-full"
           />

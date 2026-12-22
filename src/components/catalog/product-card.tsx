@@ -58,6 +58,7 @@ export function ProductCard({
           <ProductThumbnail
             categorySlug={product.categorySlug}
             imageUrl={product.image}
+            isExample={product.imageIsExample}
             alt={product.title}
             className={cn("h-24 w-full rounded-lg", grid && "sm:h-40 sm:rounded-none")}
             priority={priority}

@@ -213,6 +213,7 @@ export default async function ProductPage({ params }: PageProps) {
             <ProductGallery
               categorySlug={product.categorySlug}
               images={product.images}
+              exampleImage={product.imageIsExample ? product.image : null}
               badge={product.badge}
               title={product.title}
             />

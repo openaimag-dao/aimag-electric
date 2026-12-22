@@ -54,6 +54,8 @@ export interface CatalogProductDTO {
   popularity: number;
   badge?: "Хит" | "Новинка" | "Со склада";
   image?: string | null;
+  /** `image` is another product's photo of the same type ("Фото для примера") — this one has none of its own. */
+  imageIsExample?: boolean;
 }
 
 export interface ProductDetailDTO extends CatalogProductDTO {

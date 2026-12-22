@@ -13,6 +13,7 @@ import {
   type RawFacetRow,
 } from "@/server/repositories/catalog-query";
 import { toCatalogDTO } from "@/server/mappers/product";
+import { withExamplePhotos } from "@/server/services/example-photo-service";
 import type { CatalogProductDTO, CategoryDTO } from "@/server/dto";
 import { resolveSearch, findSimilarProductIds } from "@/server/services/search-service";
 import {
@@ -217,10 +218,12 @@ export const catalogService = {
     if (ids.length === 0) return [];
     const rows = await productRepository.findByIds(ids);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    return ids
-      .map((id) => byId.get(id))
-      .filter((r): r is NonNullable<typeof r> => Boolean(r))
-      .map(toCatalogDTO);
+    return withExamplePhotos(
+      ids
+        .map((id) => byId.get(id))
+        .filter((r): r is NonNullable<typeof r> => Boolean(r))
+        .map(toCatalogDTO)
+    );
   },
 
   /**
