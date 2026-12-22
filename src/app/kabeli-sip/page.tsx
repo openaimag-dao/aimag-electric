@@ -8,6 +8,7 @@ import { defaultOgImages } from "@/lib/og-image";
 import { articles } from "@/config/articles";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { catalogService } from "@/server/services";
+import { BuyingFacts } from "@/components/common/buying-facts";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { ProductCard } from "@/components/catalog/product-card";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +144,8 @@ export default async function SipPage() {
 
         <div className="mt-12 max-w-3xl">
           <ContentBlocks blocks={content} />
+
+          <BuyingFacts subject="Провод СИП" />
           <ContentBlocks
             blocks={[
               { kind: "h2", text: "Как подготовить заказ" },

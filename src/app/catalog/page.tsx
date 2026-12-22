@@ -16,6 +16,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { CatalogView } from "@/components/catalog/catalog-view";
 import { CatalogSkeleton } from "@/components/catalog/catalog-skeleton";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { BuyingFacts } from "@/components/common/buying-facts";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
@@ -252,6 +253,8 @@ export default async function CatalogPage({ searchParams }: PageProps) {
               dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
             />
             <ContentBlocks blocks={seo.content} />
+
+            {category && <BuyingFacts subject={category.title} supply={`${result.total} поз.`} />}
 
             {seo.faq.length > 0 && (
               <div className="mt-10">

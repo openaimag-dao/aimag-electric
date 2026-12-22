@@ -65,13 +65,13 @@ export function Hero({
           </span>
 
           <h1 className="mt-4 text-balance font-display text-[1.7rem] font-bold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-[3.4rem]">
-            Электротехника для промышленных проектов —
-            <span className="text-signal"> с подбором под задачу</span>
+            Кабель, изоляторы, траверсы и трансформаторы
+            <span className="text-signal"> в Шымкенте и по Казахстану</span>
           </h1>
 
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-steel-300 sm:mt-6 sm:text-lg">
-            Кабели, провода, изоляторы, СИП, муфты и высоковольтное оборудование. Запросите
-            коммерческое предложение с подбором и доставкой по Казахстану.
+            Электротехника для промышленных проектов: подбор под задачу, коммерческое предложение и
+            доставка со склада в Шымкенте.
           </p>
 
           {/* Catalog search — on phones the header search is the one search field (no duplicate). */}

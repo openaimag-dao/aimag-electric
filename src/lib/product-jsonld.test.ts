@@ -34,6 +34,20 @@ const product: ProductDetailDTO = {
 };
 
 describe("product search markup", () => {
+  it("publishes the visible characteristics and names the shop as the seller", () => {
+    const { productLd } = buildProductJsonLd(
+      {
+        ...product,
+        specGroups: [{ title: "Основные", rows: [{ label: "Материал", value: "медь" }] }],
+      },
+      null
+    );
+    expect(productLd).toMatchObject({
+      additionalProperty: [{ "@type": "PropertyValue", name: "Материал", value: "медь" }],
+      offers: { seller: { "@id": `${siteConfig.url}/#organization` } },
+    });
+  });
+
   it("publishes the real image, public price, product URL and full description", () => {
     const { productLd } = buildProductJsonLd(product, null);
     expect(productLd!.image).toEqual([`${siteConfig.url}/products/vvg.jpg`]);
