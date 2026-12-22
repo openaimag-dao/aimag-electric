@@ -165,9 +165,15 @@ function buildSlots(query: Token[], synonyms: Token[][][]): Slot[] {
     if (best) {
       const b = best as { len: number; group: Token[][]; phrase: number };
       const original = query.slice(i, i + b.len);
+      const phrase = b.group[b.phrase];
+      // A typo matched the phrase ("автамат" ≈ "автомат"): search the correct
+      // spelling at full weight too, or short synonyms ("ва" — also the unit in
+      // "5ВА") would outrank the products the user actually meant.
+      const typoFix = phrase.some((p, k) => p.t !== original[k].t);
       slots.push({
         alts: [
           { toks: original, mult: 1 },
+          ...(typoFix ? [{ toks: phrase, mult: 1 }] : []),
           ...b.group.filter((_, pi) => pi !== b.phrase).map((toks) => ({ toks, mult: 0.6 })),
         ],
       });

@@ -5,17 +5,30 @@ import * as React from "react";
 import { ProductCard } from "@/components/catalog/product-card";
 import { useRecentlyViewed } from "@/components/recently-viewed/recently-viewed-provider";
 import { getProductsByIds } from "@/server/actions/product-lookup-actions";
+import { cn } from "@/lib/utils";
 import type { CatalogProduct } from "@/types/catalog";
 
-/** Horizontal "recently viewed" strip — excludes the product currently open, hides itself when empty. */
-export function RecentlyViewedSection({ excludeProductId }: { excludeProductId?: string }) {
+/**
+ * "Recently viewed" grid — excludes the product currently open (or the ones
+ * already listed on the page, e.g. in the cart), hides itself when empty.
+ */
+export function RecentlyViewedSection({
+  excludeProductId,
+  excludeProductIds,
+  className,
+}: {
+  excludeProductId?: string;
+  excludeProductIds?: string[];
+  className?: string;
+}) {
   const { ids } = useRecentlyViewed();
   const [products, setProducts] = React.useState<CatalogProduct[] | null>(null);
 
-  const lookupIds = React.useMemo(
-    () => ids.filter((id) => id !== excludeProductId).slice(0, 8),
-    [ids, excludeProductId]
-  );
+  const excludeKey = [excludeProductId ?? "", ...(excludeProductIds ?? [])].join(",");
+  const lookupIds = React.useMemo(() => {
+    const skip = new Set(excludeKey.split(","));
+    return ids.filter((id) => !skip.has(id)).slice(0, 8);
+  }, [ids, excludeKey]);
 
   React.useEffect(() => {
     if (lookupIds.length === 0) {
@@ -34,7 +47,7 @@ export function RecentlyViewedSection({ excludeProductId }: { excludeProductId?:
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="border-t border-border pt-12">
+    <section className={cn("border-t border-border pt-12", className)}>
       <h2 className="font-display text-2xl font-bold tracking-tight text-primary">
         Недавно просмотренные
       </h2>

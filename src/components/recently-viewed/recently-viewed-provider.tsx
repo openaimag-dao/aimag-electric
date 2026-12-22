@@ -28,20 +28,31 @@ function readStorage(): string[] {
   }
 }
 
+/** Recorded-this-visit ids first, then the stored trail — deduped and capped. */
+export function mergeIds(first: string[], rest: string[]): string[] {
+  return [...first, ...rest.filter((id) => !first.includes(id))].slice(0, MAX_RECENTLY_VIEWED);
+}
+
 /** Недавно просмотренные товары — только на клиенте (localStorage), без входа в аккаунт. */
 export function RecentlyViewedProvider({ children }: { children: React.ReactNode }) {
   const [ids, setIds] = React.useState<string[]>([]);
-  const hydrated = React.useRef(false);
+  const [hydrated, setHydrated] = React.useState(false);
 
   React.useEffect(() => {
-    setIds(readStorage());
-    hydrated.current = true;
+    // Children's effects run first: a product page has already recorded itself
+    // by now, so merge the stored trail behind it instead of overwriting it.
+    setIds((prev) => mergeIds(prev, readStorage()));
+    setHydrated(true);
   }, []);
 
   React.useEffect(() => {
-    if (!hydrated.current) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  }, [ids]);
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch {
+      /* storage full or blocked — the trail just isn't kept */
+    }
+  }, [ids, hydrated]);
 
   const record = React.useCallback((productId: string) => {
     setIds((prev) =>
