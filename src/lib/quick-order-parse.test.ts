@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseSkuLines } from "./quick-order-parse";
+import { parsePastedSpec, parseSkuLines } from "./quick-order-parse";
 
 describe("parseSkuLines", () => {
   it("parses SKU + quantity separated by whitespace", () => {
@@ -48,5 +48,27 @@ describe("parseSkuLines", () => {
   it("caps at 200 lines", () => {
     const text = Array.from({ length: 250 }, (_, i) => `SKU-${i} 1`).join("\n");
     expect(parseSkuLines(text)).toHaveLength(200);
+  });
+});
+
+describe("parsePastedSpec", () => {
+  it("reads Excel rows with a row number, name, article, qty and unit", () => {
+    const [line] = parsePastedSpec("1\tАвтомат ВА47-29 1P 16А\tAVT-1039\t5\tшт");
+    expect(line.qty).toBe(5);
+    expect(line.candidates[0]).toBe("AVT-1039");
+    expect(line.candidates).toContain("Автомат ВА47-29 1P 16А");
+  });
+
+  it("keeps numeric articles and decimal quantities", () => {
+    const [line] = parsePastedSpec("889\t2,5");
+    expect(line.candidates).toEqual(["889"]);
+    expect(line.qty).toBe(2.5);
+  });
+
+  it("falls back to plain 'article qty' lines", () => {
+    const lines = parsePastedSpec("KAB-1001 10\n\nPRO-1016");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ candidates: ["KAB-1001"], qty: 10 });
+    expect(lines[1]).toMatchObject({ candidates: ["PRO-1016"], qty: 1 });
   });
 });

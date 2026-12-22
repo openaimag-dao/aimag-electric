@@ -36,3 +36,67 @@ export function parseSkuLines(text: string): ParsedSkuLine[] {
     })
     .filter((l) => l.sku.length > 0);
 }
+
+export interface PastedSpecLine {
+  raw: string;
+  /** Cells/tokens that might be the article number, most likely first. */
+  candidates: string[];
+  qty: number;
+}
+
+const NUM_RE = /^\d+([.,]\d+)?$/;
+
+/**
+ * A list pasted straight from Excel/1C/a PDF: rows of tab-separated cells such
+ * as "1 ⇥ Автомат ВА47-29 ⇥ AVT-1039 ⇥ 5 ⇥ шт", or plain "KAB-1001 10" lines.
+ * Every cell except the quantity is offered as an article candidate, because
+ * the article column differs from file to file (and some articles are numbers).
+ */
+export function parsePastedSpec(text: string): PastedSpecLine[] {
+  const out: PastedSpecLine[] = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const raw = rawLine.trim();
+    if (!raw) continue;
+    if (out.length >= MAX_LINES) break;
+    if (!rawLine.includes("\t")) {
+      const [line] = parseSkuLines(raw);
+      if (!line) continue;
+      const tokens = line.sku.split(/\s+/).filter((t) => t.length >= 2);
+      out.push({ raw, candidates: unique([line.sku, ...tokens]), qty: line.qty });
+      continue;
+    }
+    const cells = rawLine
+      .split("\t")
+      .map((c) => c.trim())
+      .filter(Boolean);
+    // A leading row number ("1", "2.") is not a quantity or an article.
+    const body = cells.length >= 3 && /^\d{1,3}\.?$/.test(cells[0]) ? cells.slice(1) : cells;
+    let qtyIndex = -1;
+    for (let i = body.length - 1; i >= 1; i--) {
+      if (NUM_RE.test(body[i])) {
+        qtyIndex = i;
+        break;
+      }
+    }
+    const qty = qtyIndex >= 0 ? Number(body[qtyIndex].replace(",", ".")) : 1;
+    const candidates = body.filter((c, i) => i !== qtyIndex && c.length >= 2 && c.length <= 60);
+    if (candidates.length === 0) continue;
+    // Article-looking cells (letters+digits, no spaces) before long names.
+    candidates.sort((a, b) => articleScore(b) - articleScore(a));
+    out.push({ raw, candidates: unique(candidates), qty: qty > 0 ? qty : 1 });
+  }
+  return out;
+}
+
+function articleScore(cell: string): number {
+  let s = 0;
+  if (!/\s/.test(cell)) s += 2;
+  if (/\d/.test(cell)) s += 1;
+  if (/[-_/.]/.test(cell)) s += 1;
+  if (cell.length > 30) s -= 2;
+  return s;
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
