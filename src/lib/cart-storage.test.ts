@@ -40,4 +40,10 @@ describe("stored cart recovery", () => {
     const line = { ...item, qty: 1.5, note: "Проверить аналог" };
     expect(parseStoredCart(JSON.stringify([line]))).toEqual([line]);
   });
+
+  it("keeps the line photo and accepts lines saved before photos existed", () => {
+    const withPhoto = { ...item, image: "/product-photos/wago-282-821-photo.webp" };
+    expect(parseStoredCart(JSON.stringify([withPhoto]))).toEqual([withPhoto]);
+    expect(parseStoredCart(JSON.stringify([item]))).toEqual([item]);
+  });
 });

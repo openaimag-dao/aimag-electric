@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AddToCartWithQty } from "@/components/cart/add-to-cart-with-qty";
 import { ProductThumbnail } from "@/components/catalog/product-thumbnail";
 import { cardSpecs } from "@/lib/card-specs";
+import { InCartNote } from "@/components/cart/in-cart-note";
 import { ProductPrice } from "@/components/catalog/product-price";
 import { AvailabilityBadge } from "@/components/catalog/availability-badge";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
@@ -157,8 +158,10 @@ export function ProductCard({
             title: product.title,
             unit: product.unit,
             priceTenge: product.companyPriceTenge ?? product.price,
+            image: product.imageIsExample ? null : (product.image ?? null),
           }}
         />
+        <InCartNote productId={product.id} unit={product.unit} />
         {/* On phones the photo and the title already open the product. */}
         {grid && (
           <div className="hidden gap-2 sm:flex">

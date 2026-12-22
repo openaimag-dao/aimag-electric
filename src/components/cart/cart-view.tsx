@@ -14,6 +14,18 @@ import {
 } from "@/components/cart/cart-paste-list";
 import { CartTools } from "@/components/cart/cart-tools";
 import { QuantityInput } from "@/components/catalog/quantity-input";
+import { ProductThumbnail } from "@/components/catalog/product-thumbnail";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatTenge } from "@/lib/money";
 import { pluralPositions } from "@/lib/plural";
@@ -52,26 +64,70 @@ export function CartView() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-primary">{items.length}</span>{" "}
-            {pluralPositions(items.length)} в спецификации
-          </p>
+          <div className="flex items-center justify-between gap-3 sm:justify-start">
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-primary">{items.length}</span>{" "}
+              {pluralPositions(items.length)} в спецификации
+            </p>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-xs text-muted-foreground hover:text-red-600"
+                  aria-label="Очистить корзину"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                  Очистить
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Очистить корзину?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Все позиции ({items.length}) будут удалены. Перед этим можно скачать
+                    спецификацию в Excel.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Отмена</AlertDialogCancel>
+                  <AlertDialogAction onClick={clear}>Очистить</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
           <CartTools items={items} />
         </div>
+
         <CartPasteList state={paste} onChange={setPaste} />
         {items.map((item) => (
           <div
             key={item.productId}
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
               <Link
                 href={`/catalog/${item.slug}`}
-                className="font-medium text-primary hover:text-signal-700"
+                aria-hidden
+                tabIndex={-1}
+                className="size-14 shrink-0 overflow-hidden rounded-lg border border-border"
               >
-                {item.title}
+                <ProductThumbnail
+                  categorySlug=""
+                  imageUrl={item.image}
+                  alt=""
+                  size="sm"
+                  className="h-full w-full"
+                />
               </Link>
-              <p className="mt-0.5 font-mono text-xs text-muted-foreground">Арт. {item.sku}</p>
+              <div className="min-w-0">
+                <Link
+                  href={`/catalog/${item.slug}`}
+                  className="font-medium text-primary hover:text-signal-700"
+                >
+                  {item.title}
+                </Link>
+                <p className="mt-0.5 font-mono text-xs text-muted-foreground">Арт. {item.sku}</p>
+              </div>
             </div>
 
             <div className="flex items-center gap-4">
