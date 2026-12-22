@@ -113,6 +113,10 @@ export const productLandings: ProductLanding[] = [
     ],
     related: [
       {
+        href: "/blog/armatura-podvesnogo-izolyatora-girlyanda",
+        label: "Из чего собирают гирлянду",
+      },
+      {
         href: "/blog/izolyatory-vl-shtyrevye-i-podvesnye",
         label: "Штыревые и подвесные изоляторы: чем отличаются",
       },
@@ -172,6 +176,10 @@ export const productLandings: ProductLanding[] = [
       },
     ],
     related: [
+      {
+        href: "/blog/prohodnye-i-opornye-izolyatory-rasshifrovka",
+        label: "Расшифровка марок ИП, ИПУ, ИО, ИОР",
+      },
       { href: "/blog/kupit-izolyatory-kazakhstan", label: "Как подобрать и заказать изоляторы" },
       { href: "/produkciya/shiny-ad31", label: "Шины АД31 и медные шины" },
       { href: "/catalog?cat=izolyatory-armatura", label: "Все изоляторы и арматура" },
@@ -226,6 +234,10 @@ export const productLandings: ProductLanding[] = [
       },
     ],
     related: [
+      {
+        href: "/blog/zazhimy-dlya-provodov-vl-kak-vybrat",
+        label: "Как выбрать зажим для провода ВЛ",
+      },
       { href: "/produkciya/zazhimy-natyazhnye-podderzhivayushchie", label: "Зажимы НБ, НС и ПГН" },
       { href: "/produkciya/nakonechniki-kabelnye", label: "Кабельные наконечники и гильзы" },
       { href: "/catalog?cat=izolyatory-armatura", label: "Вся линейная арматура" },
@@ -277,6 +289,10 @@ export const productLandings: ProductLanding[] = [
       },
     ],
     related: [
+      {
+        href: "/blog/zazhimy-dlya-provodov-vl-kak-vybrat",
+        label: "Как выбрать зажим для провода ВЛ",
+      },
       { href: "/produkciya/izolyatory-vl", label: "Подвесные и штыревые изоляторы" },
       { href: "/produkciya/scepnaya-armatura-vl", label: "Сцепная арматура: серьги, ушки, звенья" },
       { href: "/produkciya/zazhimy-soedinitelnye-plashechnye", label: "Соединительные зажимы" },
@@ -330,6 +346,10 @@ export const productLandings: ProductLanding[] = [
       },
     ],
     related: [
+      {
+        href: "/blog/armatura-podvesnogo-izolyatora-girlyanda",
+        label: "Из чего собирают гирлянду",
+      },
       { href: "/produkciya/izolyatory-vl", label: "Изоляторы ПС, ПСД, ТФ и ШФ" },
       {
         href: "/blog/izolyatory-vl-shtyrevye-i-podvesnye",
@@ -551,6 +571,10 @@ export const productLandings: ProductLanding[] = [
       },
     ],
     related: [
+      {
+        href: "/blog/kontaktor-cjx2-po-moshchnosti-dvigatelya",
+        label: "Таблица: CJX2 по мощности двигателя",
+      },
       {
         href: "/blog/kontaktor-ili-magnitnyy-puskatel",
         label: "Контактор или магнитный пускатель",
