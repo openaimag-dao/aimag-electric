@@ -7,5 +7,9 @@
  */
 export const productPhotoOverrides: Record<string, string[]> = {
   // Клемма WAGO 282-821: фото с маркировкой «WAGO 282», вторым — чертёж производителя с размерами.
-  "2762": ["/product-photos/wago-282-821.webp", "/product-photos/wago-282-821-dimensions.webp"],
+  "2762": ["/product-photos/wago-282-821-photo.webp", "/product-photos/wago-282-821.webp"],
+  // Расцепитель GE Tele L (к автомату TELE-2) — фото производителя.
+  "1478": ["/product-photos/tele-l2.webp"],
+  // Устройство индикации и регистрации УИР-12 — фото производителя.
+  "ALG-0156": ["/product-photos/uir-12.webp"],
 };
