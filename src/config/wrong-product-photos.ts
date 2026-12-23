@@ -42,9 +42,8 @@ export const WRONG_PHOTO_SKUS = new Set<string>([
  * A photo of another catalog cable with the right number of cores, shown in
  * place of the wrong one and labelled «Фото для примера» (never the product's
  * own photo: not in JSON-LD, previews or the image sitemap). Picked by eye on
- * 23.12.2026 from the catalog's own photos. SKUs not listed here (armoured
- * АВБбШв/ВбБШв, КГВг 7×1, АППВ 2×4, АВВГ 3×16+1×10) have no fitting photo yet
- * and keep the category icon.
+ * 23.12.2026 from the catalog's own photos. Only КГВг 7×1 (2311) has no fitting
+ * photo yet and keeps the category icon.
  */
 const BLOB = "https://tz453cekiz72u5cr.public.blob.vercel-storage.com/product-images/migrated";
 const THREE_CORE = `${BLOB}/eac69cda3198a5d9cee4.webp`; // ВВГнг(А)-LS 3×4 (ALG-1275)
@@ -74,4 +73,10 @@ export const WRONG_PHOTO_EXAMPLES: Record<string, string> = {
   "2277": SINGLE_CORE,
   "2282": SINGLE_CORE,
   "2295": SINGLE_CORE,
+  // Found by image search on 23.12.2026, no watermark, core count checked by eye.
+  "2290": "/product-photos/avbbshv-5-core.webp", // АВБбШв 5×4 — 5 алюминиевых жил, броня
+  "2298": "/product-photos/avbbshv-3-core.webp", // АВБбШВ 3×16 — 3 алюминиевые жилы, броня
+  "2304": "/product-photos/vbbshv-3-core.webp", // ВбБШвнг-LS 3×2,5 — 3 медные жилы, броня
+  "ALG-1315": "/product-photos/appv-2-core.webp", // АППВ 2×4 — плоский, 2 алюминиевые жилы
+  "ALG-1322": "/product-photos/avvg-4-core.webp", // АВВГ 3×16+1×10 — 4 алюминиевые жилы
 };
