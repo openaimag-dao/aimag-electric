@@ -17,6 +17,14 @@ export function productGuides(title: string): { href: string; label: string }[] 
     ];
   if (/(^|[^А-ЯЁ])КТП($|[^А-ЯЁ])/u.test(name))
     return [{ href: "/blog/kupit-ktp-kazakhstan", label: "Опросный лист для комплектации КТП" }];
+  if (/ТРАНСФ\S* ?ТОКА|(^| )(ТОЛ|ТПОЛ|ТПЛ|ТЛО|ТШП|ТШЛ)[- ]/u.test(name))
+    return [
+      {
+        href: "/blog/pryamoe-ili-transformatornoe-podklyuchenie-schetchika",
+        label: "Прямое или трансформаторное подключение счётчика",
+      },
+    ];
+  if (/НАПРЯЖ/u.test(name)) return [];
   if (/ТРАНСФОРМАТОР/u.test(name))
     return [
       {
