@@ -21,7 +21,7 @@ import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
 import type { Availability } from "@/types/catalog";
 import type { ProductDocument, ProductReview, SpecGroup } from "@/types/product-detail";
 import type { ProductWithRelations } from "@/server/repositories/types";
-import { WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
+import { WRONG_PHOTO_EXAMPLES, WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
 
 const badgeLabels: Record<ProductBadge, "Хит" | "Новинка" | "Со склада"> = {
   HIT: "Хит",
@@ -107,6 +107,14 @@ function productImages(p: ProductForCatalog): string[] {
   return own.length > 0 ? own : (productPhotoOverrides[p.sku] ?? []);
 }
 
+/** The card/hero image: the product's own photo, or a vetted example for a known wrong one. */
+function cardImage(p: ProductForCatalog): { image: string | null; imageIsExample?: boolean } {
+  const own = productImages(p)[0];
+  if (own) return { image: own };
+  const example = WRONG_PHOTO_EXAMPLES[p.sku];
+  return example ? { image: example, imageIsExample: true } : { image: null };
+}
+
 /** Every attribute value, stringified — feeds the catalog's dynamic facets (see buildFacets). */
 function attrBag(attrs: Map<string, string | number | boolean>): Record<string, string | number> {
   const bag: Record<string, string | number> = {};
@@ -138,7 +146,7 @@ export function toCatalogDTO(p: ProductForCatalog): CatalogProductDTO {
     createdAt: p.createdAt.toISOString().slice(0, 10),
     popularity: p.popularity,
     badge: p.badge ? badgeLabels[p.badge] : undefined,
-    image: productImages(p)[0] ?? null,
+    ...cardImage(p),
   };
 }
 
