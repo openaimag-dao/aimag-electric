@@ -47,6 +47,15 @@ const index = buildSearchIndex(products, DEFAULT_SYNONYM_GROUPS);
 const ids = (q: string) => search(index, q).ids;
 
 describe("search engine", () => {
+  it("finds sizes while the last number is still being typed", () => {
+    expect(ids("ввг 3х2")).toContain("vvg325");
+    expect(ids("ввг 3х")).toEqual(expect.arrayContaining(["vvg325", "vvg315"]));
+    expect(ids("ввг 3")).toEqual(expect.arrayContaining(["vvg325", "vvg315"]));
+    // the exact size still comes first, and a finished size stays exact
+    expect(ids("ввг 3х1,5")[0]).toBe("vvg315");
+    expect(ids("ввг 3х2,5")).not.toContain("vvg315");
+  });
+
   it("a typo in a synonym phrase still ranks the meant products first (автамат)", () => {
     const r = ids("автамат");
     expect(r.slice(0, 4).sort()).toEqual(["a16", "a16b", "a25", "uzo"].sort());

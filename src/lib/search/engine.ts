@@ -230,14 +230,41 @@ interface Scored {
   matchedSlots: number;
 }
 
-function scoreDocs(index: SearchIndex, query: Token[], requireAll: boolean): Scored[] {
+/**
+ * The last number of a query may still be being typed: "ввг 3х2" on the way
+ * to "3х2,5", "ввг 3х" on the way to any 3-core size. Besides an exact match
+ * it then also matches sizes it starts ("3×2" → "3×2.5", "3×25"; "3" →
+ * "3×…"), scored below an exact match.
+ */
+function sizePrefixCandidates(q: Token, vocab: Map<string, number>): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!q.num || !/^\d+(?:\.\d+)?(?:×\d+(?:\.\d+)?)*$/.test(q.t)) return out;
+  const stem = q.t.includes("×") ? q.t : `${q.t}×`;
+  for (const v of vocab.keys()) {
+    if (v === q.t || !v.startsWith(stem)) continue;
+    const rest = v.slice(q.t.length);
+    if (/^[\d.×]/.test(rest)) out.set(v, 1.5);
+  }
+  return out;
+}
+
+function scoreDocs(
+  index: SearchIndex,
+  query: Token[],
+  requireAll: boolean,
+  lastIsPartial = false
+): Scored[] {
   const slots = buildSlots(query, index.synonyms);
+  const partialTok = lastIsPartial ? query[query.length - 1] : null;
   const pairs = markPairs(query);
   const cache = new Map<string, Map<string, number>>();
   const cand = (t: Token) => {
     let c = cache.get(t.t);
     if (!c) {
       c = candidates(t, index.vocab);
+      if (t === partialTok) {
+        for (const [v, sc] of sizePrefixCandidates(t, index.vocab)) if (!c.has(v)) c.set(v, sc);
+      }
       cache.set(t.t, c);
     }
     return c;
@@ -306,8 +333,13 @@ function runLiteral(index: SearchIndex, query: string): { ids: string[]; exactSk
     sku.length >= 4 && /\d/.test(sku) && !/\s/.test(query.trim())
       ? index.docs.filter((d) => d.skuNorm.startsWith(sku))
       : [];
-  const tokens = tokenize(query);
-  const scored = scoreDocs(index, tokens, true);
+  // "ввг 3х" — a size cut off after its separator: search "3" as a size prefix.
+  const cut = /\d\s*[xх×*]\s*$/i.test(query);
+  const tokens = tokenize(cut ? query.replace(/\s*[xх×*]\s*$/i, "") : query);
+  const last = tokens[tokens.length - 1];
+  // Only once there is a word before it ("ввг 3"), so a bare "3" stays exact.
+  const lastIsPartial = tokens.length > 1 && Boolean(last?.num) && !/\s$/.test(query);
+  const scored = scoreDocs(index, tokens, true, lastIsPartial);
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const d of [...skuPrefix, ...scored.map((s) => s.doc)]) {
