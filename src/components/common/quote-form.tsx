@@ -19,6 +19,7 @@ import { captureCampaignAttribution } from "@/lib/campaign-attribution";
 import { TurnstileWidget } from "@/components/common/turnstile-widget";
 import { QuoteTrustBadges } from "@/components/common/quote-trust-badges";
 import type { CartItem } from "@/types/cart";
+import { formatKzPhone } from "@/lib/phone";
 
 interface UploadedAttachment {
   title: string;
@@ -62,6 +63,7 @@ export function QuoteForm({
     handleSubmit,
     reset,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<QuoteInput>({
     // Item lines are props, not registered inputs. Include them before validation
@@ -247,7 +249,9 @@ export function QuoteForm({
             placeholder="+7 ___ ___ __ __"
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? fieldId("phone-error") : undefined}
-            {...register("phone")}
+            {...register("phone", {
+              onBlur: (event) => setValue("phone", formatKzPhone(event.target.value)),
+            })}
           />
           {errors.phone && (
             <p id={fieldId("phone-error")} className="text-xs text-red-600">
