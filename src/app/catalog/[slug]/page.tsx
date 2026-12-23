@@ -14,6 +14,8 @@ import { landingService, productService } from "@/server/services";
 import { landingForProduct } from "@/config/product-landings";
 import { buildProductJsonLd, averageRating, productImageUrls } from "@/lib/product-jsonld";
 import { formatTenge, tiynToTenge } from "@/lib/money";
+import { decodeMark, searchName } from "@/lib/mark-decoder";
+import { cableFamilyPage } from "@/lib/product-family";
 import { productGuides } from "@/lib/product-guides";
 import { currentUser } from "@/server/auth/session";
 import { companyAdminRepository, companyPriceAdminRepository } from "@/server/repositories/admin";
@@ -51,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!product) return { title: "Товар не найден" };
 
   const priceText = product.price !== null ? `от ${formatTenge(product.price)}` : "цена по запросу";
-  const title = productSeoTitle(product.title);
+  const title = productSeoTitle(searchName(product.title));
   const brand =
     product.manufacturer && product.manufacturer.toLowerCase() !== "без бренда"
       ? `, ${product.manufacturer}`
@@ -103,6 +105,10 @@ export default async function ProductPage({ params }: PageProps) {
   ]);
   const landingSlug = landingForProduct(product.title, product.categorySlug)?.slug;
   const landing = landings.find((item) => item.slug === landingSlug);
+  const family = landing
+    ? { href: `/produkciya/${landing.slug}`, name: landing.name }
+    : cableFamilyPage(product.title, product.categorySlug);
+  const markRows = decodeMark(product.title);
   const avgRating = averageRating(product.reviews);
   const guides = productGuides(product.title);
 
@@ -139,6 +145,7 @@ export default async function ProductPage({ params }: PageProps) {
   const docsRequestMessage = `Прошу уточнить наличие паспорта, сертификатов и инструкций для «${product.title}», артикул ${product.sku}, и предоставить доступные документы на предлагаемую модель.`;
   const sections = [
     ...(hasDescription ? [{ id: "description", label: "Описание" }] : []),
+    ...(markRows.length ? [{ id: "mark", label: "Расшифровка" }] : []),
     ...(guides.length ? [{ id: "guides", label: "Как выбрать" }] : []),
     { id: "specs", label: "Характеристики" },
     ...(hasDocuments ? [{ id: "documents", label: "Документы" }] : []),
@@ -204,14 +211,14 @@ export default async function ProductPage({ params }: PageProps) {
               >
                 {product.category}
               </Link>
-              {landing && (
+              {family && (
                 <>
                   {" · "}
                   <Link
-                    href={`/produkciya/${landing.slug}`}
+                    href={family.href}
                     className="inline-block py-3 text-steel-700 underline-offset-2 hover:text-signal-700 hover:underline sm:py-0"
                   >
-                    {landing.name}
+                    {family.name}
                   </Link>
                 </>
               )}
@@ -269,6 +276,28 @@ export default async function ProductPage({ params }: PageProps) {
                   <p key={i}>{para}</p>
                 ))}
               </div>
+            </section>
+          )}
+
+          {markRows.length > 0 && (
+            <section id="mark" className="scroll-mt-32">
+              <h2 className="font-display text-xl font-bold text-primary">Расшифровка марки</h2>
+              <dl className="mt-4 divide-y divide-border rounded-xl border border-border bg-card text-sm">
+                {markRows.map(([part, meaning]) => (
+                  <div key={part} className="grid grid-cols-[7.5rem_1fr] gap-3 px-4 py-2.5">
+                    <dt className="font-medium text-primary [overflow-wrap:anywhere]">{part}</dt>
+                    <dd className="text-steel-700">{meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+              {family && (
+                <Link
+                  href={family.href}
+                  className="mt-3 inline-block py-1.5 text-sm font-medium text-signal-700 hover:underline"
+                >
+                  {family.name}: все позиции и цены →
+                </Link>
+              )}
             </section>
           )}
 
