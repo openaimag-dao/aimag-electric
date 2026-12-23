@@ -52,6 +52,13 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
   const { filters, update, toggle, toggleNum, toggleAttr, selectCategory, commit, isPending } =
     useCatalogFilters();
   const active = activeFilterCount(filters);
+  // "Сменить" opens the full category list for the category it was pressed in;
+  // navigating to another category collapses it again by itself.
+  const [categoriesOpenFor, setCategoriesOpenFor] = React.useState<string | null>(null);
+  const allCategoriesShown =
+    categoriesOpenFor !== null && categoriesOpenFor === filters.categories[0];
+  const setAllCategoriesShown = (open: boolean) =>
+    setCategoriesOpenFor(open ? (filters.categories[0] ?? null) : null);
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -88,22 +95,45 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           <AccordionItem value="categories">
             <AccordionTrigger>Категории</AccordionTrigger>
             <AccordionContent>
-              {filters.categories.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => selectCategory(null)}
-                  className="mb-1 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
-                >
-                  ← Все категории
-                </button>
+              {filters.categories.length > 0 && !allCategoriesShown ? (
+                // A category is picked: show it in one line so the filters that
+                // matter inside it (current, poles…) are not pushed below the fold.
+                <div className="flex items-center justify-between gap-2 rounded-md bg-signal/10 px-3 py-2">
+                  <span className="min-w-0 text-sm font-medium text-primary">
+                    {facets.categories.find((c) => c.value === filters.categories[0])?.label ??
+                      filters.categories[0]}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAllCategoriesShown(true)}
+                    className="inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-signal-700 hover:underline"
+                  >
+                    Сменить
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {filters.categories.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => selectCategory(null)}
+                      className="mb-1 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-signal-700 hover:underline"
+                    >
+                      ← Все категории
+                    </button>
+                  )}
+                  <FacetCheckboxList
+                    mode="single"
+                    options={facets.categories}
+                    selected={filters.categories}
+                    onToggle={(v) => {
+                      setAllCategoriesShown(false);
+                      selectCategory(v);
+                    }}
+                    collapseAfter={8}
+                  />
+                </>
               )}
-              <FacetCheckboxList
-                mode="single"
-                options={facets.categories}
-                selected={filters.categories}
-                onToggle={(v) => selectCategory(v)}
-                collapseAfter={8}
-              />
             </AccordionContent>
           </AccordionItem>
         )}
