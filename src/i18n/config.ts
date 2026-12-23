@@ -24,6 +24,8 @@ export const translatedPaths = [
   "/produkciya/izolyatory-opornye",
   "/produkciya/kabel-vvgng",
   "/produkciya/provod-as",
+  "/produkciya/silovye-transformatory",
+  "/produkciya/transformatory-toka",
   "/produkciya/traversy-tm",
   "/produkciya/stojki-sv",
   "/produkciya/transformatory-tmg",

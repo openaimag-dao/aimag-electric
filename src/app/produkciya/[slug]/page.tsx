@@ -11,6 +11,7 @@ import { formatTenge } from "@/lib/money";
 import { catalogService, landingService } from "@/server/services";
 import { ProductCard } from "@/components/catalog/product-card";
 import { BuyingFacts } from "@/components/common/buying-facts";
+import { PowerPriceTable } from "@/components/common/power-price-table";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
@@ -124,6 +125,19 @@ export default async function ProductLandingPage({ params }: PageProps) {
       </div>
 
       <div className="container py-8">
+        {landing.powerPrices && (
+          <PowerPriceTable
+            products={products}
+            labels={{
+              heading: "Цены на ТМГ и ТСЛ по мощности",
+              power: "Мощность, кВА",
+              oil: "ТМГ масляный",
+              dry: "ТСЛ сухой",
+              onRequest: "по запросу",
+              note: "Цены каталога с НДС 16% за штуку, без доставки. Если исполнений несколько, показана меньшая цена.",
+            }}
+          />
+        )}
         <h2 className="font-display text-xl font-semibold text-primary">Позиции каталога</h2>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {products.slice(0, CARD_LIMIT).map((product, i) => (

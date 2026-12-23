@@ -1,6 +1,13 @@
 import type { TranslationUi } from "@/config/translated-page";
 
 export const enUi: TranslationUi = {
+  powerPrices: {
+    heading: "TMG and TSL prices by rated power",
+    power: "Power, kVA",
+    oil: "TMG, oil",
+    dry: "TSL, dry",
+    note: "Catalog prices per piece including 16% VAT, delivery not included. If there are several versions, the lower price is shown.",
+  },
   notFoundTitle: "Page not found",
   notFoundText: "The link may be out of date. Check the address or go back to the homepage.",
   toHome: "Go to homepage",

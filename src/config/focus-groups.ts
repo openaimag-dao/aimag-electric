@@ -56,9 +56,11 @@ export const focusGroups: FocusGroup[] = [
     name: "Трансформаторы",
     href: "/catalog?cat=transformatory",
     links: [
+      { href: "/produkciya/silovye-transformatory", label: "Силовые трансформаторы: цены" },
       { href: "/produkciya/transformatory-tmg", label: "Масляные трансформаторы ТМГ" },
       { href: "/produkciya/suhie-transformatory-tsl", label: "Сухие трансформаторы ТСЛ" },
       { href: "/produkciya/transformatornye-podstancii-ktp", label: "Подстанции КТП" },
+      { href: "/produkciya/transformatory-toka", label: "Трансформаторы тока" },
       { href: "/produkciya/transformatory-toka-tol", label: "Трансформаторы тока ТОЛ" },
       {
         href: "/produkciya/transformatory-toka-tpol-tzlm",
