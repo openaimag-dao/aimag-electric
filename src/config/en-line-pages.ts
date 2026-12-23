@@ -51,7 +51,7 @@ export const enLinePages: TranslatedPage[] = [
     name: "TM crossarms",
     title: "TM-1 to TM-24 crossarms for overhead line poles, Kazakhstan",
     description:
-      "Galvanised TM-1 to TM-24 (ТМ) crossarms for 6–10 kV concrete poles, standard design 3.407.1-143. Prices excluding VAT, delivery across Kazakhstan.",
+      "Galvanised TM-1 to TM-24 (ТМ) crossarms for 6–10 kV concrete poles, standard design 3.407.1-143. Catalog prices, delivery across Kazakhstan.",
     h1: "TM crossarms for 6–10 kV overhead line poles",
     intro:
       "A crossarm is a steel structure fixed to the pole. It carries the insulators, which keep the conductors at the right distance from each other and from the pole.",
@@ -82,7 +82,7 @@ export const enLinePages: TranslatedPage[] = [
       },
       {
         q: "How much does a TM crossarm cost?",
-        a: "For some types the price per piece excluding VAT is shown in the list on this page. We quote the others on request: the price depends on the type, quantity and delivery city.",
+        a: "For some types the price per piece is shown in the list on this page. We quote the others on request: the price depends on the type, quantity and delivery city.",
       },
     ],
     cta: cta("TM crossarms", "Type", "Pole type"),
@@ -92,7 +92,7 @@ export const enLinePages: TranslatedPage[] = [
     name: "SV concrete poles",
     title: "SV95, SV105, SV110, SV164 concrete poles — Kazakhstan",
     description:
-      "SV95, SV105, SV110 and SV164 (СВ) reinforced concrete poles for 0.4–10 kV overhead lines. How to read the type, prices excluding VAT, delivery.",
+      "SV95, SV105, SV110 and SV164 (СВ) reinforced concrete poles for 0.4–10 kV overhead lines. How to read the type, catalog prices, delivery.",
     h1: "SV95, SV105, SV110 and SV164 reinforced concrete poles",
     intro:
       "An SV pole is the base of a reinforced concrete support of an overhead line. Crossarms, stays and earthing are fixed to it.",
@@ -129,7 +129,7 @@ export const enLinePages: TranslatedPage[] = [
     name: "Steel parts for line poles",
     title: "Pole stays, clamps and plates for overhead lines — Shymkent",
     description:
-      "OT-4 stays, X-33 and X-42 pole clamps, OG plates, ties, P-3i and ATs-1 slabs, ZP-1 earthing conductors for overhead line poles. Prices excluding VAT.",
+      "OT-4 stays, X-33 and X-42 pole clamps, OG plates, ties, P-3i and ATs-1 slabs, ZP-1 earthing conductors for overhead line poles. Catalog prices.",
     h1: "Stays, clamps, plates and slabs for overhead line poles",
     intro:
       "These parts hold the support together: they fix the crossarm to the pole, brace angle and anchor supports, anchor them in the ground and earth them.",
@@ -482,5 +482,182 @@ export const enLinePages: TranslatedPage[] = [
       },
     ],
     cta: cta("busbars", "Material", "Dimensions, mm"),
+  },
+  {
+    path: "/produkciya/izolyatory-podvesnye",
+    name: "PS and PSD suspension insulators",
+    title: "PS-70, PSD-70, PS-120 suspension insulators, Kazakhstan",
+    description:
+      "PS-70E, PSD-70E and PS-120B glass suspension insulators and LK 70/35 polymer insulators: catalog prices and designations. Shymkent, delivery in Kazakhstan.",
+    h1: "PS, PSD and LK suspension insulators",
+    intro:
+      "A suspension insulator holds the conductor of an overhead line. Glass discs are assembled into a string, while one LK polymer insulator replaces a whole string.",
+    content: [
+      h2(READ),
+      table(
+        ["Designation", "Meaning"],
+        ["PS-70E (ПС-70Е)", "glass suspension insulator, mechanical load 70 kN"],
+        ["PSD-70E (ПСД-70Е)", "the same with a double skirt, for areas with polluted air"],
+        ["PS-120B (ПС-120Б)", "glass suspension insulator, 120 kN"],
+        ["LK 70/35 (ЛК)", "polymer line insulator, 70 kN, for a 35 kV line"]
+      ),
+      note(
+        "The number in PS and PSD is the load, not the voltage. The number of discs in the string provides the required voltage."
+      ),
+      h2(ORDER),
+      list(
+        "Insulator type and total quantity.",
+        "Line voltage and the number of insulators per string in the project.",
+        "Whether you need ball eyes, socket eyes, links and clamps."
+      ),
+    ],
+    faq: [
+      {
+        q: "What is the difference between PSD-70E and PS-70E?",
+        a: "The load is the same, 70 kN. PSD has two skirts, so the creepage distance is longer. It is used where the air is polluted.",
+      },
+    ],
+    cta: cta("suspension insulators", "Type", "Line voltage"),
+  },
+  {
+    path: "/produkciya/izolyatory-shtyrevye",
+    name: "TF, ShF and ShS pin insulators",
+    title: "TF-20, ShF-10, ShF-20, ShS-10 pin insulators, Kazakhstan",
+    description:
+      "TF-20, ShF-10G and ShF-20G porcelain and ShS-10 glass pin insulators: catalog prices and designations explained. Shymkent, delivery across Kazakhstan.",
+    h1: "TF, ShF and ShS pin insulators",
+    intro:
+      "A pin insulator is screwed onto a pin or hook of the pole, and the conductor is tied to it. It is used on lines from 0.4 to 20 kV.",
+    content: [
+      h2(READ),
+      table(
+        ["Designation", "Meaning"],
+        ["TF-20 (ТФ-20)", "porcelain, for lines up to 1 kV; 20 is the size, not the voltage"],
+        ["ShF-10G (ШФ-10Г)", "porcelain pin insulator for 10 kV"],
+        ["ShF-20G (ШФ-20Г)", "porcelain pin insulator for 20 kV"],
+        ["ShS-10 (ШС-10)", "glass pin insulator for 10 kV"]
+      ),
+      h2(ORDER),
+      list(
+        "Full insulator type and quantity.",
+        "Line voltage and conductor type.",
+        "Whether you need polyethylene caps, ties, pins and hooks."
+      ),
+    ],
+    faq: [
+      {
+        q: "Is TF-20 suitable for a 10 kV line?",
+        a: "No. TF-20 is designed for lines up to 1 kV, and 20 is its size. For 10 kV choose ShF-10, ShF-20 or ShS-10 according to the project.",
+      },
+    ],
+    cta: cta("pin insulators", "Type", "Line voltage"),
+  },
+  {
+    path: "/produkciya/izolyatory-opornye",
+    name: "IO, IOR and SM post insulators",
+    title: "IO-10, IOR-10, IOS-35 post and SM insulators, Kazakhstan",
+    description:
+      "IO-10-3.75, IOR-10 and IOS-35 post insulators and SM-25 to SM-76 busbar insulators: catalog prices and designations. Shymkent, delivery in Kazakhstan.",
+    h1: "IO, IOR, IOS post insulators and SM busbar insulators",
+    intro:
+      "A post insulator holds a busbar and separates it from the earthed enclosure. IO, IOR and IOS are used in substations and cubicles, SM in panels up to 1 kV.",
+    content: [
+      h2(READ),
+      table(
+        ["Designation", "Meaning"],
+        ["IO-10-3.75 (ИО)", "post insulator, 10 kV, minimum breaking load 3.75 kN"],
+        ["IOR-10-7.50 (ИОР)", "ribbed post insulator, 10 kV, 7.5 kN"],
+        ["IOS-35-500 (ИОС)", "solid-core post insulator, 35 kV; 500 kgf is about 5 kN"],
+        [
+          "SM-25 to SM-76",
+          "busbar insulator up to 1 kV; the number usually equals the height in mm",
+        ]
+      ),
+      h2(ORDER),
+      list(
+        "Voltage and location: indoors, under a canopy or outdoors.",
+        "Breaking load in kN from the project.",
+        "Height and fixing dimensions; for SM, the thread as well."
+      ),
+    ],
+    faq: [
+      {
+        q: "How does a post insulator differ from a bushing?",
+        a: "A post insulator only holds the busbar. A bushing carries current through a wall or partition, so its designation also states the current, for example IPU-10/630.",
+      },
+    ],
+    cta: cta("post insulators", "Type", "Voltage"),
+  },
+  {
+    path: "/produkciya/kabel-vvgng",
+    name: "VVGng(A) cable",
+    title: "VVGng(A) copper power cable — price per metre, Kazakhstan",
+    description:
+      "VVGng(A) (ВВГнг) copper cable 3×1.5, 3×2.5, 5×4, 5×6, 5×25, 5×50 and other sizes: catalog prices per metre. Shymkent, delivery across Kazakhstan.",
+    h1: "VVGng(A) copper power cable",
+    intro:
+      "VVGng(A) is a power cable with copper cores and PVC insulation. The letters “ng” mean that cables laid in a bundle do not spread flame.",
+    content: [
+      h2(READ),
+      table(
+        ["Part", "Meaning"],
+        ["VVG (ВВГ)", "copper cores, PVC insulation and sheath, no armour"],
+        ["ng(A)", "does not spread flame when laid in bundles, category A"],
+        ["5×6", "five cores of 6 mm²"],
+        ["ок, мк, мс", "solid round, stranded round or stranded sector-shaped core"],
+        ["(N, PE)", "the cable has neutral and protective cores"]
+      ),
+      h2(ORDER),
+      list(
+        "Full type, number of cores and cross-section.",
+        "Voltage: 0.66 or 1 kV.",
+        "Total length and the length of each piece."
+      ),
+      note(
+        "Projects often require VVGng(A)-LS with low smoke emission. It is a different type and cannot be replaced with VVGng(A) without approval."
+      ),
+    ],
+    faq: [
+      {
+        q: "What is the difference between VVGng(A) and VVG?",
+        a: "Both are copper. The VVGng(A) sheath contains additives, so cables laid in a bundle do not spread flame. Plain VVG is not intended for bundled laying.",
+      },
+    ],
+    cta: cta("VVGng(A) cable", "Number of cores and cross-section"),
+  },
+  {
+    path: "/produkciya/provod-as",
+    name: "AS bare conductor",
+    title: "AS 50/8, 70/11, 95/16, 240/39 bare conductor, Kazakhstan",
+    description:
+      "AS (АС) steel-reinforced aluminium conductor 50/8, 70/11, 95/16, 185/29 and 240/39 for overhead lines: catalog prices. Shymkent, delivery in Kazakhstan.",
+    h1: "AS bare conductor for overhead lines",
+    intro:
+      "AS is a bare overhead line conductor: aluminium wires carry the current, and a steel core takes the tension between poles.",
+    content: [
+      h2(READ),
+      table(
+        ["Part", "Meaning"],
+        ["AS (АС)", "aluminium conductor with a steel core"],
+        ["first number", "aluminium cross-section, mm²"],
+        ["second number", "steel core cross-section, mm²"]
+      ),
+      p(
+        "The conductor is sold by length and by weight, so check the unit next to the price: metre, kilogram or tonne."
+      ),
+      h2(ORDER),
+      list(
+        "Type with both numbers and the line length or weight.",
+        "Number of conductors and the allowance in the project.",
+        "Whether you need clamps, insulators and crossarms."
+      ),
+    ],
+    faq: [
+      {
+        q: "How does AS differ from SIP?",
+        a: "AS is bare and is hung on insulators. SIP is insulated and has its own fittings. The line project defines which one to use.",
+      },
+    ],
+    cta: cta("AS conductor", "Type"),
   },
 ];

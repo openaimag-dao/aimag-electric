@@ -29,9 +29,12 @@ describe("product landings", () => {
 
   it("tells overhead-line hardware families apart", () => {
     const line = (title: string) => slugOf(title, "izolyatory-armatura");
-    expect(line("Изолятор ПСД - 70Е")).toBe("izolyatory-vl");
-    expect(line("Изолятор штыревой фарфоровый н/в ТФ-20")).toBe("izolyatory-vl");
-    expect(line("Изолятор 10кВ-65*120")).toBe("prohodnye-opornye-izolyatory");
+    expect(line("Изолятор ПСД - 70Е")).toBe("izolyatory-podvesnye");
+    expect(line("Изолятор ЛК 70/35-3 ГС")).toBe("izolyatory-podvesnye");
+    expect(line("Изолятор штыревой фарфоровый н/в ТФ-20")).toBe("izolyatory-shtyrevye");
+    expect(line("Изолятор 10кВ-65*120")).toBe("izolyatory-opornye");
+    expect(line("Изолятор SM-76")).toBe("izolyatory-opornye");
+    expect(line("Изолятор ИПУ-10/630-7,5 УХЛ1")).toBe("prohodnye-opornye-izolyatory");
     expect(line("Изоляторы ОПН 10кВ")).toBe("razryadniki-opn");
     expect(line("Зажим ПС-1-1")).toBe("zazhimy-soedinitelnye-plashechnye");
     expect(line("Зажим НБ-3-6Б")).toBe("zazhimy-natyazhnye-podderzhivayushchie");
@@ -57,6 +60,17 @@ describe("product landings", () => {
     );
     expect(transformer("Трансформатор ТПОЛ-10 150/5")).toBe("transformatory-toka-tpol-tzlm");
     expect(transformer("Трансформатор тока ТОЛ-10 100/5")).toBe("transformatory-toka-tol");
+  });
+
+  it("tells cable and bare wire marks apart", () => {
+    const cable = (title: string) => slugOf(title, "kabel-provod");
+    expect(cable("Кабель ВВГнг(А) 5*6ок(N,PE)-0,66")).toBe("kabel-vvgng");
+    expect(cable("Кабель ВВГ нг 3*2,5")).toBe("kabel-vvgng");
+    expect(cable("Кабель  ВВГнг(A)-LS 5х10ok (N, PE) 0,66кВ")).toBeUndefined();
+    expect(cable("Кабель АВВГнг 4×16")).toBeUndefined();
+    expect(cable("Провод  АС 240/39")).toBe("provod-as");
+    expect(cable("АС 50/8,0 ГОСТ ЕКТ")).toBe("provod-as");
+    expect(cable("Кабель АСБл-10-3х120")).toBeUndefined();
   });
 
   it("does not take neighbours of the family", () => {

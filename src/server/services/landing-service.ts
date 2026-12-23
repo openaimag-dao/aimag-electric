@@ -46,7 +46,7 @@ const loadLandingProducts = unstable_cache(
     if (!landing) return [];
     return loadMatching(landing.categories, (title) => matchesLanding(landing, title));
   },
-  ["product-landing-v1"],
+  ["product-landing-v2"],
   CACHE_OPTIONS
 );
 
@@ -74,7 +74,7 @@ const loadCounts = unstable_cache(
       ])
     );
   },
-  ["product-landing-counts-v1"],
+  ["product-landing-counts-v2"],
   CACHE_OPTIONS
 );
 
