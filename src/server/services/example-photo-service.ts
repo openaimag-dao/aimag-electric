@@ -8,6 +8,7 @@ import { OTHER_TYPE } from "@/lib/catalog-taxonomy";
 import { logger } from "@/lib/logger";
 import { pickExample } from "@/lib/example-photo-match";
 import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
+import { WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
 
 /**
  * For a product without its own photo: the photo of a closely matching product
@@ -34,9 +35,16 @@ const loadExamplePhotos = unstable_cache(
       if (missing.length === 0) return {};
 
       const candidates = await prisma.$queryRaw<
-        { categoryId: string; type: string; title: string; url: string; popularity: number }[]
+        {
+          sku: string;
+          categoryId: string;
+          type: string;
+          title: string;
+          url: string;
+          popularity: number;
+        }[]
       >`
-        SELECT p."categoryId", v."valueString" AS type, p.title, i.url, p.popularity
+        SELECT p.sku, p."categoryId", v."valueString" AS type, p.title, i.url, p.popularity
         FROM "Product" p
         JOIN "AttributeValue" v ON v."productId" = p.id
         JOIN "Attribute" a ON a.id = v."attributeId" AND a.key = 'catalogType'
@@ -58,6 +66,7 @@ const loadExamplePhotos = unstable_cache(
 
       const byGroup = new Map<string, typeof candidates>();
       for (const c of candidates) {
+        if (WRONG_PHOTO_SKUS.has(c.sku)) continue; // its photo shows another cable
         const key = `${c.categoryId}|${c.type}`;
         byGroup.set(key, [...(byGroup.get(key) ?? []), c]);
       }

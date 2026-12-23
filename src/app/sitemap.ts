@@ -12,6 +12,7 @@ import { articles } from "@/config/articles";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { productImageUrls } from "@/lib/product-jsonld";
+import { WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,9 @@ const loadCatalogRoutes = unstable_cache(
             priority: 0.6,
           })),
         ...products.map((product) => {
-          const images = productImageUrls(product.images.map((i) => i.url ?? ""));
+          const images = WRONG_PHOTO_SKUS.has(product.sku)
+            ? []
+            : productImageUrls(product.images.map((i) => i.url ?? ""));
           return {
             url: `${siteConfig.url}/catalog/${product.slug}`,
             lastModified: product.updatedAt,

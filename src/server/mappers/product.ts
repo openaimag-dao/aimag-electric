@@ -21,6 +21,7 @@ import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
 import type { Availability } from "@/types/catalog";
 import type { ProductDocument, ProductReview, SpecGroup } from "@/types/product-detail";
 import type { ProductWithRelations } from "@/server/repositories/types";
+import { WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
 
 const badgeLabels: Record<ProductBadge, "Хит" | "Новинка" | "Со склада"> = {
   HIT: "Хит",
@@ -101,6 +102,7 @@ function deriveVolumeDiscountMinQty(p: ProductForCatalog): number | null {
 
 /** Ordered, non-empty image URLs for a product; a verified repo photo when the DB has none. */
 function productImages(p: ProductForCatalog): string[] {
+  if (WRONG_PHOTO_SKUS.has(p.sku)) return [];
   const own = p.images.map((i) => i.url).filter((u): u is string => Boolean(u));
   return own.length > 0 ? own : (productPhotoOverrides[p.sku] ?? []);
 }

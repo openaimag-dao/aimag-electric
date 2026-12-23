@@ -445,8 +445,12 @@ test("страница группы товаров: позиции катало�
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("main").locator('a[href^="/catalog/"]').first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Частые вопросы" })).toBeVisible();
-  for (const missing of ["/produkciya/net-takoy", "/catalog/net-takogo-tovara", "/blog/net-takoy"])
+  for (const missing of ["/produkciya/net-takoy", "/catalog/12345", "/blog/net-takoy"])
     expect((await page.request.get(missing)).status()).toBe(404);
+  // An unknown product URL with words leads to a catalog search instead of a dead end.
+  const gone = await page.request.get("/catalog/net-takogo-tovara", { maxRedirects: 0 });
+  expect([301, 308]).toContain(gone.status());
+  expect(gone.headers()["location"]).toContain("/catalog?q=net+takogo+tovara");
 });
 
 test("товар без цены: запрос цены по одному телефону с карточки", async ({ page }) => {

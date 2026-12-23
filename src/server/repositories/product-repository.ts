@@ -35,6 +35,11 @@ export const productRepository = {
     });
   },
 
+  /** Title of a product that exists but is unpublished — for redirecting its old URL. */
+  findTitleBySlug(slug: string) {
+    return prisma.product.findFirst({ where: { slug }, select: { title: true, published: true } });
+  },
+
   findBySlug(slug: string) {
     return prisma.product.findFirst({
       where: { slug, published: true },
@@ -92,6 +97,7 @@ export const productRepository = {
     return prisma.product.findMany({
       where: { published: true },
       select: {
+        sku: true,
         slug: true,
         updatedAt: true,
         images: {
