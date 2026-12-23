@@ -27,7 +27,7 @@ const loadProduct = unstable_cache(
     const row = await productRepository.findBySlug(slug);
     return row ? toDetailDTO(row) : null;
   },
-  ["product-detail-v2"],
+  ["product-detail-v3"],
   CACHE_OPTIONS
 );
 

@@ -69,7 +69,10 @@ const loadFeedOffers = unstable_cache(
           id: product.sku,
           url: `${siteConfig.url}/catalog/${product.slug}`,
           price: product.price,
-          picture: productImageUrls(product.image ? [product.image] : [])[0] ?? null,
+          // An example photo shows another product — never send it to the marketplace.
+          picture:
+            productImageUrls(product.image && !product.imageIsExample ? [product.image] : [])[0] ??
+            null,
           name: product.title,
           vendor: brandLabel(product.manufacturer) || null,
           available: product.availability !== "out",
