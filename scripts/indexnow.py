@@ -1,7 +1,7 @@
 """Tell Bing, Yandex and other IndexNow engines which public pages changed.
 
 Reads the live sitemap and submits URLs whose <lastmod> is recent. Pages
-without <lastmod> (landing and static pages) go out only with --all.
+without <lastmod> (static pages) go out only with --all.
 The key is public by design: engines check it at https://www.aimag.kz/<key>.txt
 
   python3 scripts/indexnow.py --days 2      # what the daily workflow runs

@@ -5,6 +5,7 @@ import { industrialCablePages } from "@/config/industrial-cable-pages";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
+import { PRODUCT_LANDINGS_UPDATED } from "@/config/product-landings";
 import { landingService } from "@/server/services";
 import { localePath, translatedPaths } from "@/i18n/config";
 import { translations } from "@/config/translations";
@@ -91,6 +92,7 @@ async function loadLandingRoutes(): Promise<MetadataRoute.Sitemap> {
   try {
     return (await landingService.live()).map(({ slug }) => ({
       url: `${siteConfig.url}/produkciya/${slug}`,
+      lastModified: new Date(PRODUCT_LANDINGS_UPDATED),
       changeFrequency: "weekly" as const,
       priority: 0.75,
     }));

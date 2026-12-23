@@ -18,6 +18,8 @@ export const focusGroups: FocusGroup[] = [
     links: [
       { href: "/kabeli-vvg-avvg", label: "Кабель ВВГ и АВВГ" },
       { href: "/kabeli-sip", label: "Провод СИП" },
+      { href: "/produkciya/provod-as", label: "Провод АС для ЛЭП" },
+      { href: "/produkciya/kabel-vvgng", label: "Кабель ВВГнг(А)" },
       { href: "/promyshlennye-kabeli/vvgng-ls", label: "Кабель ВВГнг(А)-LS" },
       { href: "/promyshlennye-kabeli/vbshv", label: "Бронированный кабель ВБШв" },
       { href: "/promyshlennye-kabeli/asbl-10", label: "Кабель АСБл-10" },
@@ -30,8 +32,11 @@ export const focusGroups: FocusGroup[] = [
     name: "Изоляторы и арматура ВЛ",
     href: "/catalog?cat=izolyatory-armatura",
     links: [
-      { href: "/produkciya/izolyatory-vl", label: "Подвесные и штыревые изоляторы" },
-      { href: "/produkciya/prohodnye-opornye-izolyatory", label: "Проходные и опорные изоляторы" },
+      { href: "/produkciya/izolyatory-vl", label: "Изоляторы для ЛЭП" },
+      { href: "/produkciya/izolyatory-podvesnye", label: "Подвесные изоляторы ПС, ПСД" },
+      { href: "/produkciya/izolyatory-shtyrevye", label: "Штыревые изоляторы ТФ, ШФ, ШС" },
+      { href: "/produkciya/izolyatory-opornye", label: "Опорные изоляторы ИО, ИОР, SM" },
+      { href: "/produkciya/prohodnye-opornye-izolyatory", label: "Проходные изоляторы ИПУ, TG" },
       { href: "/produkciya/zazhimy-natyazhnye-podderzhivayushchie", label: "Зажимы НБ, НС, ПГН" },
       { href: "/produkciya/zazhimy-soedinitelnye-plashechnye", label: "Зажимы ПА, ПС, СОАС, А2А" },
       { href: "/produkciya/scepnaya-armatura-vl", label: "Сцепная арматура" },
@@ -39,11 +44,11 @@ export const focusGroups: FocusGroup[] = [
     ],
   },
   {
-    name: "Траверсы и опоры ВЛ",
+    name: "Опоры ЛЭП и траверсы",
     href: "/catalog?cat=opory-vl",
     links: [
       { href: "/produkciya/traversy-tm", label: "Траверсы ТМ" },
-      { href: "/produkciya/stojki-sv", label: "Железобетонные стойки СВ" },
+      { href: "/produkciya/stojki-sv", label: "Железобетонные опоры ЛЭП, стойки СВ" },
       { href: "/produkciya/metallokonstrukcii-opor-vl", label: "Оттяжки, хомуты, накладки" },
     ],
   },
