@@ -12,6 +12,7 @@ import { submitQuote } from "@/server/actions";
 import { captureCampaignAttribution } from "@/lib/campaign-attribution";
 import { track } from "@/lib/analytics";
 import type { CartItem } from "@/types/cart";
+import { formatKzPhone } from "@/lib/phone";
 
 /** Managers see these in the lead list, so they know what to ask on the call. */
 const UNKNOWN_COMPANY = "Быстрый запрос цены";
@@ -87,6 +88,7 @@ export function QuickPriceRequest({ item }: { item: CartItem }) {
         placeholder="+7 ___ ___ __ __"
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
+        onBlur={(event) => setPhone(formatKzPhone(event.target.value))}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
       />

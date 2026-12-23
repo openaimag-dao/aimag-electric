@@ -29,7 +29,8 @@ export const quoteSchema = z
     name: z.string().min(2, "Укажите контактное лицо").max(80, "Слишком длинное имя"),
     phone: z
       .string()
-      .min(6, "Укажите телефон")
+      .min(1, "Укажите телефон")
+      .min(6, "Номер слишком короткий")
       .regex(/^[+\d][\d\s()-]{5,}$/, "Некорректный номер телефона"),
     email: z.string().email("Некорректный e-mail").optional().or(z.literal("")),
     message: z.string().max(2000, "Слишком длинное сообщение").optional().or(z.literal("")),

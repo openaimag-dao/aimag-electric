@@ -19,6 +19,7 @@ import { submitDataCenterQuote, uploadDataCenterSpec } from "@/server/actions";
 import { track } from "@/lib/analytics";
 import { TurnstileWidget } from "@/components/common/turnstile-widget";
 import { dataCenterCategories } from "@/config/data-center";
+import { formatKzPhone } from "@/lib/phone";
 
 interface UploadedFile {
   title: string;
@@ -60,6 +61,7 @@ export function DataCenterRequestForm({
     handleSubmit,
     reset,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<DataCenterQuoteInput>({
     resolver: (values, context, options) =>
@@ -287,7 +289,9 @@ export function DataCenterRequestForm({
             autoComplete="tel"
             placeholder="+7 ___ ___ __ __"
             aria-invalid={Boolean(errors.phone)}
-            {...register("phone")}
+            {...register("phone", {
+              onBlur: (event) => setValue("phone", formatKzPhone(event.target.value)),
+            })}
           />
           {errors.phone && <p className="text-xs text-red-600">{errors.phone.message}</p>}
         </div>
