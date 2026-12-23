@@ -5,6 +5,7 @@ import {
   foldName,
   industrialCableMatch,
   landingForProduct,
+  matchesLanding,
   productLandings,
 } from "@/config/product-landings";
 import { industrialCablePages } from "@/config/industrial-cable-pages";
@@ -60,6 +61,21 @@ describe("product landings", () => {
     );
     expect(transformer("Трансформатор ТПОЛ-10 150/5")).toBe("transformatory-toka-tpol-tzlm");
     expect(transformer("Трансформатор тока ТОЛ-10 100/5")).toBe("transformatory-toka-tol");
+    // Broad pages list everything but never take a product from its exact family.
+    expect(transformer("Трансформатор ТМГ 630/6(10)-0,4 У1, Д/Ун-11, У/Ун-0")).toBe(
+      "transformatory-tmg"
+    );
+    const broad = (slug: string, title: string) =>
+      matchesLanding(
+        productLandings.find((l) => l.slug === slug)!,
+        title
+      );
+    expect(broad("silovye-transformatory", "Трансформатор сухой ТСЛ-100/6(10)-0,4 У3")).toBe(true);
+    expect(broad("silovye-transformatory", "Трансформатор силовой сухой ТС(З) 0,66 кВ")).toBe(true);
+    expect(broad("silovye-transformatory", "Трансформатор напряжения НТМИ-10")).toBe(false);
+    expect(broad("transformatory-toka", "Трансф.тока MSO-100 1500/5")).toBe(true);
+    expect(broad("transformatory-toka", "Трансформатор ТПЛ 400/5")).toBe(true);
+    expect(broad("transformatory-toka", "Трансформатор ТМГ 400/6(10)-0,4 У1")).toBe(false);
   });
 
   it("tells cable and bare wire marks apart", () => {

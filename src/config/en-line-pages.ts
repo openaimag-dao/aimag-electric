@@ -1,5 +1,6 @@
 import { cta, h2, list, note, ORDER, p, READ, table } from "@/config/en-blocks";
 import type { TranslatedPage } from "@/config/translated-page";
+import { asWireRows, withDecimalPoint } from "@/config/wire-tables";
 
 /** English product-family pages: overhead lines, cable accessories, wire and busbars. */
 export const enLinePages: TranslatedPage[] = [
@@ -644,6 +645,14 @@ export const enLinePages: TranslatedPage[] = [
       ),
       p(
         "The conductor is sold by length and by weight, so check the unit next to the price: metre, kilogram or tonne."
+      ),
+      h2("Mass, resistance and current of AS conductor"),
+      table(
+        ["Size", "Mass, kg/km", "Resistance, Ω/km", "Current, A"],
+        ...withDecimalPoint(asWireRows)
+      ),
+      note(
+        "Mass without grease and resistance are from GOST 839-80, outdoor current is from the PUE rules. Use the manufacturer's data and the project to order."
       ),
       h2(ORDER),
       list(

@@ -1,6 +1,7 @@
 import { kkEquipmentPages } from "@/config/kk-equipment-pages";
 import { kkFeaturedPages } from "@/config/kk-product-pages";
 import type { TranslatedPage } from "@/config/translated-page";
+import { sipCurrentRows } from "@/config/wire-tables";
 
 /**
  * Kazakh versions of the main pages, served under /kk. Facts mirror the Russian
@@ -121,6 +122,16 @@ export const kkMainPages: TranslatedPage[] = [
             "қысқа 0,4 кВ әуе желілері, тармақтар",
           ],
         ],
+      },
+      { kind: "h2", text: "СИП қимасы және рұқсат етілген ток" },
+      {
+        kind: "table",
+        headers: ["Қимасы, мм²", "СИП-2 және СИП-4, А", "20 кВ СИП-3, А"],
+        rows: sipCurrentRows,
+      },
+      {
+        kind: "note",
+        text: "Токтар анықтамалық, ауа температурасы 25 °C болғанда. Ыстықта рұқсат етілген ток азаяды. Ұзын желіде қиманы көбіне кернеудің түсуі анықтайды, сондықтан соңғы таңдауды жобалаушы жасайды.",
       },
       { kind: "h2", text: "СИП арматурасы" },
       {

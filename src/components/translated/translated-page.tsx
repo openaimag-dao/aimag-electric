@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { PowerPriceTable } from "@/components/common/power-price-table";
 import { ContentBlocks } from "@/components/common/content-blocks";
 import { QuoteForm } from "@/components/common/quote-form";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
@@ -80,7 +81,7 @@ async function relatedPages(
 
 async function loadProducts(page: TranslatedPage) {
   const family = familySlug(page);
-  if (family) return (await landingService.products(family)).slice(0, FAMILY_ITEMS);
+  if (family) return landingService.products(family);
   const marks = page.products?.queries ?? [];
   const results = await Promise.all(
     marks.map(async (mark) => {
@@ -101,6 +102,10 @@ export async function TranslatedPageView({
   const page = await findPage(locale, (await params).slug.join("/"));
   if (!page) notFound();
   const [products, related] = await Promise.all([loadProducts(page), relatedPages(locale, page)]);
+  const listed = familySlug(page) ? products.slice(0, FAMILY_ITEMS) : products;
+  const showPowerPrices = (await landingService.live()).some(
+    (item) => item.powerPrices && item.slug === familySlug(page)
+  );
   const allProductsHref = page.products?.href ?? page.path;
 
   return (
@@ -134,7 +139,13 @@ export async function TranslatedPageView({
 
       <div className="container grid gap-10 py-8 lg:grid-cols-[1fr_26rem]">
         <div className="min-w-0">
-          {products.length > 0 && (
+          {showPowerPrices && (
+            <PowerPriceTable
+              products={products}
+              labels={{ ...ui.powerPrices, onRequest: dictionary["по запросу"] }}
+            />
+          )}
+          {listed.length > 0 && (
             <section>
               <h2 className="font-display text-xl font-semibold text-primary">{ui.catalogItems}</h2>
               <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
@@ -149,7 +160,7 @@ export async function TranslatedPageView({
                     </tr>
                   </thead>
                   <tbody>
-                    {products.map((product) => (
+                    {listed.map((product) => (
                       <tr key={product.id} className="border-t border-border">
                         <td className="px-3 py-2.5 sm:px-4">
                           <Link

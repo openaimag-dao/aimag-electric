@@ -1,4 +1,5 @@
 import type { ArticleBlock } from "@/config/articles";
+import type { PowerPriceLabels } from "@/components/common/power-price-table";
 import type { TranslatedPath } from "@/i18n/config";
 
 /** A page served under /kk or /en; `path` is the Russian page it mirrors. */
@@ -20,6 +21,8 @@ export interface TranslatedPage {
 /** Texts around the pages themselves: labels, the homepage and the product-group index. */
 export interface TranslationUi {
   notFoundTitle: string;
+  /** Headings of the transformer price table. */
+  powerPrices: Omit<PowerPriceLabels, "onRequest">;
   notFoundText: string;
   toHome: string;
   home: string;

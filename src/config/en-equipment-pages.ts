@@ -585,4 +585,71 @@ export const enEquipmentPages: TranslatedPage[] = [
     ],
     cta: cta("fuses", "Full marking", "Rated current, A"),
   },
+  {
+    path: "/produkciya/silovye-transformatory",
+    name: "Power transformers",
+    title: "Power transformers 25–4000 kVA — prices, Kazakhstan",
+    description:
+      "Power transformer prices from 25 to 4000 kVA: TMG oil and TSL dry-type 6(10)/0.4 kV units in one table. Shymkent, delivery across Kazakhstan.",
+    h1: "Power transformers: prices by rated power",
+    intro:
+      "A power transformer steps 6 or 10 kV down to 0.4 kV. Oil-filled TMG units cost less and stand outdoors or in a substation, dry-type TSL units are installed inside buildings.",
+    content: [
+      h2("TMG or TSL: which to choose"),
+      table(
+        ["Parameter", "TMG (ТМГ)", "TSL (ТСЛ)"],
+        ["Cooling", "oil in a sealed tank", "air, cast resin windings"],
+        ["Location", "outdoors, separate or packaged substation", "inside buildings"],
+        ["Price at the same power", "lower", "higher"],
+        ["Power in the catalog", "25–2500 kVA", "63–4000 kVA"]
+      ),
+      h2("What to include in your request"),
+      list(
+        "Power in kVA from the project.",
+        "Voltages: 6 or 10 kV input, 0.4 kV output.",
+        "Vector group: Dyn11, Yyn0 or Yzn11.",
+        "Place of installation and delivery city: a crane is needed for unloading."
+      ),
+    ],
+    faq: [
+      {
+        q: "How much does a power transformer cost?",
+        a: "The price depends on the power and type. Catalog prices for TMG and TSL are in the table on this page. Delivery and installation are quoted separately.",
+      },
+    ],
+    cta: cta("power transformer", "Power, kVA", "Voltage, kV", "Type: TMG or TSL"),
+  },
+  {
+    path: "/produkciya/transformatory-toka",
+    name: "Current transformers",
+    title: "Current transformers 0.66, 10 and 20 kV — prices, Kazakhstan",
+    description:
+      "T-0.66 current transformers for panels and TOL, TPOL, TLO, TZLM for 10–20 kV: ratios from 20/5 to 5000/5 A, catalog prices, delivery across Kazakhstan.",
+    h1: "Current transformers: T-0.66, TOL, TPOL, TZLM",
+    intro:
+      "A current transformer reduces a large current to 5 A so that a meter, an ammeter or a protection relay can measure it. The type depends on the network voltage and the place of installation.",
+    content: [
+      h2("Which type for what"),
+      table(
+        ["Type", "Voltage", "Where it is installed"],
+        ["T-0.66, TShP-0.66 (Т-0,66)", "up to 0.66 kV", "metering and distribution panels"],
+        ["TOL, TLK, TLO (ТОЛ)", "10–20 kV", "switchgear cubicles"],
+        ["TPOL, TPL (ТПОЛ)", "10 kV", "opening between cubicle compartments"],
+        ["TZLM (ТЗЛМ)", "cable lines", "on the cable, for earth fault protection"]
+      ),
+      h2("What to include in your request"),
+      list(
+        "Ratio, for example 200/5 or 600/5.",
+        "Accuracy class: 0.5 or 0.5S for metering, 10P for protection.",
+        "Network voltage and quantity."
+      ),
+    ],
+    faq: [
+      {
+        q: "What does 200/5 mean on a current transformer?",
+        a: "When 200 A flows in the line, the instruments receive 5 A. Meter readings are multiplied by the ratio: 200 divided by 5 is 40.",
+      },
+    ],
+    cta: cta("current transformer", "Ratio", "Accuracy class", "Voltage"),
+  },
 ];

@@ -2,6 +2,7 @@ import { h2, list, note, ORDER, p, table } from "@/config/en-blocks";
 import { enEquipmentPages } from "@/config/en-equipment-pages";
 import { enLinePages } from "@/config/en-line-pages";
 import type { TranslatedPage } from "@/config/translated-page";
+import { sipCurrentRows } from "@/config/wire-tables";
 
 /**
  * English versions of the main pages, served under /en. Facts mirror the Russian
@@ -109,6 +110,11 @@ export const enMainPages: TranslatedPage[] = [
           "insulated cores without a supporting neutral",
           "short 0.4 kV overhead lines, service drops",
         ]
+      ),
+      h2("SIP cross-section and permissible current"),
+      table(["Cross-section, mm²", "SIP-2 and SIP-4, A", "SIP-3 for 20 kV, A"], ...sipCurrentRows),
+      note(
+        "Reference values at an air temperature of 25 °C; the current is lower in hot weather. On long lines voltage drop often defines the cross-section, so the designer makes the final choice."
       ),
       h2("Fittings for SIP cable"),
       list(

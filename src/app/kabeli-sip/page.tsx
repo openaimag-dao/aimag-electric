@@ -15,10 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import type { CatalogProduct } from "@/types/catalog";
 import type { ArticleBlock } from "@/config/articles";
+import { sipCurrentRows } from "@/config/wire-tables";
 
-const TITLE = "Провод СИП (кабель СИП) — купить в Казахстане";
+const TITLE = "Провод СИП-2, СИП-3, СИП-4 — цена за метр, Шымкент";
 const DESCRIPTION =
-  "Самонесущий изолированный провод СИП-2, СИП-3, СИП-4 для воздушных линий 0,4–20 кВ, а также арматура СИП — анкерные и поддерживающие зажимы, кронштейны. Наличие в Шымкенте, доставка по РК.";
+  "Провод (кабель) СИП-2, СИП-3, СИП-4 для воздушных линий 0,4–20 кВ и арматура: цены за метр, таблица допустимых токов. Шымкент, доставка по Казахстану.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -56,6 +57,26 @@ const content: ArticleBlock[] = [
       ],
     ],
   },
+  { kind: "h2", text: "Как читать маркировку СИП" },
+  {
+    kind: "table",
+    headers: ["Пример", "Что означает"],
+    rows: [
+      ["СИП-2 3×50+1×70", "три фазные жилы по 50 мм² и несущая нулевая жила 70 мм²"],
+      ["СИП-4 4×50-0,6/1", "четыре одинаковые жилы по 50 мм², напряжение до 1 кВ"],
+      ["СИП-3 1×70-20", "одна жила 70 мм² для линии до 20 кВ; на три фазы нужно три провода"],
+    ],
+  },
+  { kind: "h2", text: "Сечение СИП и допустимый ток" },
+  {
+    kind: "table",
+    headers: ["Сечение, мм²", "СИП-2 и СИП-4, А", "СИП-3 на 20 кВ, А"],
+    rows: sipCurrentRows,
+  },
+  {
+    kind: "note",
+    text: "Токи справочные, при температуре воздуха 25 °C. В жару допустимый ток меньше. На длинной линии сечение чаще определяет потеря напряжения, а не ток, поэтому окончательный выбор делает проектировщик.",
+  },
   { kind: "h2", text: "Арматура для СИП" },
   {
     kind: "list",
@@ -82,13 +103,21 @@ const faq = [
     a: "Нужна специализированная арматура СИП — анкерные, поддерживающие и прокалывающие зажимы рассчитаны на изолированный провод и не взаимозаменяемы с арматурой для голого провода.",
   },
   {
+    q: "СИП — это провод или кабель?",
+    a: "По стандарту это провод: самонесущий изолированный провод. В заявках его часто называют кабелем СИП, речь об одном и том же.",
+  },
+  {
+    q: "Сколько стоит СИП за метр?",
+    a: "Цены за метр указаны в карточках на этой странице. Они зависят от марки, числа жил и сечения. На большой метраж и нужную вам длину барабана пришлём расчёт по заявке.",
+  },
+  {
     q: "Какие сечения СИП есть в наличии?",
     a: "Ходовые сечения от 16 до 95 мм² по фазным жилам — точное наличие по марке и сечению уточняйте у менеджера при запросе КП.",
   },
 ];
 
 export default async function SipPage() {
-  const products = await catalogService.searchSuggestions("СИП", 8);
+  const products = await catalogService.searchSuggestions("СИП", 12);
   const faqLd = buildFaqJsonLd(faq);
   const article = articles.find((a) => a.slug === "sip-vs-golyj-provod");
 
@@ -116,7 +145,7 @@ export default async function SipPage() {
           </nav>
 
           <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-            Провод СИП
+            Провод СИП-2, СИП-3 и СИП-4
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{DESCRIPTION}</p>
         </div>
@@ -160,6 +189,7 @@ export default async function SipPage() {
                     href: "/blog/kupit-sip-4-kazakhstan",
                     label: "СИП-4: данные для заказа и арматура",
                   },
+                  { href: "/produkciya/provod-as", label: "Голый провод АС для ЛЭП" },
                 ],
               },
             ]}
