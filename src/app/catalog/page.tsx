@@ -164,22 +164,26 @@ export default async function CatalogPage({ searchParams }: PageProps) {
       {/* Page header */}
       <div className="border-b border-border bg-background">
         <div className="container py-4 sm:py-6">
-          <SeoBreadcrumbs
-            items={
-              category
-                ? [
-                    { name: "Главная", href: "/" },
-                    { name: "Каталог", href: "/catalog" },
-                    { name: category.title, href: `/catalog?cat=${category.slug}` },
-                  ]
-                : [
-                    { name: "Главная", href: "/" },
-                    { name: "Каталог", href: "/catalog" },
-                  ]
-            }
-          />
+          {/* Phones: the category chips below already lead back, and every line
+              here pushes the first product further down the screen. */}
+          <div className="max-sm:hidden">
+            <SeoBreadcrumbs
+              items={
+                category
+                  ? [
+                      { name: "Главная", href: "/" },
+                      { name: "Каталог", href: "/catalog" },
+                      { name: category.title, href: `/catalog?cat=${category.slug}` },
+                    ]
+                  : [
+                      { name: "Главная", href: "/" },
+                      { name: "Каталог", href: "/catalog" },
+                    ]
+              }
+            />
+          </div>
 
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4 sm:mt-3 sm:flex">
             <div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-4xl">
                 {filters.q.trim() && !category
@@ -188,14 +192,14 @@ export default async function CatalogPage({ searchParams }: PageProps) {
                     ? category.title
                     : "Каталог продукции"}
               </h1>
-              <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:line-clamp-none sm:text-base">
+              <p className="mt-1 line-clamp-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:line-clamp-none sm:text-base">
                 {category?.description ??
                   `${category ? result.total : total} позиций для энергетики, строительства и промышленности. Фильтруйте по параметрам и запрашивайте КП в один клик.`}
               </p>
             </div>
             <Link
               href="/quick-order"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm transition-colors hover:border-signal hover:bg-signal/10"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm transition-colors hover:border-signal hover:bg-signal/10 max-sm:hidden"
             >
               <ListChecks className="size-4 text-signal-700" aria-hidden="true" />
               Заказ по списку артикулов

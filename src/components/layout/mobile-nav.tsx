@@ -110,6 +110,14 @@ export function MobileNav() {
               </Link>
             </SheetClose>
           ))}
+          <SheetClose asChild>
+            <Link
+              href="/quick-order"
+              className="border-b border-border py-3 text-base font-medium text-primary transition-colors hover:text-signal-700"
+            >
+              {t("Заказ по списку артикулов")}
+            </Link>
+          </SheetClose>
         </nav>
         <div className="mt-auto">
           <QuoteDialog className="w-full" size="lg" />

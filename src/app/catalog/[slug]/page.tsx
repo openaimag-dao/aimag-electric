@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 import { productSeoTitle } from "@/lib/product-seo-title";
@@ -30,6 +30,8 @@ import { PhotoRequest } from "@/components/product/photo-request";
 import { RecordRecentlyViewed } from "@/components/recently-viewed/record-recently-viewed";
 import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { productRepository } from "@/server/repositories";
+import { catalogSearchHref, slugSearchQuery } from "@/lib/slug-fallback";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -84,7 +86,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
   const product = await productService.getBySlug(slug);
-  if (!product) notFound();
+  if (!product) {
+    // Old links to a product that was unpublished or renamed: send them to a
+    // search for it (similar items, analogs) instead of a dead end.
+    const hidden = await productRepository.findTitleBySlug(slug);
+    const query = hidden ? hidden.title : slugSearchQuery(slug);
+    if (query) permanentRedirect(catalogSearchHref(query));
+    notFound();
+  }
 
   const [related, crossSell, analogs, landings] = await Promise.all([
     productService.getRelated(product),

@@ -4,11 +4,13 @@ import { X } from "lucide-react";
 
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { emptyFilters, type CatalogFacets } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
 
 interface Chip {
   key: string;
   label: string;
   onRemove: () => void;
+  phoneHidden?: boolean;
 }
 
 /** Removable chips summarizing every active filter — DigiKey-style. */
@@ -32,6 +34,8 @@ export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
       key: `cat-${v}`,
       label: labelFor(facets.categories, v),
       onRemove: () => toggle("categories", v),
+      // Phones: the category is already the page title and "Все разделы" leads back.
+      phoneHidden: true,
     })
   );
   filters.manufacturers.forEach((v) =>
@@ -96,15 +100,24 @@ export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
   }
 
   if (chips.length === 0) return null;
+  const phoneVisible = chips.filter((chip) => !chip.phoneHidden).length;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-2 max-sm:-mx-6 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-6",
+        phoneVisible === 0 && "max-sm:hidden"
+      )}
+    >
       {chips.map((chip) => (
         <button
           key={chip.key}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-steel-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 lg:min-h-0"
+          className={cn(
+            "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-steel-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 lg:min-h-0",
+            chip.phoneHidden && "max-sm:hidden"
+          )}
         >
           {chip.label}
           <X className="size-3" />
@@ -114,7 +127,7 @@ export function ActiveFilterChips({ facets }: { facets: CatalogFacets }) {
         <button
           type="button"
           onClick={() => commit({ ...emptyFilters, sort: filters.sort })}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-signal-700 underline-offset-2 hover:underline lg:min-h-0"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-signal-700 underline-offset-2 hover:underline lg:min-h-0"
         >
           Сбросить всё
         </button>

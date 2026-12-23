@@ -47,7 +47,7 @@ export function QuantityInput({
 
   return (
     <div
-      className={cn("inline-flex items-center gap-1.5 rounded-md border border-border", className)}
+      className={cn("inline-flex items-center gap-0.5 rounded-md border border-border", className)}
     >
       <button
         type="button"
@@ -80,7 +80,7 @@ export function QuantityInput({
         }}
         aria-label={unit ? `Количество, ${unit}` : "Количество"}
         className={cn(
-          "min-w-0 flex-1 border-0 bg-transparent text-center text-sm tabular-nums outline-none",
+          "min-w-11 flex-1 border-0 bg-transparent text-center text-sm tabular-nums outline-none",
           inputHeight
         )}
         style={{ width: `${Math.max(2, text.length + 1)}ch` }}

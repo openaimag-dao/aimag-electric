@@ -210,7 +210,7 @@ export function CatalogView({
         )}
 
         {/* Active chips */}
-        <div className="mt-4">
+        <div className="mt-3 sm:mt-4">
           <ActiveFilterChips facets={facets} />
         </div>
 
