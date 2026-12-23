@@ -17,6 +17,7 @@ import { CompareBadge } from "@/components/compare/compare-badge";
 import { siteConfig } from "@/config/site";
 import { mainNav } from "@/config/navigation";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { localePath } from "@/i18n/config";
 import { useLocale, useT } from "@/i18n/use-t";
 
 export function Header({ navCategories }: { navCategories: { slug: string; title: string }[] }) {
@@ -50,7 +51,7 @@ export function Header({ navCategories }: { navCategories: { slug: string; title
 
       {/* Main bar */}
       <div className="container flex h-16 items-center gap-4">
-        <Logo homeHref={locale === "kk" ? "/kk" : "/"} label={t("AIMAG ELECTRIC — на главную")} />
+        <Logo homeHref={localePath("/", locale)} label={t("AIMAG ELECTRIC — на главную")} />
 
         <nav
           aria-label={t("Основная навигация")}

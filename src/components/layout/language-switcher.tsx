@@ -10,6 +10,7 @@ import { useLocale } from "@/i18n/use-t";
 const OPTIONS: { locale: Locale; short: string; name: string }[] = [
   { locale: "ru", short: "RU", name: "Русский" },
   { locale: "kk", short: "ҚАЗ", name: "Қазақша" },
+  { locale: "en", short: "EN", name: "English" },
 ];
 
 /**
@@ -20,7 +21,10 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const pathname = usePathname() ?? "/";
   const current = useLocale();
   return (
-    <nav aria-label="Язык / Тіл" className={cn("inline-flex items-center gap-1", className)}>
+    <nav
+      aria-label="Язык / Тіл / Language"
+      className={cn("inline-flex items-center gap-1", className)}
+    >
       {OPTIONS.map(({ locale, short, name }) => (
         <a
           key={locale}

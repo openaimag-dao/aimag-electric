@@ -1,4 +1,4 @@
-import type { KkPage } from "@/config/kk-pages";
+import type { TranslatedPage } from "@/config/translated-page";
 
 /** More Kazakh product-family pages; see kk-product-pages.ts for the rules. */
 
@@ -13,7 +13,7 @@ const cta = (subject: string, ...fields: string[]) => ({
     .join("\n"),
 });
 
-export const kkEquipmentPages: KkPage[] = [
+export const kkEquipmentPages: TranslatedPage[] = [
   {
     path: "/produkciya/prohodnye-opornye-izolyatory",
     name: "Өтпелі және тірек оқшаулағыштар",

@@ -1,11 +1,11 @@
-import type { KkPage } from "@/config/kk-pages";
+import type { TranslatedPage } from "@/config/translated-page";
 
 /**
  * Kazakh versions of the product-family pages (`productLandings`). Same rules as
  * kk-pages.ts: facts mirror the Russian page, a native speaker should review the
  * wording. The items and prices on the page come from the catalog.
  */
-export const kkFeaturedPages: KkPage[] = [
+export const kkFeaturedPages: TranslatedPage[] = [
   {
     path: "/produkciya/izolyatory-vl",
     name: "Әуе желісінің оқшаулағыштары",

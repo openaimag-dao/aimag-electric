@@ -2,12 +2,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { en } from "@/i18n/dictionaries/en";
 import { kk } from "@/i18n/dictionaries/kk";
 import { quoteSchema } from "@/lib/validations/quote";
 
 const components = path.resolve(__dirname, "../../components");
 
-describe("Kazakh dictionary", () => {
+describe.each([
+  ["kk", kk],
+  ["en", en],
+])("%s dictionary", (_locale, dictionary) => {
   it("covers every literal passed to t()", () => {
     const missing = readdirSync(components, { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".tsx"))
@@ -16,7 +20,7 @@ describe("Kazakh dictionary", () => {
         if (!source.includes("useT(")) return [];
         return [...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1]);
       })
-      .filter((text) => !(text in kk));
+      .filter((text) => !(text in dictionary));
     expect(missing).toEqual([]);
   });
 
@@ -32,6 +36,6 @@ describe("Kazakh dictionary", () => {
       return result.success ? [] : result.error.issues.map((issue) => issue.message);
     });
     expect(messages.length).toBeGreaterThan(8);
-    expect(messages.filter((message) => !(message in kk))).toEqual([]);
+    expect(messages.filter((message) => !(message in dictionary))).toEqual([]);
   });
 });

@@ -7,7 +7,13 @@ interface BreadcrumbItem {
 }
 
 /** Keep the visible navigation and search markup on the same canonical paths. */
-export function SeoBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+export function SeoBreadcrumbs({
+  items,
+  label = "Путь страницы",
+}: {
+  items: BreadcrumbItem[];
+  label?: string;
+}) {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -27,7 +33,7 @@ export function SeoBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
           __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
-      <nav aria-label="Путь страницы" className="text-sm text-muted-foreground">
+      <nav aria-label={label} className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {items.map((item, index) => (
             <li key={item.href} className="inline-flex max-w-full items-baseline gap-2">

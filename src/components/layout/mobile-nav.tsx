@@ -15,6 +15,7 @@ import { useFavorites } from "@/components/favorites/favorites-provider";
 import { useCompare } from "@/components/compare/compare-provider";
 import { mainNav } from "@/config/navigation";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { localePath } from "@/i18n/config";
 import { useLocale, useT } from "@/i18n/use-t";
 
 export function MobileNav() {
@@ -33,8 +34,8 @@ export function MobileNav() {
         </Button>
       </SheetTrigger>
       <SheetContent>
-        <div className="flex items-center justify-between gap-3 pr-8">
-          <Logo homeHref={locale === "kk" ? "/kk" : "/"} label={t("AIMAG ELECTRIC — на главную")} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pr-8">
+          <Logo homeHref={localePath("/", locale)} label={t("AIMAG ELECTRIC — на главную")} />
           <LanguageSwitcher className="text-sm text-primary" />
         </div>
         <SearchBar onSubmitted={() => setOpen(false)} />
@@ -47,7 +48,7 @@ export function MobileNav() {
               <Link
                 href="/compare"
                 aria-label={
-                  locale === "kk"
+                  locale !== "ru"
                     ? `${t("Сравнение")}: ${compareCount}`
                     : `Сравнение: ${compareCount} товаров`
                 }
@@ -65,7 +66,7 @@ export function MobileNav() {
               <Link
                 href="/favorites"
                 aria-label={
-                  locale === "kk"
+                  locale !== "ru"
                     ? `${t("Избранное")}: ${favoritesCount}`
                     : `Избранное: ${favoritesCount} товаров`
                 }
@@ -83,7 +84,7 @@ export function MobileNav() {
               <Link
                 href="/cart"
                 aria-label={
-                  locale === "kk"
+                  locale !== "ru"
                     ? `${t("Корзина")}: ${cartCount}`
                     : `Корзина: ${cartCount} позиций`
                 }

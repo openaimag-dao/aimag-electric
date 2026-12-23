@@ -1,27 +1,12 @@
-import type { ArticleBlock } from "@/config/articles";
 import { kkEquipmentPages } from "@/config/kk-equipment-pages";
 import { kkFeaturedPages } from "@/config/kk-product-pages";
-import type { TranslatedPath } from "@/i18n/config";
+import type { TranslatedPage } from "@/config/translated-page";
 
 /**
  * Kazakh versions of the main pages, served under /kk. Facts mirror the Russian
  * page at `path` — when that page changes, change this one too. Written without
  * a professional translator; a native speaker should review the wording.
  */
-export interface KkPage {
-  path: Exclude<TranslatedPath, "/" | "/produkciya">;
-  /** Short label for links and breadcrumbs. */
-  name: string;
-  title: string;
-  description: string;
-  h1: string;
-  intro: string;
-  /** Catalog searches whose results are listed on the page. */
-  products?: { queries: string[]; href: string };
-  content: ArticleBlock[];
-  faq: { q: string; a: string }[];
-  cta: { title: string; text: string; message: string };
-}
 
 const PHONE = "+7 705 615-17-17";
 
@@ -34,7 +19,7 @@ const defaultCta = {
 /** Last change to the Kazakh texts: goes to the sitemap, so IndexNow reports the pages as updated. */
 export const KK_PAGES_UPDATED = "2026-12-22";
 
-export const kkMainPages: KkPage[] = [
+export const kkMainPages: TranslatedPage[] = [
   {
     path: "/kabeli-vvg-avvg",
     name: "ВВГ / АВВГ кабелі",
@@ -395,6 +380,4 @@ export const kkMainPages: KkPage[] = [
 ];
 
 /** One page per product family, i.e. per entry of `productLandings`. */
-export const kkProductPages: KkPage[] = [...kkFeaturedPages, ...kkEquipmentPages];
-
-export const kkPages: KkPage[] = [...kkProductPages, ...kkMainPages];
+export const kkProductPages: TranslatedPage[] = [...kkFeaturedPages, ...kkEquipmentPages];
