@@ -15,7 +15,7 @@ export function CompareBadge() {
   return (
     <Link
       href="/compare"
-      aria-label={locale === "kk" ? `${t("Сравнение")}: ${count}` : `Сравнение: ${count} товаров`}
+      aria-label={locale !== "ru" ? `${t("Сравнение")}: ${count}` : `Сравнение: ${count} товаров`}
       className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary"
     >
       <Scale className="size-5" />

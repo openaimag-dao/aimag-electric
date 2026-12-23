@@ -15,7 +15,7 @@ import { FavoritesProvider } from "@/components/favorites/favorites-provider";
 import { CompareProvider } from "@/components/compare/compare-provider";
 import { RecentlyViewedProvider } from "@/components/recently-viewed/recently-viewed-provider";
 import { HtmlLang } from "@/components/layout/language-switcher";
-import { LOCALE_HEADER } from "@/i18n/config";
+import { defaultLocale, LOCALE_HEADER, locales } from "@/i18n/config";
 import { homeService } from "@/server/services/home-service";
 import "./globals.css";
 
@@ -106,7 +106,8 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { organization, website, localBusiness } = buildOrganizationJsonLd();
-  const locale = (await headers()).get(LOCALE_HEADER) === "kk" ? "kk" : "ru";
+  const requested = (await headers()).get(LOCALE_HEADER);
+  const locale = locales.find((item) => item === requested) ?? defaultLocale;
   const navCategories = await homeService.navCategories();
   return (
     <html

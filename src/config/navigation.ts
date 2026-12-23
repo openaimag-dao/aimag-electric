@@ -27,7 +27,45 @@ export const mainNav: Record<Locale, NavItem[]> = {
     { label: "Төлем", href: "/kk/oplata" },
     { label: "Байланыс", href: "/kk/kontakty" },
   ],
+  en: [
+    { label: "Catalog", href: "/catalog" },
+    { label: "Installation", href: "/en/elektromontazh" },
+    { label: "About", href: "/en/o-kompanii" },
+    { label: "Delivery", href: "/en/dostavka" },
+    { label: "Payment", href: "/en/oplata" },
+    { label: "Contacts", href: "/en/kontakty" },
+  ],
 };
+
+const footerNavEn: NavGroup[] = [
+  {
+    title: "Products",
+    items: [
+      { label: "VVG / AVVG cable", href: "/en/kabeli-vvg-avvg" },
+      { label: "SIP overhead cable", href: "/en/kabeli-sip" },
+      { label: "Cable accessories", href: "/catalog?cat=kabelnaya-armatura" },
+      { label: "Overhead line insulators", href: "/en/produkciya/izolyatory-vl" },
+      { label: "Moulded-case circuit breakers", href: "/en/produkciya/avtomaty-va98" },
+      { label: "TMG transformers", href: "/en/produkciya/transformatory-tmg" },
+      { label: "All product groups", href: "/en/produkciya" },
+    ],
+  },
+  {
+    title: "For customers",
+    items: [
+      { label: "Delivery", href: "/en/dostavka" },
+      { label: "Payment", href: "/en/oplata" },
+    ],
+  },
+  {
+    title: "Company",
+    items: [
+      { label: "About us", href: "/en/o-kompanii" },
+      { label: "Electrical installation", href: "/en/elektromontazh" },
+      { label: "Contacts", href: "/en/kontakty" },
+    ],
+  },
+];
 
 const footerNavKk: NavGroup[] = [
   {
@@ -96,7 +134,11 @@ const footerNavRu: NavGroup[] = [
   },
 ];
 
-export const footerNav: Record<Locale, NavGroup[]> = { ru: footerNavRu, kk: footerNavKk };
+export const footerNav: Record<Locale, NavGroup[]> = {
+  ru: footerNavRu,
+  kk: footerNavKk,
+  en: footerNavEn,
+};
 
 /** Правовые ссылки — выводятся мелкой строкой в нижней полосе футера. */
 export const legalNav: NavItem[] = [

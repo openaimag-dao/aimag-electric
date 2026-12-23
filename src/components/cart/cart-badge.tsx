@@ -15,7 +15,7 @@ export function CartBadge() {
   return (
     <Link
       href="/cart"
-      aria-label={locale === "kk" ? `${t("Корзина")}: ${count}` : `Корзина: ${count} позиций`}
+      aria-label={locale !== "ru" ? `${t("Корзина")}: ${count}` : `Корзина: ${count} позиций`}
       className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 transition-colors hover:bg-secondary hover:text-primary xl:size-9"
     >
       <ShoppingCart className="size-5" />

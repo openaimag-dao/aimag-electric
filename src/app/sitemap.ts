@@ -6,8 +6,8 @@ import { DELIVERY_CITIES } from "@/config/delivery-cities";
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
 import { landingService } from "@/server/services";
-import { kkPath, translatedPaths } from "@/i18n/config";
-import { KK_PAGES_UPDATED } from "@/config/kk-pages";
+import { localePath, translatedPaths } from "@/i18n/config";
+import { translations } from "@/config/translations";
 import { articles } from "@/config/articles";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -132,15 +132,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadLandingRoutes(),
     loadCatalogRoutes(),
   ]);
-  // A family without enough items has no page in either language.
+  // A family without enough items has no page in any language.
   const landingUrls = new Set(landingRoutes.map((route) => route.url));
-  const kkRoutes: MetadataRoute.Sitemap = translatedPaths
-    .filter((path) => !path.startsWith("/produkciya/") || landingUrls.has(`${base}${path}`))
-    .map((path) => ({
-      url: `${base}${kkPath(path)}`,
-      lastModified: new Date(KK_PAGES_UPDATED),
-      changeFrequency: "weekly",
+  const livePaths = translatedPaths.filter(
+    (path) => !path.startsWith("/produkciya/") || landingUrls.has(`${base}${path}`)
+  );
+  const translatedRoutes: MetadataRoute.Sitemap = (["kk", "en"] as const).flatMap((locale) =>
+    livePaths.map((path) => ({
+      url: `${base}${localePath(path, locale)}`,
+      lastModified: new Date(translations[locale].updated),
+      changeFrequency: "weekly" as const,
       priority: 0.65,
-    }));
-  return [...staticRoutes, ...kkRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
+    }))
+  );
+  return [...staticRoutes, ...translatedRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
 }

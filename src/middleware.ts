@@ -1,7 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
 
-import { LOCALE_HEADER, localeFromPath } from "@/i18n/config";
+import { defaultLocale, LOCALE_HEADER, localeFromPath } from "@/i18n/config";
 
 /**
  * Route protection at the edge.
@@ -35,14 +35,15 @@ const protectRoutes = withAuth(
 );
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
-  if (localeFromPath(req.nextUrl.pathname) === "kk") {
+  const locale = localeFromPath(req.nextUrl.pathname);
+  if (locale !== defaultLocale) {
     const headers = new Headers(req.headers);
-    headers.set(LOCALE_HEADER, "kk");
+    headers.set(LOCALE_HEADER, locale);
     return NextResponse.next({ request: { headers } });
   }
   return protectRoutes(req as NextRequestWithAuth, event);
 }
 
 export const config = {
-  matcher: ["/kk", "/kk/:path*", "/admin/:path*", "/account/:path*"],
+  matcher: ["/kk", "/kk/:path*", "/en", "/en/:path*", "/admin/:path*", "/account/:path*"],
 };

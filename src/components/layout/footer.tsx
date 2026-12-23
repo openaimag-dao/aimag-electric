@@ -7,6 +7,7 @@ import { Logo } from "@/components/common/logo";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { footerNav, legalNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
+import { localePath } from "@/i18n/config";
 import { useLocale, useT } from "@/i18n/use-t";
 
 export function Footer() {
@@ -36,7 +37,7 @@ export function Footer() {
         <div className="lg:col-span-2">
           <Logo
             variant="light"
-            homeHref={locale === "kk" ? "/kk" : "/"}
+            homeHref={localePath("/", locale)}
             label={t("AIMAG ELECTRIC — на главную")}
           />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-steel-400">

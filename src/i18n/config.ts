@@ -1,11 +1,13 @@
-export const locales = ["ru", "kk"] as const;
+export const locales = ["ru", "kk", "en"] as const;
 export type Locale = (typeof locales)[number];
+/** Languages served under their own URL prefix: /kk, /en. */
+export type TranslatedLocale = Exclude<Locale, "ru">;
 export const defaultLocale: Locale = "ru";
 
-/** Request header the middleware sets on /kk pages so the root layout can render <html lang>. */
+/** Request header the middleware sets on /kk and /en pages so the root layout can render <html lang>. */
 export const LOCALE_HEADER = "x-site-locale";
 
-/** Russian paths that also exist in Kazakh under /kk. The URL is the only source of the language. */
+/** Russian paths that also exist under /kk and /en. The URL is the only source of the language. */
 export const translatedPaths = [
   "/",
   "/kabeli-vvg-avvg",
@@ -48,29 +50,35 @@ export const translatedPaths = [
 export type TranslatedPath = (typeof translatedPaths)[number];
 
 export function localeFromPath(pathname: string): Locale {
-  return pathname === "/kk" || pathname.startsWith("/kk/") ? "kk" : defaultLocale;
+  const prefix = pathname.split("/")[1];
+  return prefix === "kk" || prefix === "en" ? prefix : defaultLocale;
 }
 
-export function kkPath(path: TranslatedPath): string {
-  return path === "/" ? "/kk" : `/kk${path}`;
+/** URL of a translated page in the given language. */
+export function localePath(path: TranslatedPath, locale: Locale): string {
+  if (locale === defaultLocale) return path;
+  return path === "/" ? `/${locale}` : `/${locale}${path}`;
 }
 
 /** Same page in the other language, or that language's homepage when there is no translation. */
 export function switchPath(pathname: string, to: Locale): string {
-  const ru = localeFromPath(pathname) === "kk" ? pathname.slice(3) || "/" : pathname;
-  const translated = translatedPaths.find((path) => path === ru);
-  if (to === "kk") return kkPath(translated ?? "/");
-  return localeFromPath(pathname) === "ru" ? pathname : (translated ?? "/");
+  const from = localeFromPath(pathname);
+  if (from === to) return pathname;
+  const ru = from === defaultLocale ? pathname : pathname.slice(from.length + 1) || "/";
+  return localePath(translatedPaths.find((path) => path === ru) ?? "/", to);
 }
 
 export function isTranslatedPath(path: string): path is TranslatedPath {
   return (translatedPaths as readonly string[]).includes(path);
 }
 
-/** `alternates` metadata: canonical for this language plus hreflang links both ways. */
+/** `alternates` metadata: canonical for this language plus hreflang links between all of them. */
 export function translatedAlternates(path: TranslatedPath, locale: Locale) {
   return {
-    canonical: locale === "kk" ? kkPath(path) : path,
-    languages: { ru: path, kk: kkPath(path), "x-default": path },
+    canonical: localePath(path, locale),
+    languages: {
+      ...Object.fromEntries(locales.map((item) => [item, localePath(path, item)])),
+      "x-default": path,
+    },
   };
 }
