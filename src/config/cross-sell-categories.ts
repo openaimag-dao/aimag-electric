@@ -7,7 +7,20 @@
  * clear, real installation relationship (e.g. cable needs lugs/clips) are
  * listed; see category-seo.ts for what each slug actually covers.
  */
-export const CROSS_SELL_CATEGORIES: Record<string, string[]> = {
+export type CrossSellPair = string | { slug: string; match: RegExp };
+
+/**
+ * Some categories are mixed bags: "Щиты и корпуса" also holds cable trays and
+ * door locks, "Электроустановочные" sockets and terminals. Next to a breaker
+ * only the enclosures, DIN-rail terminals and ferrules make sense, so those
+ * pairs carry a title filter.
+ */
+const ENCLOSURE = /щит|щр|щу|щмп|бокс|корпус/i;
+const DIN_TERMINAL = /клемм|din|дин[ -/]|стопор/i;
+const FERRULE_OR_MARKING = /нш|штыр|маркир/i;
+const PANEL_SWITCHGEAR = /пускател|контактор|рубильник|вр32|блок вспом/i;
+
+export const CROSS_SELL_CATEGORIES: Record<string, CrossSellPair[]> = {
   // Only lugs/sleeves/fittings of a matching section (see cross-sell-fit.ts);
   // fasteners and protection devices were too generic next to a cable.
   "kabel-provod": ["kabelnaya-armatura"],
@@ -15,12 +28,23 @@ export const CROSS_SELL_CATEGORIES: Record<string, string[]> = {
   "armatura-sip": ["kabel-provod"],
   "izolyatory-armatura": ["vysokovoltnoe", "opory-vl"],
   "opory-vl": ["izolyatory-armatura", "armatura-sip", "kabel-provod"],
-  avtomaty: ["shchity-korpusa", "krepezh", "shiny-metall"],
-  "shchity-korpusa": ["avtomaty", "shiny-metall", "kommutatsiya", "kip", "zashchita"],
+  // Bolts, anchors, ladder trays and 4 m bus bars were shown next to a breaker.
+  avtomaty: [
+    { slug: "shchity-korpusa", match: ENCLOSURE },
+    { slug: "elektroustanovochnye", match: DIN_TERMINAL },
+    { slug: "kabelnaya-armatura", match: FERRULE_OR_MARKING },
+  ],
+  "shchity-korpusa": [
+    "avtomaty",
+    { slug: "kommutatsiya", match: PANEL_SWITCHGEAR },
+    { slug: "elektroustanovochnye", match: DIN_TERMINAL },
+    "kip",
+    "zashchita",
+  ],
   "shiny-metall": ["shchity-korpusa", "avtomaty"],
   vysokovoltnoe: ["transformatory", "izolyatory-armatura"],
   transformatory: ["vysokovoltnoe", "kip"],
-  kommutatsiya: ["shchity-korpusa", "krepezh"],
+  kommutatsiya: [{ slug: "shchity-korpusa", match: ENCLOSURE }, "avtomaty"],
   instrument: ["krepezh"],
   krepezh: ["kabel-provod", "avtomaty"],
   zashchita: ["avtomaty", "shchity-korpusa"],

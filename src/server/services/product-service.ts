@@ -101,8 +101,10 @@ export const productService = {
    * getRelated above). [] when the category has no mapped pairing.
    */
   async getCrossSell(product: CatalogProductDTO, limit = 4): Promise<CatalogProductDTO[]> {
-    const pairedSlugs = CROSS_SELL_CATEGORIES[product.categorySlug] ?? [];
-    if (pairedSlugs.length === 0) return [];
+    const pairs = (CROSS_SELL_CATEGORIES[product.categorySlug] ?? []).map((p) =>
+      typeof p === "string" ? { slug: p, match: null } : p
+    );
+    if (pairs.length === 0) return [];
 
     // Round-robin across the paired categories so one popular category
     // doesn't crowd out the others — e.g. with 3 paired categories and a
@@ -110,11 +112,16 @@ export const productService = {
     // Pull a wider pool per category and keep only items that fit this
     // product (same voltage class, close cross-section — see
     // cross-sell-fit.ts), so a house cable doesn't suggest a 10 kV arrester.
-    const perCategory = Math.max(1, Math.ceil(limit / pairedSlugs.length));
+    const perCategory = Math.max(1, Math.ceil(limit / pairs.length));
     const lists = await Promise.all(
-      pairedSlugs.map(async (slug) =>
-        pickFitting(product, await loadCategoryPool(slug), perCategory)
-      )
+      pairs.map(async ({ slug, match }) => {
+        const pool = await loadCategoryPool(slug);
+        return pickFitting(
+          product,
+          match ? pool.filter((p) => match.test(p.title)) : pool,
+          perCategory
+        );
+      })
     );
     return roundRobinTake(lists, limit);
   },
