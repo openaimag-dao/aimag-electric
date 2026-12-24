@@ -11,6 +11,7 @@ import { track } from "@/lib/analytics";
 import { getProductsByIds } from "@/server/actions/product-lookup-actions";
 import { loadCatalogPage } from "@/server/actions/catalog-page-actions";
 import { filtersToParams } from "@/lib/catalog-url";
+import { translateKazakh } from "@/lib/search/kazakh";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pluralGoods } from "@/lib/plural";
@@ -204,8 +205,17 @@ export function CatalogView({
             role="status"
             className="mt-4 rounded-lg border border-signal/40 bg-signal/10 px-4 py-2.5 text-sm text-primary"
           >
-            По запросу «{filters.q.trim()}» ничего не нашлось. Показаны результаты по запросу «
-            <span className="font-semibold">{correctedQuery}</span>».
+            {translateKazakh(filters.q) ? (
+              <span lang="kk">
+                «{filters.q.trim()}» сұрауы бойынша «
+                <span className="font-semibold">{correctedQuery}</span>» нәтижелері көрсетілген.
+              </span>
+            ) : (
+              <>
+                По запросу «{filters.q.trim()}» ничего не нашлось. Показаны результаты по запросу «
+                <span className="font-semibold">{correctedQuery}</span>».
+              </>
+            )}
           </p>
         )}
 

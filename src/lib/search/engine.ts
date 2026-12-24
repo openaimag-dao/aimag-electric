@@ -1,3 +1,4 @@
+import { translateKazakh } from "@/lib/search/kazakh";
 import {
   derivedTokens,
   editDistance,
@@ -23,6 +24,7 @@ import {
  * A mark with its numbers in the typed order (ПГН-5-3, not ПГН-3-5) gets up to +1.
  * Article numbers: an exact SKU match returns only that product; a SKU
  * prefix is ranked first.
+ * Kazakh words are reworded into the catalog's Russian terms first, see kazakh.ts.
  * When nothing matches every word, descriptive words stop being required and
  * the mark alone decides ("звено монтажное ПТМ-7-3" → ПТМ-7-3), see searchByMark.
  */
@@ -61,7 +63,7 @@ export interface SearchIndex {
 export interface SearchOutcome {
   /** Matching product ids, best first. */
   ids: string[];
-  /** The query actually used when the literal one found nothing: other layout, transliteration, or just the mark. */
+  /** The query actually used when the literal one found nothing: other layout, transliteration, Kazakh wording, or just the mark. */
   correctedQuery: string | null;
   /** True when ids come from an exact article (SKU) match. */
   exactSku: boolean;
@@ -414,6 +416,15 @@ function searchByMark(index: SearchIndex, query: string): SearchOutcome | null {
 export function search(index: SearchIndex, query: string): SearchOutcome {
   const q = query.trim();
   if (!q) return { ids: [], correctedQuery: null, exactSku: false };
+  const russian = translateKazakh(q);
+  if (russian) {
+    const r = searchRussian(index, russian);
+    if (r.ids.length) return { ...r, correctedQuery: r.correctedQuery ?? russian };
+  }
+  return searchRussian(index, q);
+}
+
+function searchRussian(index: SearchIndex, q: string): SearchOutcome {
   const literal = runLiteral(index, q);
   // A Latin word with only a stray hit or two ("sip" → one SKU) is most likely
   // a transliterated Russian mark — let a reading with clearly more hits win below.
@@ -448,7 +459,7 @@ export function search(index: SearchIndex, query: string): SearchOutcome {
  * overlaps at all — the most popular in-stock products.
  */
 export function similarProducts(index: SearchIndex, query: string, limit = 8): string[] {
-  const partial = scoreDocs(index, tokenize(query), false).sort(
+  const partial = scoreDocs(index, tokenize(translateKazakh(query) ?? query), false).sort(
     (a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score
   );
   if (partial.length) return partial.slice(0, limit).map((s) => s.doc.id);

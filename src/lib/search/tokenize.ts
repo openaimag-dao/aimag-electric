@@ -5,7 +5,7 @@
  * in tokenize.test.ts.
  *
  * What it makes equal:
- *  - case and ё/е;
+ *  - case and ё/е; Kazakh letters and their Russian look-alikes (қ/к, ә/а…);
  *  - х / x / X / × / * between numbers → "×" ("3х2.5" = "3*2,5" = "3 x 2,5");
  *  - decimal comma and dot ("2,5" = "2.5");
  *  - a number and its unit, written together or apart, Latin or Cyrillic:
@@ -17,6 +17,8 @@
  * Trip curves ("C16") additionally yield the current ("16а"), so "автомат
  * 16А" finds "ВА47-29 C16".
  */
+
+import { foldKazakh } from "@/lib/search/kazakh";
 
 const UNIT_ALIASES: [RegExp, string][] = [
   [/^(?:мм2|мм²|mm2|mm²|кв\.?мм|kv\.?mm|sq\.?mm)$/, "мм2"],
@@ -60,8 +62,7 @@ function canonicalUnit(raw: string): string {
 /** Lowercase + ё→е + all separator variants unified — the pre-tokenization text form. */
 export function normalizeText(input: string): string {
   return (
-    input
-      .toLowerCase()
+    foldKazakh(input)
       .replace(/ё/g, "е")
       .replace(/[“”«»"'`]/g, " ")
       // dimension separator between numbers
