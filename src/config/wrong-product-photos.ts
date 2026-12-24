@@ -1,5 +1,5 @@
 /**
- * Products whose photo in the database shows a different cable: the number
+ * Products whose photo in the database shows a different item. Cables: the number
  * of cores on the picture plainly differs from the title (a 5-core cable on
  * "ВВГ нг 3×2,5" and on every single-core "ВВГнг 1×…", a 2-core one on
  * "КГ 5×16"…). Checked by eye on 23.12.2026 over every published cable with
@@ -7,7 +7,8 @@
  * show a photo of another cable with the right core count, labelled «Фото
  * для примера» (WRONG_PHOTO_EXAMPLES below), or the neutral category icon
  * when there is none; never in the image sitemap, never lent to other
- * products as an example.
+ * products as an example. Breakers: the number of poles on the picture
+ * differs from the title (checked 24.12.2026).
  * Remove a SKU from here once its photo has been replaced.
  */
 export const WRONG_PHOTO_SKUS = new Set<string>([
@@ -36,6 +37,10 @@ export const WRONG_PHOTO_SKUS = new Set<string>([
   "ALG-1274", // ВВГнг 4×1,5 — 5 жил
   "ALG-1315", // АППВ 2×4 — 3 жилы
   "ALG-1322", // АВВГ 3×16+1×10 — 3 жилы
+  // Автоматы: число полюсов на фото не то (проверено 24.12.2026 по всем
+  // модульным автоматам, УЗО и дифавтоматам с фото).
+  "1229", // ВА-47-63 1Р 2А — на фото трёхполюсный
+  "1232", // ВА47-63 4Р 25А — на фото трёхполюсный
 ]);
 
 /**
@@ -51,6 +56,7 @@ const THREE_CORE_RUBBER = `${BLOB}/66095e4f86fec5f56fbb.webp`; // КГТП-ХЛ 
 const TWO_CORE = `${BLOB}/7e55be8e8d2a74366768.webp`; // ВВГпнг-LS 2×1,5 (ALG-1301)
 const FOUR_CORE = `${BLOB}/0efc9820bf59bcf2e479.webp`; // ВВГ 4×50 (ALG-1306)
 const FIVE_CORE = `${BLOB}/4d4743dc29de557a9d5b.webp`; // ВВГ 5×2,5 (ALG-1280)
+const FIXED = "https://tz453cekiz72u5cr.public.blob.vercel-storage.com/product-images/fixed";
 const SINGLE_CORE = "/product-photos/n2xcy-1x240.webp"; // одножильный ПвВнг(А)-LS (2308)
 
 export const WRONG_PHOTO_EXAMPLES: Record<string, string> = {
@@ -79,4 +85,7 @@ export const WRONG_PHOTO_EXAMPLES: Record<string, string> = {
   "2304": "/product-photos/vbbshv-3-core.webp", // ВбБШвнг-LS 3×2,5 — 3 медные жилы, броня
   "ALG-1315": "/product-photos/appv-2-core.webp", // АППВ 2×4 — плоский, 2 алюминиевые жилы
   "ALG-1322": "/product-photos/avvg-4-core.webp", // АВВГ 3×16+1×10 — 4 алюминиевые жилы
+  // Автоматы: фото другого автомата из каталога с тем же числом полюсов.
+  "1229": `${FIXED}/350a7c3b8653dc025740.webp`, // однополюсный ВА-101 C16 (1299)
+  "1232": `${FIXED}/c72f215a28f2863455be.webp`, // четырёхполюсный Legrand (1887)
 };
