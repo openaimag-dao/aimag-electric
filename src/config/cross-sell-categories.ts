@@ -15,9 +15,10 @@ export type CrossSellPair = string | { slug: string; match: RegExp };
  * only the enclosures, DIN-rail terminals and ferrules make sense, so those
  * pairs carry a title filter.
  */
-const ENCLOSURE = /щит|щр|щу|щмп|бокс|корпус/i;
+// Matched at the start of a word: "пылевлагозащитная коробка" is not a "щит".
+const ENCLOSURE = /(?<![а-яё])(щит|щр|щу|щмп|бокс|корпус)/i;
 const DIN_TERMINAL = /клемм|din|дин[ -/]|стопор/i;
-const FERRULE_OR_MARKING = /нш|штыр|маркир/i;
+const FERRULE_OR_MARKING = /(?<![а-яё])(нш|штыр|маркир)/i;
 const PANEL_SWITCHGEAR = /пускател|контактор|рубильник|вр32|блок вспом/i;
 
 export const CROSS_SELL_CATEGORIES: Record<string, CrossSellPair[]> = {
