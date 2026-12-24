@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import sharp from "sharp";
 
+import { toMarketplaceJpeg } from "@/lib/marketplace-photo";
 import { productImageUrls } from "@/lib/product-jsonld";
 import { productService } from "@/server/services";
 
 export const dynamic = "force-dynamic";
 
-/** Marketplaces ask for at least 500 px and accept up to 10 MB. */
-const MAX_SIDE = 1500;
 const DAY = 86_400;
 
 /**
@@ -24,12 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const response = await fetch(source, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (!response?.ok) return new NextResponse("Photo unavailable", { status: 502 });
 
-  const jpeg = await sharp(Buffer.from(await response.arrayBuffer()))
-    .rotate()
-    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-    .flatten({ background: "#ffffff" })
-    .jpeg({ quality: 85 })
-    .toBuffer();
+  const jpeg = await toMarketplaceJpeg(Buffer.from(await response.arrayBuffer()));
 
   return new NextResponse(new Uint8Array(jpeg), {
     headers: {
