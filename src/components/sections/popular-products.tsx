@@ -38,9 +38,10 @@ export function PopularProducts({ products }: { products: CatalogProductDTO[] })
         </div>
 
         <Tabs defaultValue={ALL} className="mt-6 sm:mt-10">
-          <TabsList>
+          {/* Phones: one scrollable row instead of a 7-line stack above the products. */}
+          <TabsList className="max-sm:-mx-6 max-sm:flex max-sm:w-[calc(100%+3rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:rounded-none max-sm:border-x-0 max-sm:px-6">
             {categories.map((category) => (
-              <TabsTrigger key={category} value={category}>
+              <TabsTrigger key={category} value={category} className="shrink-0 max-sm:min-h-11">
                 {category}
               </TabsTrigger>
             ))}
