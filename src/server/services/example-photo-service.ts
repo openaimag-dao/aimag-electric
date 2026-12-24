@@ -82,7 +82,7 @@ const loadExamplePhotos = unstable_cache(
       return {};
     }
   },
-  ["example-photos-v2"],
+  ["example-photos-v3"],
   { tags: [CACHE_TAGS.products], revalidate: 3600 }
 );
 
