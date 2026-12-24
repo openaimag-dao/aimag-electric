@@ -71,6 +71,24 @@ describe("search engine", () => {
     expect(ids("автомат 16a")).toEqual(r);
   });
 
+  it("«Авт.выкл.» and «Автоматический выключатель» count as the word «автомат»", () => {
+    const pop = (d: SearchDocInput, popularity: number) => ({ ...d, popularity });
+    const idx = buildSearchIndex(
+      [
+        doc("motor", "Автомат защ.двигат. 3P 10-16А Z-MS-16/3 Moeller"),
+        pop(doc("va101", "Авт.выкл.3Р 16А х-ка С ВА-101 4,5кА"), 5),
+        pop(doc("am1", "Автоматический выключатель AM1-63L 3P 16A (VA98)"), 3),
+        pop(doc("kgcu", "Кабель медный КГ 3×2,5"), 9),
+        doc("vvg", "Кабель ВВГнг 3×2,5"),
+      ],
+      DEFAULT_SYNONYM_GROUPS
+    );
+    // same weight as the literal word, so popularity decides
+    expect(search(idx, "автомат 16а").ids.slice(0, 3)).toEqual(["va101", "am1", "motor"]);
+    // other members of a group stay below a literal match
+    expect(search(idx, "ввг 3х2,5").ids[0]).toBe("vvg");
+  });
+
   it("in-stock wins a tie", () => {
     const r = ids("автомат 16А");
     expect(r.indexOf("a16")).toBeLessThan(r.indexOf("a16b"));

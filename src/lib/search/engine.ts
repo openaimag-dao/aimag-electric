@@ -19,7 +19,7 @@ import {
  * phrase) must be found in the product — AND semantics — as
  *   exact token (3) > prefix of a word (2) > one typo in a word of 4+
  *   letters (1); numbers only exactly (a bare "16" also matches "16а").
- * Synonym alternatives score ×0.6, characteristics/brand/category tokens
+ * Synonym alternatives score ×0.6 (×1 when they are a form of the typed word), characteristics/brand/category tokens
  * ×0.6 of title tokens. Ties: in stock first, then popularity.
  * A mark with its numbers in the typed order (ПГН-5-3, not ПГН-3-5) gets up to +1.
  * Article numbers: an exact SKU match returns only that product; a SKU
@@ -139,7 +139,27 @@ export function buildSearchIndex(inputs: SearchDocInput[], synonymGroups: string
 
 /** One query position: alternatives (token lists) with a multiplier each. */
 interface Slot {
-  alts: { toks: Token[]; mult: number }[];
+  /** `exact`: a synonym phrase — matched literally, no prefix/typo widening. */
+  alts: { toks: Token[]; mult: number; exact?: boolean }[];
+}
+
+/**
+ * A synonym that is another form of the typed word itself ("автомат" →
+ * "автоматический выключатель", "авт выкл"; "щит" → "щиток") names the same
+ * thing, so it scores like the word: "Авт.выкл. 3Р 16А" must not rank below
+ * "Автомат защиты двигателя" for "автомат 16а". Other members of the group
+ * ("ва", "mcb", "ввг" for "кабель медный") stay below a literal match.
+ */
+function sameWord(phrase: Token[], typed: Token[]): boolean {
+  return phrase.some((a) =>
+    typed.some(
+      (q) =>
+        !a.num &&
+        !q.num &&
+        Math.min(a.t.length, q.t.length) >= 3 &&
+        (a.t.startsWith(q.t) || q.t.startsWith(a.t))
+    )
+  );
 }
 
 function phraseHits(query: Token[], at: number, phrase: Token[]): boolean {
@@ -176,7 +196,9 @@ function buildSlots(query: Token[], synonyms: Token[][][]): Slot[] {
         alts: [
           { toks: original, mult: 1 },
           ...(typoFix ? [{ toks: phrase, mult: 1 }] : []),
-          ...b.group.filter((_, pi) => pi !== b.phrase).map((toks) => ({ toks, mult: 0.6 })),
+          ...b.group
+            .filter((_, pi) => pi !== b.phrase)
+            .map((toks) => ({ toks, mult: sameWord(toks, phrase) ? 1 : 0.6, exact: true })),
         ],
       });
       i += b.len;
@@ -285,7 +307,7 @@ function scoreDocs(
           let tokBest = 0;
           // Synonym phrases match exactly — no prefix/typo widening on top of a synonym
           // ("кабель медный" must not catch "наконечники кабельные медные").
-          const pool = alt.mult < 1 ? new Map([[qt.t, 3]]) : cand(qt);
+          const pool = alt.exact ? new Map([[qt.t, 3]]) : cand(qt);
           for (const [v, s] of pool) {
             const w = doc.tokens.get(v);
             if (w === undefined) continue;
