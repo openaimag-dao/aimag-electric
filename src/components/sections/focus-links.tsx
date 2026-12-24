@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FocusLinkList } from "@/components/sections/focus-link-list";
 import type { FocusGroup } from "@/config/focus-groups";
 
 /** Homepage block: direct links to the product-family pages of the main directions. */
@@ -22,19 +23,7 @@ export function FocusLinks({ groups }: { groups: FocusGroup[] }) {
                   {group.name}
                 </Link>
               </h3>
-              <ul className="mt-1">
-                {group.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      prefetch={false}
-                      className="inline-block py-1.5 text-sm text-signal-700 underline-offset-2 hover:underline"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <FocusLinkList links={group.links} />
             </div>
           ))}
         </div>
