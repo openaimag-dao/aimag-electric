@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsProduct, pickFitting, voltageOf } from "./cross-sell-fit";
+import { fitsProduct, metalOf, pickFitting, sipSectionRange, voltageOf } from "./cross-sell-fit";
 
 const base = {
   availability: "in_stock",
@@ -64,5 +64,88 @@ describe("cross-sell fit", () => {
     expect(fitsProduct(cable, sleeve)).toBe(false);
     expect(fitsProduct(cable, { ...base, slug: "free", price: 0 })).toBe(false);
     expect(fitsProduct(cable, { ...base, slug: "clip", categorySlug: "krepezh" })).toBe(true);
+  });
+
+  it("reads the metal of a lug from its name", () => {
+    const lug = (title: string) =>
+      metalOf({ ...base, slug: "x", title, categorySlug: "kabelnaya-armatura" });
+    expect(lug("Наконечник медный ТМ 50мм М50-10-12")).toBe("cu");
+    expect(lug("Наконечники SC-50 Ф10")).toBe("cu");
+    expect(lug("Наконечники кабельные медные луженые ТМЛ-SC 50-10")).toBe("cu");
+    expect(lug("Гильзы  М-50")).toBe("cu");
+    expect(lug("Наконечник Е-Cu 8/1,2/D=10/30")).toBe("cu");
+    expect(lug("Наконечник А-50-10 Sirius")).toBe("al");
+    expect(lug("Наконечник каб. ТА 16-8-5,4")).toBe("al");
+    expect(lug("Гильза ГА 150")).toBe("al");
+    expect(lug("Наконечник  м/а-185")).toBeNull();
+    expect(lug("Наконечник DL-35")).toBeNull();
+    expect(lug("Наконечник штыревой НШВИ 16-12")).toBeNull();
+  });
+
+  it("aluminium SIP wire: no copper lugs, SIP fittings of its section", () => {
+    const sip = {
+      ...base,
+      slug: "sip-4-4x50",
+      title: "Провод СИП-4 4×50-0,6/1",
+      categorySlug: "kabel-provod",
+      material: "Алюминий",
+      crossSection: 50,
+    };
+    const lug = (title: string, crossSection: number | null = 50) => ({
+      ...base,
+      slug: title,
+      title,
+      crossSection,
+      categorySlug: "kabelnaya-armatura",
+    });
+    const sipFitting = (title: string) => ({
+      ...base,
+      slug: title,
+      title,
+      categorySlug: "armatura-sip",
+    });
+    expect(fitsProduct(sip, lug("Наконечник медный ТМ 50мм М50-10-12"))).toBe(false);
+    expect(fitsProduct(sip, lug("Наконечники SC-50 Ф10"))).toBe(false);
+    expect(fitsProduct(sip, lug("Наконечник А-50-10 Sirius"))).toBe(true);
+    expect(fitsProduct(sip, sipFitting("Зажим прокалывающий P 645 (16-150/6-35) для СИП"))).toBe(
+      true
+    );
+    expect(fitsProduct(sip, sipFitting("Колпачок изолирующий CE 6-35 для СИП"))).toBe(false);
+    expect(fitsProduct(sip, sipFitting("Гильза изолированная MJPT 50 для СИП"))).toBe(true);
+    expect(fitsProduct(sip, sipFitting("Гильза изолированная MJPT 95 для СИП"))).toBe(false);
+    expect(fitsProduct(sip, sipFitting("Зажим анкерный РА 1500"))).toBe(true);
+  });
+
+  it("copper cable: no aluminium lugs", () => {
+    const vvg = {
+      ...base,
+      slug: "vvg",
+      categorySlug: "kabel-provod",
+      material: "Медь",
+      crossSection: 16,
+    };
+    const lug = (title: string) => ({
+      ...base,
+      slug: title,
+      title,
+      crossSection: 16,
+      categorySlug: "kabelnaya-armatura",
+    });
+    expect(fitsProduct(vvg, lug("Наконечник каб. ТА 16-8-5,4"))).toBe(false);
+    expect(fitsProduct(vvg, lug("Наконечник медный ТМ 16мм М16-10-8"))).toBe(true);
+  });
+
+  it("reads the section range of a SIP fitting", () => {
+    expect(sipSectionRange("Зажим прокалывающий P 616R (6-120/1,5-16) для СИП")).toEqual([6, 120]);
+    expect(sipSectionRange("Зажим ответвительный прокалывающий Р4Х-150 (35-150; 35-150)")).toEqual([
+      35, 150,
+    ]);
+    expect(sipSectionRange("Гильза изолированная MJPB 16-25 для ввода СИП")).toEqual([16, 25]);
+    expect(sipSectionRange("Гильза изолированная MJPT 54,6 N для несущей жилы СИП")).toEqual([
+      54.6, 54.6,
+    ]);
+    expect(sipSectionRange("Наконечник изолированный CPTAU 70 для СИП")).toEqual([70, 70]);
+    expect(sipSectionRange("Зажим анкерный PA 1000 для СИП")).toBeNull();
+    expect(sipSectionRange("Лента монтажная F 20.7 (20×0,7 мм, 50 м)")).toBeNull();
   });
 });

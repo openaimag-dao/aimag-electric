@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CROSS_SELL_CATEGORIES } from "./cross-sell-categories";
+import { CROSS_SELL_CATEGORIES, crossSellPairsFor } from "./cross-sell-categories";
 
 /** Titles a pair lets through, for the categories that carry a title filter. */
 function allowed(source: string, target: string, titles: string[]): string[] {
@@ -8,7 +8,7 @@ function allowed(source: string, target: string, titles: string[]): string[] {
     (p) => (typeof p === "string" ? p : p.slug) === target
   );
   if (!pair) return [];
-  return typeof pair === "string" ? titles : titles.filter((t) => pair.match.test(t));
+  return typeof pair === "string" ? titles : titles.filter((t) => pair.match?.test(t) ?? true);
 }
 
 describe("cross-sell pairs", () => {
@@ -45,5 +45,23 @@ describe("cross-sell pairs", () => {
     const targets = CROSS_SELL_CATEGORIES.avtomaty.map((p) => (typeof p === "string" ? p : p.slug));
     expect(targets).not.toContain("krepezh");
     expect(targets).not.toContain("shiny-metall");
+  });
+
+  it("SIP wire gets SIP clamps; a house cable does not", () => {
+    const slugs = (title: string) => crossSellPairsFor("kabel-provod", title).map((p) => p.slug);
+    expect(slugs("Провод СИП-4 4×50-0,6/1")).toEqual(["armatura-sip", "kabelnaya-armatura"]);
+    expect(slugs("Провод СИП-2 3х35+1х54,6")).toContain("armatura-sip");
+    expect(slugs("Провод СИП-3 1×70-20")).toEqual(["kabelnaya-armatura"]);
+    expect(slugs("Кабель ВВГ нг 3×2,5")).toEqual(["kabelnaya-armatura"]);
+  });
+
+  it("next to a SIP clamp: SIP wire only, not house cable", () => {
+    expect(
+      allowed("armatura-sip", "kabel-provod", [
+        "Провод СИП-4 4×50-0,6/1",
+        "Кабель ВВГ нг 3×2,5",
+        "Провод АС-95/16",
+      ])
+    ).toEqual(["Провод СИП-4 4×50-0,6/1"]);
   });
 });

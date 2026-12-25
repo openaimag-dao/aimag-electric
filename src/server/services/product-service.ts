@@ -7,7 +7,7 @@ import { productRepository } from "@/server/repositories";
 import { toDetailDTO, toCatalogDTO } from "@/server/mappers/product";
 import { withExamplePhoto } from "@/server/services/example-photo-service";
 import { isSubstitute, rankBySimilarity } from "@/lib/product-similarity";
-import { CROSS_SELL_CATEGORIES } from "@/config/cross-sell-categories";
+import { crossSellPairsFor } from "@/config/cross-sell-categories";
 import { roundRobinTake } from "@/lib/round-robin";
 import { pickFitting } from "@/lib/cross-sell-fit";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -101,9 +101,7 @@ export const productService = {
    * getRelated above). [] when the category has no mapped pairing.
    */
   async getCrossSell(product: CatalogProductDTO, limit = 4): Promise<CatalogProductDTO[]> {
-    const pairs = (CROSS_SELL_CATEGORIES[product.categorySlug] ?? []).map((p) =>
-      typeof p === "string" ? { slug: p, match: null } : p
-    );
+    const pairs = crossSellPairsFor(product.categorySlug, product.title);
     if (pairs.length === 0) return [];
 
     // Round-robin across the paired categories so one popular category

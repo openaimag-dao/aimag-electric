@@ -7,7 +7,15 @@
  * clear, real installation relationship (e.g. cable needs lugs/clips) are
  * listed; see category-seo.ts for what each slug actually covers.
  */
-export type CrossSellPair = string | { slug: string; match: RegExp };
+export type CrossSellPair =
+  | string
+  | {
+      slug: string;
+      /** Only candidates whose title matches. */
+      match?: RegExp;
+      /** Only for products whose title matches. */
+      when?: RegExp;
+    };
 
 /**
  * Some categories are mixed bags: "Щиты и корпуса" also holds cable trays and
@@ -19,14 +27,21 @@ export type CrossSellPair = string | { slug: string; match: RegExp };
 const ENCLOSURE = /(?<![а-яё])(щит|щр|щу|щмп|бокс|корпус)/i;
 const DIN_TERMINAL = /клемм|din|дин[ -/]|стопор/i;
 const FERRULE_OR_MARKING = /(?<![а-яё])(нш|штыр|маркир)/i;
+// Low-voltage SIP (СИП-1, -2, -4, -5) hangs on its own clamps and sleeves;
+// СИП-3 (20 кВ) needs other fittings, and a house cable needs none of them.
+const LOW_VOLTAGE_SIP = /сип-?\s?[1245]/i;
+const SIP = /(?<![а-яё])сип/i;
 const PANEL_SWITCHGEAR = /пускател|контактор|рубильник|вр32|блок вспом/i;
 
 export const CROSS_SELL_CATEGORIES: Record<string, CrossSellPair[]> = {
   // Only lugs/sleeves/fittings of a matching section (see cross-sell-fit.ts);
   // fasteners and protection devices were too generic next to a cable.
-  "kabel-provod": ["kabelnaya-armatura"],
+  // SIP wire is aluminium: SIP clamps first, then aluminium lugs (copper ones
+  // are dropped by material, see cross-sell-fit.ts).
+  "kabel-provod": [{ slug: "armatura-sip", when: LOW_VOLTAGE_SIP }, "kabelnaya-armatura"],
   "kabelnaya-armatura": ["kabel-provod"],
-  "armatura-sip": ["kabel-provod"],
+  // An anchor clamp for SIP was shown next to ВВГ 3×2,5 house cable.
+  "armatura-sip": [{ slug: "kabel-provod", match: SIP }],
   "izolyatory-armatura": ["vysokovoltnoe", "opory-vl"],
   "opory-vl": ["izolyatory-armatura", "armatura-sip", "kabel-provod"],
   // Bolts, anchors, ladder trays and 4 m bus bars were shown next to a breaker.
@@ -54,3 +69,14 @@ export const CROSS_SELL_CATEGORIES: Record<string, CrossSellPair[]> = {
   osveshchenie: ["elektroustanovochnye"],
   "szi-gsm": ["avtomaty", "shchity-korpusa"],
 };
+
+/** The pairs that apply to one product: `when` is checked against its title. */
+export function crossSellPairsFor(
+  categorySlug: string,
+  title: string
+): { slug: string; match?: RegExp }[] {
+  return (CROSS_SELL_CATEGORIES[categorySlug] ?? [])
+    .map((p) => (typeof p === "string" ? { slug: p } : p))
+    .filter((p) => !p.when || p.when.test(title))
+    .map(({ slug, match }) => ({ slug, match }));
+}
