@@ -323,11 +323,12 @@ export function QuotesManager({
         count={filtered.length}
       />
 
-      <section
-        className="rounded-xl border border-border bg-card p-5"
-        aria-label="Заявки по страницам"
-      >
-        <h2 className="font-display text-lg font-semibold text-primary">Заявки по страницам</h2>
+      {/* Analytics, folded like the campaign summary below, so the queue itself
+          is on the first screen. */}
+      <details className="rounded-xl border border-border bg-card p-5">
+        <summary className="cursor-pointer font-display text-lg font-semibold text-primary">
+          Заявки по страницам
+        </summary>
         <p className="mt-1 text-sm text-muted-foreground">
           Топ-10 страниц за всё время. Источник новых заявок сохраняется с момента этого обновления;
           старые заявки отображаются без него. Кликов по телефону и WhatsApp здесь нет.
@@ -361,7 +362,7 @@ export function QuotesManager({
             </TableBody>
           </Table>
         </div>
-      </section>
+      </details>
 
       <CampaignSummary rows={rows} />
 
