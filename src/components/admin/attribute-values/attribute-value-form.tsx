@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { handleFormResult } from "@/lib/admin/form-submit";
 
 import { Button } from "@/components/ui/button";
+import { ProductSelect } from "@/components/admin/product-select";
 import { Field, Input, NativeSelect } from "@/components/admin/form-fields";
 import { attributeValueFormSchema, type AttributeValueFormInput } from "@/lib/validations/admin";
 import { createAttributeValue, updateAttributeValue } from "@/server/actions/admin";
@@ -73,14 +74,12 @@ export function AttributeValueForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
       <Field label="Товар" htmlFor="productId" error={errors.productId}>
-        <NativeSelect id="productId" {...register("productId")}>
-          <option value="">— выберите —</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </NativeSelect>
+        <ProductSelect
+          id="productId"
+          products={products}
+          initialId={initial?.productId ?? defaultProductId ?? ""}
+          {...register("productId")}
+        />
       </Field>
       <Field label="Характеристика" htmlFor="attributeId" error={errors.attributeId}>
         <NativeSelect id="attributeId" {...register("attributeId")}>
