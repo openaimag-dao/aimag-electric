@@ -3,6 +3,7 @@
 import { ImageOff } from "lucide-react";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
+import { usePagination } from "@/hooks/use-pagination";
 
 import {
   Table,
@@ -13,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { TablePager } from "@/components/admin/table-pager";
 import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
@@ -56,6 +58,7 @@ export function ProductImagesManager({
     rows,
     (r) => `${r.productTitle} ${r.productSku}`
   );
+  const pager = usePagination(filtered, query);
 
   return (
     <div className="space-y-4">
@@ -66,6 +69,7 @@ export function ProductImagesManager({
         addLabel="Добавить фото"
         placeholder="Поиск по товару…"
         count={rows.length}
+        matched={filtered.length}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -80,7 +84,7 @@ export function ProductImagesManager({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((row) => (
+            {pager.pageItems.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>
                   {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary external URL, admin thumbnail only */}
@@ -120,6 +124,8 @@ export function ProductImagesManager({
           </TableBody>
         </Table>
       </div>
+
+      <TablePager {...pager} />
 
       <FormDialog
         open={formOpen}

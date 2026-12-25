@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
+import { usePagination } from "@/hooks/use-pagination";
 
 import {
   Table,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { TablePager } from "@/components/admin/table-pager";
 import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
@@ -39,6 +41,7 @@ export function CompaniesManager({ rows }: { rows: CompanyListRow[] }) {
     setDeleting,
     closeDelete,
   } = useCrudManager<CompanyListRow, CompanyRow>(rows, (r) => `${r.name} ${r.bin ?? ""}`);
+  const pager = usePagination(filtered, query);
 
   return (
     <div className="space-y-4">
@@ -49,6 +52,7 @@ export function CompaniesManager({ rows }: { rows: CompanyListRow[] }) {
         addLabel="Добавить компанию"
         placeholder="Поиск по названию или БИН…"
         count={rows.length}
+        matched={filtered.length}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -63,7 +67,7 @@ export function CompaniesManager({ rows }: { rows: CompanyListRow[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((row) => (
+            {pager.pageItems.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>
                   <Link
@@ -95,6 +99,8 @@ export function CompaniesManager({ rows }: { rows: CompanyListRow[] }) {
           </TableBody>
         </Table>
       </div>
+
+      <TablePager {...pager} />
 
       <FormDialog
         open={formOpen}

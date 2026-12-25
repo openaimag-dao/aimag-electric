@@ -15,10 +15,12 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { TablePager } from "@/components/admin/table-pager";
 import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { useCrudManager } from "@/hooks/use-crud-manager";
+import { usePagination } from "@/hooks/use-pagination";
 import { customerStatusMeta } from "@/config/crm-meta";
 import { CustomerForm, type CustomerRow } from "@/components/admin/crm/customers/customer-form";
 import { deleteCustomer } from "@/server/actions/admin";
@@ -65,6 +67,7 @@ export function CustomersManager({ rows, managers }: { rows: CustomerListRow[]; 
     () => (ownerFilterId ? filtered.filter((r) => r.ownerId === ownerFilterId) : filtered),
     [filtered, ownerFilterId]
   );
+  const pager = usePagination(visible, `${query}|${ownerFilterId ?? ""}`);
 
   return (
     <div className="space-y-4">
@@ -75,6 +78,7 @@ export function CustomersManager({ rows, managers }: { rows: CustomerListRow[]; 
         addLabel="Добавить клиента"
         placeholder="Поиск по компании, контакту, БИН…"
         count={rows.length}
+        matched={visible.length}
       />
 
       {ownerFilterId && (
@@ -105,7 +109,7 @@ export function CustomersManager({ rows, managers }: { rows: CustomerListRow[]; 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map((row) => {
+            {pager.pageItems.map((row) => {
               const meta = customerStatusMeta[row.status] ?? customerStatusMeta.LEAD;
               return (
                 <TableRow key={row.id}>
@@ -152,6 +156,8 @@ export function CustomersManager({ rows, managers }: { rows: CustomerListRow[]; 
           </TableBody>
         </Table>
       </div>
+
+      <TablePager {...pager} />
 
       <FormDialog
         open={formOpen}

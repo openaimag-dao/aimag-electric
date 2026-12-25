@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
+import { usePagination } from "@/hooks/use-pagination";
 
 import {
   Table,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { TablePager } from "@/components/admin/table-pager";
 import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
@@ -47,6 +49,7 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
     rows,
     (r) => `${r.name ?? ""} ${r.email} ${r.company ?? ""}`
   );
+  const pager = usePagination(filtered, query);
 
   return (
     <div className="space-y-4">
@@ -57,6 +60,7 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
         addLabel="Добавить пользователя"
         placeholder="Поиск по имени, e-mail, компании…"
         count={rows.length}
+        matched={filtered.length}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -71,7 +75,7 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((row) => {
+            {pager.pageItems.map((row) => {
               const meta = roleMeta[row.role] ?? roleMeta.CUSTOMER;
               return (
                 <TableRow key={row.id}>
@@ -100,6 +104,8 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
           </TableBody>
         </Table>
       </div>
+
+      <TablePager {...pager} />
 
       <FormDialog
         open={formOpen}

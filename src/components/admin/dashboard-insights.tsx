@@ -61,7 +61,7 @@ export async function DashboardInsights() {
             </span>
           </span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:grid-cols-6">
           <QualityCard
             icon={ImageOff}
             label="Без фото"
@@ -101,7 +101,7 @@ export async function DashboardInsights() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Low stock */}
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="mb-3 flex items-center gap-2">
@@ -158,7 +158,7 @@ export async function DashboardInsights() {
       </div>
 
       {/* Search demand */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="mb-3 flex items-center gap-2">
             <Search className="size-4 text-signal-700" />

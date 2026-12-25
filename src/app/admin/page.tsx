@@ -51,7 +51,7 @@ export default async function AdminDashboardPage() {
       />
 
       {/* Primary counters */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Товары" value={counters.products} icon={Package} href="/admin/products" />
         <StatCard
           label="Категории"
@@ -100,7 +100,7 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Quotes funnel */}
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center justify-between">

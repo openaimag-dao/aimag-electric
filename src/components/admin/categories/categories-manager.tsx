@@ -3,6 +3,7 @@
 import { ImageOff } from "lucide-react";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
+import { usePagination } from "@/hooks/use-pagination";
 
 import {
   Table,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { TablePager } from "@/components/admin/table-pager";
 import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
@@ -51,6 +53,7 @@ export function CategoriesManager({
     setDeleting,
     closeDelete,
   } = useCrudManager<CategoryListRow, CategoryRow>(rows, (r) => `${r.title} ${r.slug}`);
+  const pager = usePagination(filtered, query);
 
   return (
     <div className="space-y-4">
@@ -63,6 +66,7 @@ export function CategoriesManager({
         addLabel="Добавить категорию"
         placeholder="Поиск по названию или slug…"
         count={rows.length}
+        matched={filtered.length}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -79,7 +83,7 @@ export function CategoriesManager({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((row) => (
+            {pager.pageItems.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>
                   {row.image ? (
@@ -126,6 +130,8 @@ export function CategoriesManager({
           </TableBody>
         </Table>
       </div>
+
+      <TablePager {...pager} />
 
       <FormDialog
         open={formOpen}
