@@ -4,6 +4,7 @@ import { Geist_Mono, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/goog
 
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { StorefrontOnly } from "@/components/layout/storefront-only";
 import { FloatingWhatsApp } from "@/components/common/floating-whatsapp";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteAnalytics } from "@/components/analytics/site-analytics";
@@ -135,10 +136,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <CompareProvider>
                 <RecentlyViewedProvider>
                   <HtmlLang />
-                  <Header navCategories={navCategories} />
+                  <StorefrontOnly>
+                    <Header navCategories={navCategories} />
+                  </StorefrontOnly>
                   <main className="flex-1">{children}</main>
-                  <Footer />
-                  <FloatingWhatsApp />
+                  <StorefrontOnly>
+                    <Footer />
+                    <FloatingWhatsApp />
+                  </StorefrontOnly>
                 </RecentlyViewedProvider>
               </CompareProvider>
             </FavoritesProvider>

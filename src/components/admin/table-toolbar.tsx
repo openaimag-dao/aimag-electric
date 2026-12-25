@@ -11,6 +11,7 @@ export function TableToolbar({
   addLabel = "Добавить",
   placeholder = "Поиск…",
   count,
+  matched,
 }: {
   query: string;
   onQueryChange: (v: string) => void;
@@ -18,6 +19,8 @@ export function TableToolbar({
   addLabel?: string;
   placeholder?: string;
   count?: number;
+  /** Rows left after the search; shown as "Найдено: 12 из 2677" while searching. */
+  matched?: number;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -32,7 +35,11 @@ export function TableToolbar({
       </div>
       <div className="flex items-center gap-3">
         {count !== undefined && (
-          <span className="text-sm text-muted-foreground">Всего: {count}</span>
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {query.trim() && matched !== undefined && matched !== count
+              ? `Найдено: ${matched} из ${count}`
+              : `Всего: ${count}`}
+          </span>
         )}
         {onAdd && (
           <Button onClick={onAdd} variant="signal">

@@ -264,7 +264,7 @@ export function ProductsManager({
           ))}
         </NativeSelect>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
           <span className="text-sm text-muted-foreground">Всего: {total}</span>
           <Button variant="outline" onClick={handleExport} disabled={exporting}>
             {exporting ? <Loader2 className="animate-spin" /> : <Download />}

@@ -28,7 +28,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <NotificationBell />
           </div>
         </header>
-        <main className="flex-1 p-4 lg:p-8">{children}</main>
+        {/* The root layout already provides <main>; a second one would nest landmarks. */}
+        <div className="flex-1 p-4 lg:p-8">{children}</div>
       </div>
     </div>
   );
