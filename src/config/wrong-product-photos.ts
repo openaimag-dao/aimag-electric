@@ -8,7 +8,8 @@
  * для примера» (WRONG_PHOTO_EXAMPLES below), or the neutral category icon
  * when there is none; never in the image sitemap, never lent to other
  * products as an example. Breakers: the number of poles on the picture
- * differs from the title (checked 24.12.2026).
+ * differs from the title (checked 24.12.2026). Cable channels: a perforated
+ * wiring duct on smooth trunking with a lid (checked 24.12.2026).
  * Remove a SKU from here once its photo has been replaced.
  */
 export const WRONG_PHOTO_SKUS = new Set<string>([
@@ -41,14 +42,16 @@ export const WRONG_PHOTO_SKUS = new Set<string>([
   // модульным автоматам, УЗО и дифавтоматам с фото).
   "1229", // ВА-47-63 1Р 2А — на фото трёхполюсный
   "1232", // ВА47-63 4Р 25А — на фото трёхполюсный
+  // Кабель-каналы: гладкий короб с крышкой, а на фото перфорированный.
+  "1144", // Кабельный канал DD-3 25×11
+  "1748", // Кабельный канал (короб) DD-2 19×11
 ]);
 
 /**
  * A photo of another catalog cable with the right number of cores, shown in
  * place of the wrong one and labelled «Фото для примера» (never the product's
  * own photo: not in JSON-LD, previews or the image sitemap). Picked by eye on
- * 23.12.2026 from the catalog's own photos. Only КГВг 7×1 (2311) has no fitting
- * photo yet and keeps the category icon.
+ * 23.12.2026 from the catalog's own photos.
  */
 const BLOB = "https://tz453cekiz72u5cr.public.blob.vercel-storage.com/product-images/migrated";
 const THREE_CORE = `${BLOB}/eac69cda3198a5d9cee4.webp`; // ВВГнг(А)-LS 3×4 (ALG-1275)
@@ -88,4 +91,9 @@ export const WRONG_PHOTO_EXAMPLES: Record<string, string> = {
   // Автоматы: фото другого автомата из каталога с тем же числом полюсов.
   "1229": `${FIXED}/350a7c3b8653dc025740.webp`, // однополюсный ВА-101 C16 (1299)
   "1232": `${FIXED}/c72f215a28f2863455be.webp`, // четырёхполюсный Legrand (1887)
+  // No free-to-use photo found (24.12.2026), so these are our own 3D renders:
+  // the right product type and core count, no third-party rights.
+  "1144": "/product-photos/kabel-kanal-gladkiy.webp", // гладкий белый кабель-канал с крышкой
+  "1748": "/product-photos/kabel-kanal-gladkiy.webp",
+  "2311": "/product-photos/kabel-7-zhil-ekran.webp", // КГВг ВГэ 7×1 — 7 медных жил под экраном
 };
