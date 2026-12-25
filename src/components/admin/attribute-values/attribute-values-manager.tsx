@@ -1,7 +1,7 @@
 "use client";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
-import { usePagination } from "@/hooks/use-pagination";
+import { useAdminTableUrl } from "@/hooks/use-admin-table-url";
 
 import {
   Table,
@@ -42,17 +42,20 @@ interface AttributeRef {
 
 export function AttributeValuesManager({
   rows,
+  total,
+  page,
+  pageCount,
   products,
   attributes,
 }: {
   rows: AttributeValueListRow[];
+  total: number;
+  page: number;
+  pageCount: number;
   products: ProductRef[];
   attributes: AttributeRef[];
 }) {
   const {
-    query,
-    setQuery,
-    filtered,
     formOpen,
     setFormOpen,
     editing,
@@ -66,18 +69,18 @@ export function AttributeValuesManager({
     rows,
     (r) => `${r.productTitle} ${r.productSku} ${r.attributeName}`
   );
-  const pager = usePagination(filtered, query);
+  // Searched and paged on the server (?q=&page=): only one page of rows comes in.
+  const table = useAdminTableUrl();
 
   return (
     <div className="space-y-4">
       <TableToolbar
-        query={query}
-        onQueryChange={setQuery}
+        query={table.searchInput}
+        onQueryChange={table.setSearchInput}
         onAdd={openCreate}
         addLabel="Добавить значение"
         placeholder="Поиск по товару, SKU или характеристике…"
-        count={rows.length}
-        matched={filtered.length}
+        count={total}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -91,7 +94,7 @@ export function AttributeValuesManager({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pager.pageItems.map((row) => (
+            {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>
                   <div className="font-medium text-primary">{row.productTitle}</div>
@@ -107,7 +110,7 @@ export function AttributeValuesManager({
                 </TableCell>
               </TableRow>
             ))}
-            {filtered.length === 0 && (
+            {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center text-muted-foreground">
                   Ничего не найдено.
@@ -118,7 +121,7 @@ export function AttributeValuesManager({
         </Table>
       </div>
 
-      <TablePager {...pager} />
+      <TablePager page={page} pageCount={pageCount} setPage={table.setPage} />
 
       <FormDialog
         open={formOpen}

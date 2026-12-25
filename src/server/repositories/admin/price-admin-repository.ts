@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { searchWords } from "@/lib/admin/table-url";
 
 const include = {
   product: { select: { id: true, title: true, sku: true, unit: true } },
@@ -14,6 +15,30 @@ export const priceAdminRepository = {
       orderBy: { validFrom: "desc" },
       include,
     });
+  },
+  /** One page, searched by product title/SKU (every word must match). */
+  async listPage({ q, page, pageSize }: { q: string; page: number; pageSize: number }) {
+    const where: Prisma.PriceWhereInput = {
+      AND: searchWords(q).map((w) => ({
+        product: {
+          OR: [
+            { title: { contains: w, mode: "insensitive" } },
+            { sku: { contains: w, mode: "insensitive" } },
+          ],
+        },
+      })),
+    };
+    const [rows, total] = await Promise.all([
+      prisma.price.findMany({
+        where,
+        orderBy: [{ validFrom: "desc" }, { id: "asc" }],
+        include,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.price.count({ where }),
+    ]);
+    return { rows, total };
   },
   byId(id: string) {
     return prisma.price.findUnique({ where: { id }, include });

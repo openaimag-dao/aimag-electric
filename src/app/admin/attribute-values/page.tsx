@@ -6,7 +6,13 @@ import {
 import { attributeValueAdminRepository } from "@/server/repositories/admin";
 import { adminService } from "@/server/services/admin-service";
 
+import { ADMIN_SERVER_TABLE_PAGE_SIZE, parseAdminTableQuery } from "@/lib/admin/table-url";
+
 export const dynamic = "force-dynamic";
+
+interface PageProps {
+  searchParams: Promise<Record<string, string | undefined>>;
+}
 
 function displayValue(row: {
   valueString: string | null;
@@ -18,9 +24,12 @@ function displayValue(row: {
   return row.valueString ?? "";
 }
 
-export default async function AdminAttributeValuesPage() {
-  const [rows, refs] = await Promise.all([
-    attributeValueAdminRepository.list(),
+export default async function AdminAttributeValuesPage({ searchParams }: PageProps) {
+  const query = parseAdminTableQuery(
+    new URLSearchParams((await searchParams) as Record<string, string>)
+  );
+  const [{ rows, total }, refs] = await Promise.all([
+    attributeValueAdminRepository.listPage({ ...query, pageSize: ADMIN_SERVER_TABLE_PAGE_SIZE }),
     adminService.refs(),
   ]);
 
@@ -48,7 +57,14 @@ export default async function AdminAttributeValuesPage() {
         title="Значения характеристик"
         description="Значения атрибутов по товарам — их набор формирует фильтры каталога для каждой категории."
       />
-      <AttributeValuesManager rows={data} products={products} attributes={attributes} />
+      <AttributeValuesManager
+        rows={data}
+        total={total}
+        page={query.page}
+        pageCount={Math.max(1, Math.ceil(total / ADMIN_SERVER_TABLE_PAGE_SIZE))}
+        products={products}
+        attributes={attributes}
+      />
     </div>
   );
 }

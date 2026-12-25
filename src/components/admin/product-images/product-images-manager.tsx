@@ -3,7 +3,7 @@
 import { ImageOff } from "lucide-react";
 
 import { useCrudManager } from "@/hooks/use-crud-manager";
-import { usePagination } from "@/hooks/use-pagination";
+import { useAdminTableUrl } from "@/hooks/use-admin-table-url";
 
 import {
   Table,
@@ -36,15 +36,18 @@ interface Ref {
 
 export function ProductImagesManager({
   rows,
+  total,
+  page,
+  pageCount,
   products,
 }: {
   rows: ProductImageListRow[];
+  total: number;
+  page: number;
+  pageCount: number;
   products: Ref[];
 }) {
   const {
-    query,
-    setQuery,
-    filtered,
     formOpen,
     setFormOpen,
     editing,
@@ -58,18 +61,18 @@ export function ProductImagesManager({
     rows,
     (r) => `${r.productTitle} ${r.productSku}`
   );
-  const pager = usePagination(filtered, query);
+  // Searched and paged on the server (?q=&page=): only one page of rows comes in.
+  const table = useAdminTableUrl();
 
   return (
     <div className="space-y-4">
       <TableToolbar
-        query={query}
-        onQueryChange={setQuery}
+        query={table.searchInput}
+        onQueryChange={table.setSearchInput}
         onAdd={openCreate}
         addLabel="Добавить фото"
         placeholder="Поиск по товару…"
-        count={rows.length}
-        matched={filtered.length}
+        count={total}
       />
 
       <div className="rounded-xl border border-border bg-card">
@@ -84,7 +87,7 @@ export function ProductImagesManager({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pager.pageItems.map((row) => (
+            {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>
                   {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary external URL, admin thumbnail only */}
@@ -114,7 +117,7 @@ export function ProductImagesManager({
                 </TableCell>
               </TableRow>
             ))}
-            {filtered.length === 0 && (
+            {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-muted-foreground">
                   Ничего не найдено.
@@ -125,7 +128,7 @@ export function ProductImagesManager({
         </Table>
       </div>
 
-      <TablePager {...pager} />
+      <TablePager page={page} pageCount={pageCount} setPage={table.setPage} />
 
       <FormDialog
         open={formOpen}
