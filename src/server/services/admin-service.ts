@@ -128,7 +128,13 @@ export const adminService = {
           warehouse: { select: { code: true } },
         },
       }),
-      prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
+      // Sign-ins and sign-outs drowned out the feed (a staff member signing in is not news);
+      // they stay in the journal.
+      prisma.auditLog.findMany({
+        where: { action: { notIn: ["LOGIN", "LOGOUT"] } },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      }),
       prisma.auditLog.findMany({
         where: { action: "IMPORT" },
         orderBy: { createdAt: "desc" },
