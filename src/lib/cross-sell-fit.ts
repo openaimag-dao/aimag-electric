@@ -3,7 +3,9 @@
  * product on the page: a 3×2,5 mm² house cable should not suggest a 16 mm²
  * lug or a 10 kV surge arrester. Uses the catalog's parameters (voltage in
  * кВ, cross-section in мм²) and falls back to the item name for voltage,
- * because many items carry it only there.
+ * because many items carry it only there. Aluminium wire must not get copper
+ * lugs and vice versa (the joint corrodes); lugs carry the metal only in the
+ * name.
  */
 
 type Fittable = {
@@ -12,6 +14,7 @@ type Fittable = {
   categorySlug?: string;
   voltage: number | null;
   crossSection: number | null;
+  material?: string | null;
   availability: string;
   price: number | null;
   popularity: number;
@@ -23,8 +26,54 @@ const LOW_VOLTAGE_MAX_KV = 1;
 /** A lug or clamp fits roughly the same section: at most 2× either way. */
 const SECTION_RATIO_MAX = 2;
 
-/** Categories where a cross-section must be known to judge the fit (lugs, sleeves, clamps). */
-const SECTION_SENSITIVE_CATEGORIES = new Set(["kabelnaya-armatura", "armatura-sip"]);
+/** Categories where a cross-section must be known to judge the fit (lugs, sleeves). */
+const SECTION_SENSITIVE_CATEGORIES = new Set(["kabelnaya-armatura"]);
+
+/** Lugs and sleeves: the metal is only in the name. */
+const FITTING_CATEGORIES = new Set(["kabelnaya-armatura", "armatura-sip"]);
+
+// "Наконечник медный", ТМ/ТМЛ, SC/SCA, "Гильзы М-50", "Е-Cu" — but not "м/а-185" (bimetal).
+const COPPER_FITTING =
+  /медн|(?<![а-яёa-z])(?:тмл?|мл|sca?|cu)(?![а-яёa-z/])|(?<![а-яёa-z])м(?=[-\s]?\d)/i;
+// "Наконечник алюминиевый", ТА/ГА, "Гильза А-120" — but not ТАМ (bimetal).
+const ALUMINIUM_FITTING = /алюмин|(?<![а-яёa-z/])(?:та|га|а)(?=[-\s]?\d)/i;
+
+type Metal = "cu" | "al";
+
+/** Copper, aluminium, or null for bimetal, steel and unknown. */
+export function metalOf(p: Fittable): Metal | null {
+  const material = (p.material ?? "").toLowerCase();
+  // Сталеалюминий (АС) is aluminium on the outside too.
+  if (material.includes("алюмин")) return "al";
+  if (material.startsWith("мед")) return "cu";
+  if (!FITTING_CATEGORIES.has(p.categorySlug ?? "")) return null;
+  const title = p.title ?? "";
+  const cu = COPPER_FITTING.test(title);
+  const al = ALUMINIUM_FITTING.test(title);
+  return cu === al ? null : cu ? "cu" : "al";
+}
+
+function metalFits(product: Fittable, candidate: Fittable): boolean {
+  const a = metalOf(product);
+  const b = metalOf(candidate);
+  return !a || !b || a === b;
+}
+
+/**
+ * Section range a SIP fitting names: "P 645 (16-150/6-35)" → main line
+ * 16–150, "CE 25-150", "MJPT 50", "CPTAU 70", "MJPB 16-25". Anchor and
+ * suspension clamps name a load ("PA 1500"), not a section → null.
+ */
+export function sipSectionRange(title: string): [number, number] | null {
+  const range = title.match(/(?<![\d.,])(\d{1,3})-(\d{2,3})(?![\d.,])/);
+  if (range) return [Number(range[1]), Number(range[2])];
+  const size = title.match(/(?:MJP[TB]|CPTAU)\s*(\d+(?:[.,]\d+)?)/i);
+  if (size) {
+    const n = Number(size[1].replace(",", "."));
+    return [n, n];
+  }
+  return null;
+}
 
 /** Voltage in кВ: the attribute if set, else read from the name ("ОПН напр. 10000В", "ВНР-10 кВ"). */
 export function voltageOf(p: Fittable): number | null {
@@ -48,6 +97,10 @@ function voltageFits(product: Fittable, candidate: Fittable): boolean {
 
 function sectionFits(product: Fittable, candidate: Fittable): boolean {
   if (!product.crossSection) return true;
+  if (candidate.categorySlug === "armatura-sip" && !candidate.crossSection) {
+    const range = sipSectionRange(candidate.title ?? "");
+    return !range || (product.crossSection >= range[0] && product.crossSection <= range[1]);
+  }
   if (!candidate.crossSection)
     // A lug or sleeve of unknown size may be the wrong size, so it is left out.
     return !SECTION_SENSITIVE_CATEGORIES.has(candidate.categorySlug ?? "");
@@ -61,6 +114,7 @@ export function fitsProduct(product: Fittable, candidate: Fittable): boolean {
     // A zero price reads as "0 ₸" on the card, which looks broken.
     candidate.price !== 0 &&
     voltageFits(product, candidate) &&
+    metalFits(product, candidate) &&
     sectionFits(product, candidate)
   );
 }
