@@ -103,6 +103,14 @@ export function tokenize(input: string): Token[] {
         if (unit) {
           t += canonicalUnit(unit[1]);
           rest = rest.slice(unit[1].length);
+        } else if (/^\d+$/.test(t)) {
+          // Inside a model code ("HGN16A3BM2…") keep "16a3" whole: split, its
+          // bare "16" would match a "16 А" query as a current.
+          const code = rest.match(/^[a-zа-я]{1,2}\d+/);
+          if (code) {
+            t += code[0];
+            rest = rest.slice(code[0].length);
+          }
         }
         out.push({ t, num: true });
         continue;

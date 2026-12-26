@@ -89,6 +89,19 @@ describe("search engine", () => {
     expect(search(idx, "ввг 3х2,5").ids[0]).toBe("vvg");
   });
 
+  it("a model code with «16A» inside is not a 16 А breaker", () => {
+    const idx = buildSearchIndex(
+      [
+        doc("hgn", "Воздушный автоматический выключатель HGN16A3BM2C2S251LAAABAEAGAMAQAW 1600А"),
+        doc("va", "Автомат ВА47-63 3Р-16А"),
+      ],
+      DEFAULT_SYNONYM_GROUPS
+    );
+    expect(search(idx, "автомат 16а").ids).toEqual(["va"]);
+    expect(search(idx, "HGN16A3").ids).toEqual(["hgn"]);
+    expect(search(idx, "1600а").ids).toEqual(["hgn"]);
+  });
+
   it("in-stock wins a tie", () => {
     const r = ids("автомат 16А");
     expect(r.indexOf("a16")).toBeLessThan(r.indexOf("a16b"));

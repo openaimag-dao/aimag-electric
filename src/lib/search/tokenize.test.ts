@@ -78,3 +78,13 @@ describe("units inside model codes", () => {
     expect(tokenize("автомат 16а").map((x) => x.t)).toEqual(["автомат", "16а"]);
   });
 });
+
+describe("numbers inside model codes", () => {
+  it("keep a digit-letter-digit run whole", () => {
+    const t = tokenize("HGN16A3BM2C2S251").map((x) => x.t);
+    expect(t).not.toContain("16");
+    expect(t).not.toContain("16а");
+    // the same code typed as a query tokenizes the same way
+    expect(tokenize("hgn16a3").map((x) => x.t)).toEqual(t.slice(0, 2));
+  });
+});
