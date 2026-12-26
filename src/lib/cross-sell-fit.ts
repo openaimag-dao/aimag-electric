@@ -15,6 +15,8 @@ type Fittable = {
   voltage: number | null;
   crossSection: number | null;
   material?: string | null;
+  /** Catalog parameters; `ratedCurrent` (А) matters here. */
+  attrs?: Record<string, string | number>;
   availability: string;
   price: number | null;
   popularity: number;
@@ -108,6 +110,42 @@ function sectionFits(product: Fittable, candidate: Fittable): boolean {
   return ratio <= SECTION_RATIO_MAX && ratio >= 1 / SECTION_RATIO_MAX;
 }
 
+/** A breaker or contactor of roughly the same current: at most 4× either way. */
+const CURRENT_RATIO_MAX = 4;
+
+function positive(raw: string | undefined): number | null {
+  const n = raw ? Number(raw.replace(",", ".")) : NaN;
+  return n > 0 ? n : null;
+}
+
+/**
+ * Rated current in А: the catalog parameter ("16", "16 А", 16), else read
+ * from the name — "… 40А", "16 A", or a contactor code whose first digits are
+ * the current (CJX2-0910 = 9 А, LC1D25 = 25 А). Null when unknown.
+ */
+export function currentOf(p: Fittable): number | null {
+  const v = p.attrs?.ratedCurrent;
+  if (typeof v === "number") return v > 0 ? v : null;
+  if (typeof v === "string") {
+    const n = positive(v.match(/\d+(?:[.,]\d+)?/)?.[0]);
+    if (n) return n;
+  }
+  const title = p.title ?? "";
+  const amps = title.match(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*[АA](?![а-яёa-z])/i);
+  if (amps) return positive(amps[1]);
+  const code = title.match(/\b(?:cjx2|lc1d)-?(\d{2,3})(?=\d{2}\b|\b)/i);
+  return positive(code?.[1]);
+}
+
+/** Next to a 9 А contactor, not a 3200 А air breaker. Unknown currents are kept. */
+function currentFits(product: Fittable, candidate: Fittable): boolean {
+  const a = currentOf(product);
+  const b = currentOf(candidate);
+  if (a === null || b === null) return true;
+  const ratio = b / a;
+  return ratio <= CURRENT_RATIO_MAX && ratio >= 1 / CURRENT_RATIO_MAX;
+}
+
 export function fitsProduct(product: Fittable, candidate: Fittable): boolean {
   return (
     candidate.slug !== product.slug &&
@@ -115,20 +153,27 @@ export function fitsProduct(product: Fittable, candidate: Fittable): boolean {
     candidate.price !== 0 &&
     voltageFits(product, candidate) &&
     metalFits(product, candidate) &&
-    sectionFits(product, candidate)
+    sectionFits(product, candidate) &&
+    currentFits(product, candidate)
   );
 }
 
-/** In stock first, then with a price, then the nearest section, then popularity. */
+/** In stock first, then with a price, then the nearest section and current, then popularity. */
 export function byCrossSellRank(product: Fittable) {
   const sectionDistance = (p: Fittable) =>
     product.crossSection && p.crossSection
       ? Math.abs(Math.log(p.crossSection / product.crossSection))
       : 1;
+  const productCurrent = currentOf(product);
+  const currentDistance = (p: Fittable) => {
+    const c = currentOf(p);
+    return productCurrent && c ? Math.abs(Math.log(c / productCurrent)) : 2;
+  };
   return (a: Fittable, b: Fittable) =>
     Number(b.availability === "in_stock") - Number(a.availability === "in_stock") ||
     Number(b.price != null) - Number(a.price != null) ||
     sectionDistance(a) - sectionDistance(b) ||
+    currentDistance(a) - currentDistance(b) ||
     b.popularity - a.popularity;
 }
 
