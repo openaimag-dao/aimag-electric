@@ -192,10 +192,14 @@ export default async function CatalogPage({ searchParams }: PageProps) {
                     ? category.title
                     : "Каталог продукции"}
               </h1>
-              <p className="mt-1 line-clamp-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:line-clamp-none sm:text-base">
-                {category?.description ??
-                  `${category ? result.total : total} позиций для энергетики, строительства и промышленности. Фильтруйте по параметрам и запрашивайте КП в один клик.`}
-              </p>
+              {/* On a plain search the catalog blurb ("3089 позиций…") read as the
+                  number of hits; the real count is in the results bar below. */}
+              {!(filters.q.trim() && !category) && (
+                <p className="mt-1 line-clamp-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:line-clamp-none sm:text-base">
+                  {category?.description ??
+                    `${category ? result.total : total} позиций для энергетики, строительства и промышленности. Фильтруйте по параметрам и запрашивайте КП в один клик.`}
+                </p>
+              )}
             </div>
             <Link
               href="/quick-order"
