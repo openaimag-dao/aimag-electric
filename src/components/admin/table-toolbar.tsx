@@ -36,9 +36,13 @@ export function TableToolbar({
       <div className="flex items-center gap-3">
         {count !== undefined && (
           <span className="text-sm text-muted-foreground" aria-live="polite">
-            {query.trim() && matched !== undefined && matched !== count
-              ? `Найдено: ${matched} из ${count}`
-              : `Всего: ${count}`}
+            {!query.trim()
+              ? `Всего: ${count}`
+              : matched === undefined
+                ? `Найдено: ${count}` // searched on the server: count is already the hits
+                : matched !== count
+                  ? `Найдено: ${matched} из ${count}`
+                  : `Всего: ${count}`}
           </span>
         )}
         {onAdd && (

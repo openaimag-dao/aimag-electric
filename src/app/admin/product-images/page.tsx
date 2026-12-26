@@ -6,10 +6,22 @@ import {
 import { productImageAdminRepository } from "@/server/repositories/admin";
 import { adminService } from "@/server/services/admin-service";
 
+import { ADMIN_SERVER_TABLE_PAGE_SIZE, parseAdminTableQuery } from "@/lib/admin/table-url";
+
 export const dynamic = "force-dynamic";
 
-export default async function AdminProductImagesPage() {
-  const [rows, refs] = await Promise.all([productImageAdminRepository.list(), adminService.refs()]);
+interface PageProps {
+  searchParams: Promise<Record<string, string | undefined>>;
+}
+
+export default async function AdminProductImagesPage({ searchParams }: PageProps) {
+  const query = parseAdminTableQuery(
+    new URLSearchParams((await searchParams) as Record<string, string>)
+  );
+  const [{ rows, total }, refs] = await Promise.all([
+    productImageAdminRepository.listPage({ ...query, pageSize: ADMIN_SERVER_TABLE_PAGE_SIZE }),
+    adminService.refs(),
+  ]);
 
   const data: ProductImageListRow[] = rows.map((img) => ({
     id: img.id,
@@ -29,7 +41,13 @@ export default async function AdminProductImagesPage() {
         title="Фото товаров"
         description="Фотографии по товарам. Первое по порядку (0) — главное фото на карточке и странице товара."
       />
-      <ProductImagesManager rows={data} products={products} />
+      <ProductImagesManager
+        rows={data}
+        total={total}
+        page={query.page}
+        pageCount={Math.max(1, Math.ceil(total / ADMIN_SERVER_TABLE_PAGE_SIZE))}
+        products={products}
+      />
     </div>
   );
 }

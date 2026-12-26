@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { searchWords } from "@/lib/admin/table-url";
 
 const include = {
   product: { select: { id: true, title: true, sku: true } },
@@ -14,6 +15,30 @@ export const productImageAdminRepository = {
       orderBy: [{ productId: "asc" }, { order: "asc" }],
       include,
     });
+  },
+  /** One page, searched by product title/SKU (every word must match). */
+  async listPage({ q, page, pageSize }: { q: string; page: number; pageSize: number }) {
+    const where: Prisma.ProductImageWhereInput = {
+      AND: searchWords(q).map((w) => ({
+        product: {
+          OR: [
+            { title: { contains: w, mode: "insensitive" } },
+            { sku: { contains: w, mode: "insensitive" } },
+          ],
+        },
+      })),
+    };
+    const [rows, total] = await Promise.all([
+      prisma.productImage.findMany({
+        where,
+        orderBy: [{ productId: "asc" }, { order: "asc" }, { id: "asc" }],
+        include,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.productImage.count({ where }),
+    ]);
+    return { rows, total };
   },
   byId(id: string) {
     return prisma.productImage.findUnique({ where: { id }, include });

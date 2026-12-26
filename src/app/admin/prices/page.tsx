@@ -4,10 +4,22 @@ import { priceAdminRepository } from "@/server/repositories/admin";
 import { adminService } from "@/server/services/admin-service";
 import { tiynToTenge } from "@/lib/money";
 
+import { ADMIN_SERVER_TABLE_PAGE_SIZE, parseAdminTableQuery } from "@/lib/admin/table-url";
+
 export const dynamic = "force-dynamic";
 
-export default async function AdminPricesPage() {
-  const [rows, refs] = await Promise.all([priceAdminRepository.list(), adminService.refs()]);
+interface PageProps {
+  searchParams: Promise<Record<string, string | undefined>>;
+}
+
+export default async function AdminPricesPage({ searchParams }: PageProps) {
+  const query = parseAdminTableQuery(
+    new URLSearchParams((await searchParams) as Record<string, string>)
+  );
+  const [{ rows, total }, refs] = await Promise.all([
+    priceAdminRepository.listPage({ ...query, pageSize: ADMIN_SERVER_TABLE_PAGE_SIZE }),
+    adminService.refs(),
+  ]);
 
   const data: PriceListRow[] = rows.map((p) => ({
     id: p.id,
@@ -28,7 +40,13 @@ export default async function AdminPricesPage() {
         title="Цены"
         description="Базовые, оптовые и акционные цены. Хранятся в тиынах, отображаются в тенге."
       />
-      <PricesManager rows={data} products={products} />
+      <PricesManager
+        rows={data}
+        total={total}
+        page={query.page}
+        pageCount={Math.max(1, Math.ceil(total / ADMIN_SERVER_TABLE_PAGE_SIZE))}
+        products={products}
+      />
     </div>
   );
 }
