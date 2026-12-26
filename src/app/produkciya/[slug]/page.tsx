@@ -118,7 +118,7 @@ export default async function ProductLandingPage({ params }: PageProps) {
               {inStock > 0 && `, в наличии ${inStock}`}
               {priceFrom !== null &&
                 priceFrom >= MIN_ADVERTISED_PRICE &&
-                `, цены от ${formatTenge(priceFrom)}`}
+                `, цены от ${formatTenge(priceFrom)} с НДС`}
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ export default async function ProductLandingPage({ params }: PageProps) {
                   <tr>
                     <th className="px-3 py-2 font-medium sm:px-4">Наименование</th>
                     <th className="hidden px-4 py-2 font-medium sm:table-cell">Наличие</th>
-                    <th className="px-3 py-2 text-right font-medium sm:px-4">Цена</th>
+                    <th className="px-3 py-2 text-right font-medium sm:px-4">Цена с НДС</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -196,7 +196,7 @@ export default async function ProductLandingPage({ params }: PageProps) {
               `${products.length} поз.`,
               inStock > 0 ? `в наличии ${inStock}` : "",
               priceFrom !== null && priceFrom >= MIN_ADVERTISED_PRICE
-                ? `цены от ${formatTenge(priceFrom)}`
+                ? `цены от ${formatTenge(priceFrom)} с НДС`
                 : priceFrom === null
                   ? "цена по заявке"
                   : "",

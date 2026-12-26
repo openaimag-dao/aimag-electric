@@ -54,6 +54,8 @@ export const en: Record<string, string> = {
   "в разделе": "in",
   "арт.": "SKU",
   "по запросу": "on request",
+  "с НДС": "incl. VAT",
+  "Цены с НДС 16%, без доставки.": "Prices include 16% VAT, delivery not included.",
   "В наличии": "In stock",
   "Под заказ": "To order",
   "Нет в наличии": "Out of stock",

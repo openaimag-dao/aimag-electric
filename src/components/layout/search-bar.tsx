@@ -411,8 +411,13 @@ export function SearchBar({
                         </span>
                       </div>
                     </div>
-                    <div className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary">
+                    <div className="shrink-0 whitespace-nowrap text-right text-xs font-semibold text-primary">
                       {r.price !== null ? formatTenge(r.price) : t("по запросу")}
+                      {r.price !== null && (
+                        <span className="block text-[11px] font-normal text-muted-foreground">
+                          {t("с НДС")}
+                        </span>
+                      )}
                     </div>
                   </Link>
                 );

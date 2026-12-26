@@ -164,7 +164,7 @@ export function QuickOrderView() {
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
                         {row.product?.price != null
-                          ? formatTenge(row.product.price)
+                          ? `${formatTenge(row.product.price)} с НДС`
                           : row.product
                             ? "по запросу"
                             : "—"}

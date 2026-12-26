@@ -1,7 +1,15 @@
 import type { CartItem } from "@/types/cart";
 import { formatTenge } from "@/lib/money";
 
-export const SPEC_HEADER = ["№", "Артикул", "Наименование", "Кол-во", "Ед.", "Цена, ₸", "Сумма, ₸"];
+export const SPEC_HEADER = [
+  "№",
+  "Артикул",
+  "Наименование",
+  "Кол-во",
+  "Ед.",
+  "Цена с НДС, ₸",
+  "Сумма с НДС, ₸",
+];
 
 /** Cart lines as spreadsheet rows (numbers stay numbers, "по запросу" for unpriced). */
 export function cartToRows(items: CartItem[]): (string | number)[][] {
@@ -30,7 +38,7 @@ export function cartToWhatsAppText(items: CartItem[], pageUrl?: string): string 
   if (total > 0) {
     const unpriced = items.some((i) => i.priceTenge === null);
     parts.push(
-      `Ориентировочно по каталогу: ${formatTenge(total)}${unpriced ? " (без позиций «по запросу»)" : ""}`
+      `Ориентировочно по каталогу: ${formatTenge(total)} с НДС${unpriced ? " (без позиций «по запросу»)" : ""}`
     );
   }
   if (pageUrl) parts.push(pageUrl);
