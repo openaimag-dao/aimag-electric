@@ -114,7 +114,7 @@ export function AddProjectItem({ projectId }: { projectId: string }) {
                     </div>
                   </div>
                   <div className="shrink-0 whitespace-nowrap text-xs font-medium text-primary">
-                    {r.price !== null ? formatTenge(r.price) : "по запросу"}
+                    {r.price !== null ? `${formatTenge(r.price)} с НДС` : "по запросу"}
                   </div>
                   {adding === r.id ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />

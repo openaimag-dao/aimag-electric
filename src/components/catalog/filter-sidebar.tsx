@@ -219,7 +219,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
 
         {/* Цена */}
         <AccordionItem value="price">
-          <AccordionTrigger>Цена, ₸</AccordionTrigger>
+          <AccordionTrigger>Цена с НДС, ₸</AccordionTrigger>
           <AccordionContent>
             <PriceFilter
               bounds={facets.priceBounds}

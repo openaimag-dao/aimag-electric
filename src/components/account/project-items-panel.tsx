@@ -226,7 +226,9 @@ export function ProjectItemsPanel({
                               <div className="mt-1 flex items-center gap-2">
                                 <AvailabilityBadge status={p.availability} lowStock={p.lowStock} />
                                 <span className="text-xs text-muted-foreground">
-                                  {p.price !== null ? formatTenge(p.price) : "по запросу"}
+                                  {p.price !== null
+                                    ? `${formatTenge(p.price)} с НДС`
+                                    : "по запросу"}
                                 </span>
                               </div>
                             </div>
@@ -260,7 +262,7 @@ export function ProjectItemsPanel({
       {items.length > 0 && (
         <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/40 p-4">
           <span className="text-sm text-muted-foreground">
-            Итого{hasUnpriced && ", часть позиций — по запросу"}
+            Итого с НДС{hasUnpriced && ", часть позиций — по запросу"}
           </span>
           <span className="font-display text-xl font-bold text-primary">
             {formatTenge(tiynToTenge(total))}

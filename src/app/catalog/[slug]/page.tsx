@@ -52,7 +52,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await productService.getBySlug(slug);
   if (!product) return { title: "Товар не найден" };
 
-  const priceText = product.price !== null ? `от ${formatTenge(product.price)}` : "цена по запросу";
+  const priceText =
+    product.price !== null ? `от ${formatTenge(product.price)} с НДС` : "цена по запросу";
   const title = productSeoTitle(searchName(product.title));
   const brand =
     product.manufacturer && product.manufacturer.toLowerCase() !== "без бренда"

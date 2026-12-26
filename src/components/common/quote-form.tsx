@@ -177,6 +177,11 @@ export function QuoteForm({
               </li>
             ))}
           </ul>
+          {items!.some((i) => i.priceTenge !== null) && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t("Цены с НДС 16%, без доставки.")}
+            </p>
+          )}
         </div>
       )}
 

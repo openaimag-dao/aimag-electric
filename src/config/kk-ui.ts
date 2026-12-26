@@ -17,7 +17,7 @@ export const kkUi: TranslationUi = {
   catalogItems: "Каталогтағы тауарлар мен бағалар",
   colName: "Атауы",
   colAvailability: "Қолжетімділігі",
-  colPrice: "Бағасы",
+  colPrice: "Бағасы, ҚҚС-пен",
   allItems: "Каталогтағы барлық тауарлар (орыс тілінде) →",
   faq: "Жиі сұрақтар",
   otherPages: "Басқа беттер",

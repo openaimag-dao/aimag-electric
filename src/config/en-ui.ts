@@ -17,7 +17,7 @@ export const enUi: TranslationUi = {
   catalogItems: "Catalog items and prices",
   colName: "Item",
   colAvailability: "Availability",
-  colPrice: "Price",
+  colPrice: "Price incl. VAT",
   allItems: "All items in the catalog (in Russian) →",
   faq: "Frequently asked questions",
   otherPages: "Other pages",
