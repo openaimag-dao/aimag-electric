@@ -308,10 +308,11 @@ export function QuoteForm({
       </div>
 
       <div className="grid gap-2">
-        <Label>{t("Фото или файл (необязательно)")}</Label>
+        <Label htmlFor={fieldId("file")}>{t("Фото или файл (необязательно)")}</Label>
         <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
+            id={fieldId("file")}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx"
             onChange={handleFileChange}

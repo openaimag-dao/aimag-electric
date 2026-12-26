@@ -56,7 +56,11 @@ const config: Config = {
           400: "#ffc23d",
           500: "#ffb300",
           600: "#e69800",
-          700: "#b87500",
+          // Text shades: 700 is 4.9:1 and 800 7:1 on white and on the light
+          // amber backgrounds (WCAG AA needs 4.5:1 for small text; the old
+          // #b87500 was 3.7:1). 600 and lighter are for fills and icons only.
+          700: "#9a6200",
+          800: "#7a4f00",
         },
       },
       fontFamily: {

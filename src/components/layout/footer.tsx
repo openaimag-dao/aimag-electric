@@ -67,7 +67,7 @@ export function Footer() {
 
         {footerNav[locale].map((group) => (
           <div key={group.title}>
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-steel-500">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-steel-400">
               {group.title}
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
@@ -87,7 +87,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-steel-800">
-        <div className="container flex flex-col items-center justify-between gap-2 py-6 text-xs text-steel-500 sm:flex-row">
+        <div className="container flex flex-col items-center justify-between gap-2 py-6 text-xs text-steel-400 sm:flex-row">
           <p>
             © {year} {siteConfig.name}. {t("Все права защищены.")}
           </p>
