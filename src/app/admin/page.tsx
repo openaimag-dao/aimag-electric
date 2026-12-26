@@ -12,6 +12,8 @@ import {
   ArrowUpRight,
   Truck,
 } from "lucide-react";
+import { DashboardAlerts } from "@/components/admin/dashboard-alerts";
+import { notifyHealth } from "@/lib/notify/health";
 
 import { adminService } from "@/server/services/admin-service";
 import { AdminPageHeader } from "@/components/admin/page-header";
@@ -49,6 +51,8 @@ export default async function AdminDashboardPage() {
         title="Дашборд"
         description="Обзор каталога, склада и заявок в реальном времени."
       />
+
+      <DashboardAlerts quotesWaiting={counters.quotesWaiting} notify={notifyHealth(process.env)} />
 
       {/* Primary counters */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
