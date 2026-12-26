@@ -24,6 +24,7 @@ export const adminService = {
       topProducts,
       quotesWithOrder,
       quotesWonNoOrder,
+      quotesWaiting,
     ] = await Promise.all([
       prisma.product.count(),
       prisma.category.count(),
@@ -48,6 +49,10 @@ export const adminService = {
       }),
       withQuoteColumns(() => prisma.quote.count({ where: { order: { isNot: null } } })),
       withQuoteColumns(() => prisma.quote.count({ where: { status: "WON", order: { is: null } } })),
+      // Untouched for more than a day — a customer is waiting for an answer.
+      prisma.quote.count({
+        where: { status: "NEW", createdAt: { lte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+      }),
     ]);
 
     const quotesByStatus = await prisma.quote.groupBy({
@@ -64,6 +69,7 @@ export const adminService = {
         users,
         quotesTotal,
         quotesNew,
+        quotesWaiting,
         documents,
         lowStock,
         ordersNew,

@@ -130,7 +130,8 @@ export function QuotesManager({
   const [editingPriceId, setEditingPriceId] = React.useState<string | null>(null);
   const [priceDraft, setPriceDraft] = React.useState("");
   const [savingPrice, setSavingPrice] = React.useState(false);
-  const [waitingOnly, setWaitingOnly] = React.useState(false);
+  // ?waiting=1 — opened from the dashboard's "ждут ответа больше суток" alert.
+  const [waitingOnly, setWaitingOnly] = React.useState(() => searchParams.get("waiting") === "1");
   const [refreshing, startRefresh] = React.useTransition();
   const requestedStatus = searchParams.get("status") ?? "ALL";
   const statusFilter = Object.hasOwn(quoteStatusMeta, requestedStatus) ? requestedStatus : "ALL";
