@@ -86,9 +86,12 @@ export function normalizeText(input: string): string {
 export function tokenize(input: string): Token[] {
   const text = normalizeText(input);
   const out: Token[] = [];
+  // Whether out[i] begins a word of the text (was written apart from the token before).
+  const wordStart: boolean[] = [];
   for (const word of text.split(" ")) {
     if (!word) continue;
     let rest = word;
+    const firstOfWord = out.length;
     while (rest.length) {
       const num = rest.match(/^\d+(?:\.\d+)?(?:×\d+(?:\.\d+)?)*/);
       if (num) {
@@ -125,6 +128,7 @@ export function tokenize(input: string): Token[] {
       // stray "." or "×" — skip one char
       rest = rest.slice(1);
     }
+    for (let k = firstOfWord; k < out.length; k++) wordStart[k] = k === firstOfWord;
   }
   // unit written apart from its number: "16 А", "30 мА", "3 Р" → glue;
   // trip curve letter + current: "C16", "С 16" → "c16"
@@ -142,6 +146,9 @@ export function tokenize(input: string): Token[] {
       cur.num &&
       /^\d+(?:\.\d+)?$/.test(cur.t) &&
       next &&
+      // only a unit written as its own word: inside a model code
+      // ("HGN16A3BM2…") a letter after the digits is not "16 А"
+      wordStart[i + 1] &&
       !next.num &&
       UNIT_RE.test(next.t) &&
       next.t.match(UNIT_RE)![1].length === next.t.length

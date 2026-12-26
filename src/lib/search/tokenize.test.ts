@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { editDistance, switchLayout, tokenStrings, transliterate } from "@/lib/search/tokenize";
+import {
+  editDistance,
+  switchLayout,
+  tokenize,
+  tokenStrings,
+  transliterate,
+} from "@/lib/search/tokenize";
 
 describe("tokenize", () => {
   it("unifies separators, decimals and spacing in cross-sections", () => {
@@ -59,5 +65,16 @@ describe("layout / transliteration", () => {
     expect(editDistance("кабль", "кабель")).toBe(1);
     expect(editDistance("кабеьл", "кабель")).toBe(1);
     expect(editDistance("кабель", "провод")).toBe(2);
+  });
+});
+
+describe("units inside model codes", () => {
+  it("a letter after digits inside a code is not a unit", () => {
+    const t = tokenize("Выключатель HGN16A3BM2C2S251 1600А").map((x) => x.t);
+    expect(t).not.toContain("16а");
+    expect(t).toContain("1600а");
+    // a unit written apart still glues
+    expect(tokenize("16 А").map((x) => x.t)).toEqual(["16а"]);
+    expect(tokenize("автомат 16а").map((x) => x.t)).toEqual(["автомат", "16а"]);
   });
 });
