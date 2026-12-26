@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsProduct, metalOf, pickFitting, sipSectionRange, voltageOf } from "./cross-sell-fit";
+import {
+  currentOf,
+  fitsProduct,
+  metalOf,
+  pickFitting,
+  sipSectionRange,
+  voltageOf,
+} from "./cross-sell-fit";
 
 const base = {
   availability: "in_stock",
@@ -147,5 +154,32 @@ describe("cross-sell fit", () => {
     expect(sipSectionRange("Наконечник изолированный CPTAU 70 для СИП")).toEqual([70, 70]);
     expect(sipSectionRange("Зажим анкерный PA 1000 для СИП")).toBeNull();
     expect(sipSectionRange("Лента монтажная F 20.7 (20×0,7 мм, 50 м)")).toBeNull();
+  });
+
+  it("matches breakers to a contactor by rated current", () => {
+    const contactor = { ...base, slug: "cjx2-0910", attrs: { ratedCurrent: "9" } };
+    const picked = pickFitting(
+      contactor,
+      [
+        { ...base, slug: "air-3200", attrs: { ratedCurrent: 3200 }, popularity: 99 },
+        { ...base, slug: "va-800", attrs: { ratedCurrent: "800 А" }, popularity: 50 },
+        { ...base, slug: "va-40", attrs: { ratedCurrent: "40" }, popularity: 30 },
+        { ...base, slug: "va-10", attrs: { ratedCurrent: "10" } },
+        { ...base, slug: "box" },
+      ],
+      4
+    ).map((p) => p.slug);
+    // 800 А and 3200 А are out; the nearest current first; unknown current after
+    expect(picked).toEqual(["va-10", "box"]);
+    expect(currentOf({ ...base, slug: "x", attrs: { ratedCurrent: "16,5 А" } })).toBe(16.5);
+    expect(currentOf({ ...base, slug: "y" })).toBeNull();
+    // from the name when the parameter is empty
+    const named = (title: string) => currentOf({ ...base, slug: "n", title });
+    expect(named("МАГНИТНЫЙ ПУСКАТЕЛЬ (КОНТАКТОР) CJX2-0910")).toBe(9);
+    expect(named("Контактор LC1D25 220В")).toBe(25);
+    expect(named("Контактор 80А")).toBe(80);
+    expect(named("Автомат ВА47-29 3P 16 A")).toBe(16);
+    expect(named("Рубильник РПС-250А")).toBe(250);
+    expect(named("Корпус ЩРН-18 (265х440х120)")).toBeNull();
   });
 });
