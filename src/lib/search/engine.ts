@@ -219,11 +219,15 @@ function candidates(q: Token, vocab: Map<string, number>): Map<string, number> {
   if (q.num) {
     const bare = /^\d+(?:\.\d+)?$/.test(q.t);
     const numPart = q.t.match(/^\d+(?:\.\d+)?(?:×\d+(?:\.\d+)?)*/)?.[0] ?? q.t;
+    const unit = q.t.slice(numPart.length);
     for (const v of vocab.keys()) {
       if (out.has(v)) continue;
       // bare "16" ↔ "16а"/"16мм2"; "16а" ↔ bare "16" in a title without unit
       if (bare && v.startsWith(q.t) && /^[a-zа-я2]+$/.test(v.slice(q.t.length))) out.set(v, 2);
-      else if (!bare && v === numPart) out.set(v, 1.5);
+      // "16а" also matches a bare "16" in a title written without the unit —
+      // but not for poles: "1p" ≠ the "1" of "AM1-63L 3P", digits like that
+      // are everywhere in model names.
+      else if (!bare && v === numPart && unit !== "p") out.set(v, 1.5);
     }
     return out;
   }
