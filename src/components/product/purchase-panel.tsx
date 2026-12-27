@@ -92,14 +92,18 @@ export function PurchasePanel({
         {facts.map((fact) => {
           const Icon = fact.icon;
           return (
-            <div key={fact.label} className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-signal-700">
-                <Icon className="size-4" />
-              </span>
-              <div>
-                <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                <dd className="text-sm font-medium text-primary">{fact.value}</dd>
-              </div>
+            // A <div> inside <dl> may hold only <dt>/<dd>, so the icon sits in the <dt>.
+            <div key={fact.label} className="relative min-h-9 pl-11">
+              <dt className="text-xs text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-0.5 inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-signal-700"
+                >
+                  <Icon className="size-4" />
+                </span>
+                {fact.label}
+              </dt>
+              <dd className="text-sm font-medium text-primary">{fact.value}</dd>
             </div>
           );
         })}

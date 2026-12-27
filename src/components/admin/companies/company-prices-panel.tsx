@@ -151,7 +151,7 @@ export function CompanyPricesPanel({
                         aria-label="Сохранить"
                         onClick={() => handleSaveEdit(p.id)}
                         disabled={savingId === p.id}
-                        className="hover:text-signal-800 text-signal-700 disabled:opacity-50"
+                        className="text-signal-700 hover:text-signal-800 disabled:opacity-50"
                       >
                         {savingId === p.id ? (
                           <Loader2 className="size-3.5 animate-spin" />

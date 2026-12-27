@@ -95,7 +95,7 @@ export function MegaMenu({
           <div className="mt-3 border-t border-border pt-3">
             <Link
               href={href}
-              className="text-sm font-medium text-signal-700 hover:text-signal-600"
+              className="text-sm font-medium text-signal-700 hover:text-signal-800"
               onClick={() => setOpen(false)}
             >
               {allLabel}
