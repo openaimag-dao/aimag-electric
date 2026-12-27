@@ -18,7 +18,7 @@ const defaultCta = {
 };
 
 /** Last change to the Kazakh texts: goes to the sitemap, so IndexNow reports the pages as updated. */
-export const KK_PAGES_UPDATED = "2026-12-23";
+export const KK_PAGES_UPDATED = "2026-12-27";
 
 export const kkMainPages: TranslatedPage[] = [
   {

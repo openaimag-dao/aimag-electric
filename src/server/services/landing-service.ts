@@ -11,6 +11,7 @@ import {
   MIN_LANDING_PRODUCTS,
   productLandings,
   type ProductLanding,
+  vvgCableMatch,
 } from "@/config/product-landings";
 import { productRepository } from "@/server/repositories";
 import { toCatalogDTO } from "@/server/mappers/product";
@@ -60,6 +61,12 @@ const loadIndustrialCableProducts = unstable_cache(
   CACHE_OPTIONS
 );
 
+const loadVvgProducts = unstable_cache(
+  () => loadMatching(["kabel-provod"], (title) => vvgCableMatch.test(foldName(title))),
+  ["vvg-products-v1"],
+  CACHE_OPTIONS
+);
+
 const loadCounts = unstable_cache(
   async (): Promise<Record<string, number>> => {
     const slugs = [...new Set(productLandings.flatMap((landing) => landing.categories))];
@@ -82,6 +89,9 @@ export const landingService = {
   products: cache((slug: string) => loadLandingProducts(slug)),
 
   industrialCableProducts: cache((slug: string) => loadIndustrialCableProducts(slug)),
+
+  /** All ВВГ and АВВГ cables, for /kabeli-vvg-avvg. */
+  vvgProducts: cache(() => loadVvgProducts()),
 
   /** Families with enough real products to have a page, with their item counts. */
   live: cache(async (): Promise<(ProductLanding & { count: number })[]> => {

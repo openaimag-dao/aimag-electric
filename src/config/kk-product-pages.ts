@@ -1,3 +1,4 @@
+import { svPoleRows } from "@/config/line-tables";
 import type { TranslatedPage } from "@/config/translated-page";
 
 /**
@@ -128,6 +129,16 @@ export const kkFeaturedPages: TranslatedPage[] = [
             "есептік иілу моменті, тс·м: неғұрлым үлкен болса, соғұрлым берік",
           ],
         ],
+      },
+      { kind: "h2", text: "СВ бағандарының салмағы мен ұзындығы" },
+      {
+        kind: "table",
+        headers: ["Маркасы", "Ұзындығы, м", "Салмағы, шамамен, кг", "Иілу моменті, тс·м"],
+        rows: svPoleRows,
+      },
+      {
+        kind: "note",
+        text: "Салмағы анықтамалық: әр зауытта сәл өзгеше болады. Кран мен көлікке арналған нақты салмақты бағанның паспортынан алыңыз.",
       },
       { kind: "h2", text: "Өтінімде не көрсету керек" },
       {

@@ -1,5 +1,6 @@
 import { cta, h2, list, note, ORDER, p, READ, table } from "@/config/en-blocks";
 import type { TranslatedPage } from "@/config/translated-page";
+import { pinInsulatorRows, svPoleRows } from "@/config/line-tables";
 import { asWireRows, withDecimalPoint } from "@/config/wire-tables";
 
 /** English product-family pages: overhead lines, cable accessories, wire and busbars. */
@@ -104,6 +105,17 @@ export const enLinePages: TranslatedPage[] = [
         ["SV (СВ)", "vibrated concrete pole"],
         ["95, 105, 110, 164", "length in decimetres: 9.5, 10.5, 11 and 16.4 m"],
         ["number after the hyphen", "design bending moment, tf·m: the higher, the stronger"]
+      ),
+      h2("Weight and length of SV poles"),
+      table(
+        ["Type", "Length, m", "Weight, approx., kg", "Bending moment, tf·m"],
+        ...withDecimalPoint(svPoleRows).map(([mark, ...rest]) => [
+          mark.replace("СВ", "SV"),
+          ...rest,
+        ])
+      ),
+      note(
+        "The weight is for reference: it differs slightly between factories. Take the exact weight for the crane and the truck from the pole's data sheet."
       ),
       h2(ORDER),
       list(
@@ -537,6 +549,14 @@ export const enLinePages: TranslatedPage[] = [
         ["ShF-10G (ШФ-10Г)", "porcelain pin insulator for 10 kV"],
         ["ShF-20G (ШФ-20Г)", "porcelain pin insulator for 20 kV"],
         ["ShS-10 (ШС-10)", "glass pin insulator for 10 kV"]
+      ),
+      h2("Pin insulator data"),
+      table(
+        ["Type", "Load, kN", "Creepage distance, mm", "Weight, approx., kg"],
+        ...withDecimalPoint(pinInsulatorRows)
+      ),
+      note(
+        "The load is the minimum breaking load. The data is for reference and may differ slightly between factories. A dash means the value has to be taken from the product data sheet."
       ),
       h2(ORDER),
       list(

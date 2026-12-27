@@ -20,7 +20,7 @@ const defaultCta = {
 };
 
 /** Last change to the English texts: goes to the sitemap, so IndexNow reports the pages as updated. */
-export const EN_PAGES_UPDATED = "2026-12-23";
+export const EN_PAGES_UPDATED = "2026-12-27";
 
 export const enMainPages: TranslatedPage[] = [
   {

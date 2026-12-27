@@ -7,6 +7,7 @@ import {
   landingForProduct,
   matchesLanding,
   productLandings,
+  vvgCableMatch,
 } from "@/config/product-landings";
 import { industrialCablePages } from "@/config/industrial-cable-pages";
 
@@ -111,6 +112,15 @@ describe("product landings", () => {
       if (href.startsWith("/produkciya/")) expect(slugs).toContain(href);
       if (href.startsWith("/blog/")) expect(posts).toContain(href);
     }
+  });
+
+  it("lists every ВВГ and АВВГ version without the neighbours", () => {
+    const vvg = (title: string) => vvgCableMatch.test(foldName(title));
+    expect(vvg("Кабель  ВВГнг(A)-LS 5х10ok (N, PE) 0,66кВ")).toBe(true);
+    expect(vvg("ВВГ 2х1,5 0,66 кВ (300) ГОСТ EKT")).toBe(true);
+    expect(vvg("Кабель АВВГ 3*16+1*10 ГОСТ EKT")).toBe(true);
+    expect(vvg("Кабель АПвБбШв 4х120 1кВ")).toBe(false);
+    expect(vvg("Кабель КВВГЭнг(А)-LS 14х1,5")).toBe(false);
   });
 
   it("covers every industrial cable page and tells the marks apart", () => {

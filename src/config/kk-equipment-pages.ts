@@ -1,4 +1,5 @@
 import type { TranslatedPage } from "@/config/translated-page";
+import { pinInsulatorRows } from "@/config/line-tables";
 import { asWireRows } from "@/config/wire-tables";
 
 /** More Kazakh product-family pages; see kk-product-pages.ts for the rules. */
@@ -1012,6 +1013,16 @@ export const kkEquipmentPages: TranslatedPage[] = [
           ["ШФ-20Г", "20 кВ-қа арналған қадалы фарфор"],
           ["ШС-10", "10 кВ-қа арналған қадалы шыны"],
         ],
+      },
+      { kind: "h2", text: "Қадалы оқшаулағыштардың сипаттамалары" },
+      {
+        kind: "table",
+        headers: ["Маркасы", "Жүктемесі, кН", "Ток ағу жолы, мм", "Салмағы, шамамен, кг"],
+        rows: pinInsulatorRows,
+      },
+      {
+        kind: "note",
+        text: "Жүктемесі — ең аз қирату күші. Деректер анықтамалық, әр зауытта сәл өзгеше болуы мүмкін. Сызықша болса, мәнін бұйымның паспортынан алыңыз.",
       },
       { kind: "h2", text: ORDER },
       {

@@ -1,4 +1,5 @@
 import { foldName } from "@/config/product-landings";
+import { pinInsulatorRows, svPoleRows } from "@/config/line-tables";
 import { asWireRows, sipCurrentRows } from "@/config/wire-tables";
 
 /**
@@ -103,6 +104,7 @@ function insulator(name: string): MarkRow[] {
   match = /(^| )(ТФ|ШФ|ШС) ?-? ?(\d+)([А-Я]+\d?)?/u.exec(name);
   if (match) {
     const [, , type, size, version] = match;
+    const data = pinInsulatorRows.find(([mark]) => mark === `${type}-${size}${version ?? ""}`);
     return [
       [type, type === "ШС" ? "штыревой стеклянный" : "штыревой фарфоровый"],
       [
@@ -112,6 +114,13 @@ function insulator(name: string): MarkRow[] {
           : `номинальное напряжение ${size} кВ`,
       ],
       ...(version ? ([[version, "исполнение изолятора"]] as MarkRow[]) : []),
+      ...(data
+        ? ([
+            ["Нагрузка", `минимальная разрушающая сила ${data[1]} кН`],
+            ...(data[2] === "—" ? [] : [["Путь утечки", `около ${data[2]} мм`]]),
+            ...(data[3] === "—" ? [] : [["Вес", `около ${data[3]} кг`]]),
+          ] as MarkRow[])
+        : []),
       ["Крепление", "на штырь или крюк опоры, провод закрепляют вязкой"],
     ];
   }
@@ -142,12 +151,17 @@ function insulator(name: string): MarkRow[] {
 
 function linePole(name: string): MarkRow[] {
   const pole = /(^|[^А-Я])СВ ?(\d{2,3}) ?- ?(\d+(?:,\d)?)/u.exec(name);
-  if (pole)
+  if (pole) {
+    const mass = svPoleRows.find(([mark]) => mark === `СВ${pole[2]}-${pole[3]}`)?.[2];
     return [
       ["СВ", "стойка железобетонная вибрированная, основа опоры ЛЭП"],
       [pole[2], `длина ${ru(Number(pole[2]) / 10, 1)} м`],
       [pole[3], `расчётный изгибающий момент ${pole[3]} тс·м: чем больше, тем прочнее стойка`],
+      ...(mass
+        ? ([["Вес", `около ${mass} кг, у разных заводов немного отличается`]] as MarkRow[])
+        : []),
     ];
+  }
   const crossarm = /^ТРАВЕРСА (ТМ)-(\d+)/u.exec(name);
   if (crossarm)
     return [
