@@ -7,18 +7,19 @@ import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
 import { articles } from "@/config/articles";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
-import { catalogService } from "@/server/services";
+import { ampacityTable } from "@/lib/cable-calc";
+import { landingService } from "@/server/services";
 import { BuyingFacts } from "@/components/common/buying-facts";
 import { ContentBlocks } from "@/components/common/content-blocks";
+import { ProductPriceTable } from "@/components/common/product-price-table";
 import { ProductCard } from "@/components/catalog/product-card";
 import { Badge } from "@/components/ui/badge";
 import { QuoteDialog } from "@/components/common/quote-dialog";
-import type { CatalogProduct } from "@/types/catalog";
 import type { ArticleBlock } from "@/config/articles";
 
-const TITLE = "Купить кабель ВВГ и АВВГ в Шымкенте — цены и наличие";
+const TITLE = "Кабель ВВГ и АВВГ — цена за метр, купить в Шымкенте";
 const DESCRIPTION =
-  "Силовой кабель ВВГ и АВВГ для проектов в Казахстане: сравните марки и сечения, посмотрите позиции в каталоге и запросите стоимость и условия поставки.";
+  "Силовой кабель ВВГ, ВВГнг(А), ВВГнг-LS и АВВГ: цены за метр по сечениям, допустимый ток, разница между марками. Шымкент, доставка по Казахстану.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -32,6 +33,20 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+/** Cards shown with photos; the price table below lists every item. */
+const CARD_LIMIT = 8;
+
+const aluminumCurrent = new Map(
+  ampacityTable("aluminum").map((row) => [row.crossSectionMm2, row.currentA])
+);
+const currentRows = ampacityTable("copper")
+  .filter((row) => row.crossSectionMm2 <= 150)
+  .map((row) => [
+    String(row.crossSectionMm2).replace(".", ","),
+    String(row.currentA),
+    String(aluminumCurrent.get(row.crossSectionMm2) ?? "—"),
+  ]);
 
 const content: ArticleBlock[] = [
   {
@@ -53,6 +68,16 @@ const content: ArticleBlock[] = [
       ],
     ],
   },
+  { kind: "h2", text: "Допустимый ток ВВГ и АВВГ по сечению" },
+  {
+    kind: "table",
+    headers: ["Сечение, мм²", "ВВГ, А", "АВВГ, А"],
+    rows: currentRows,
+  },
+  {
+    kind: "note",
+    text: "Токи справочные, для открытой прокладки на воздухе. В трубе, в пучке и в жару допустимый ток меньше, а на длинной линии сечение увеличивают из-за потери напряжения. Окончательный выбор делает проектировщик.",
+  },
   { kind: "h2", text: "Модификации по пожаробезопасности" },
   {
     kind: "list",
@@ -70,6 +95,10 @@ const content: ArticleBlock[] = [
 
 const faq = [
   {
+    q: "Сколько стоит кабель ВВГ за метр?",
+    a: "Цены за метр с НДС указаны в таблице на этой странице. Они зависят от марки, числа жил и сечения. На большой метраж пришлём расчёт по заявке.",
+  },
+  {
     q: "Какие сечения ВВГ и АВВГ есть в наличии?",
     a: "Уточните нужную марку и сечение в каталоге. Наличие конкретной позиции подтвердим при запросе КП.",
   },
@@ -84,13 +113,10 @@ const faq = [
 ];
 
 export default async function VvgAvvgPage() {
-  const [vvg, avvg] = await Promise.all([
-    catalogService.searchSuggestions("ВВГ", 8),
-    catalogService.searchSuggestions("АВВГ", 8),
-  ]);
-  const products = Array.from(
-    new Map([...avvg.slice(0, 4), ...vvg].map((p) => [p.id, p])).values()
-  ).slice(0, 8);
+  const products = await landingService.vvgProducts();
+  const byName = [...products].sort((a, b) =>
+    a.title.localeCompare(b.title, "ru", { numeric: true })
+  );
   const faqLd = buildFaqJsonLd(faq);
   const article = articles.find((a) => a.slug === "vvg-vs-vvgng-ls");
 
@@ -118,7 +144,7 @@ export default async function VvgAvvgPage() {
           </nav>
 
           <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-            Купить кабель ВВГ и АВВГ в Шымкенте
+            Кабель ВВГ и АВВГ: купить в Шымкенте
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{DESCRIPTION}</p>
         </div>
@@ -137,10 +163,13 @@ export default async function VvgAvvgPage() {
               </Link>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-              {products.map((p, i) => (
-                <ProductCard key={p.id} product={p as CatalogProduct} priority={i === 0} />
+              {products.slice(0, CARD_LIMIT).map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i === 0} />
               ))}
             </div>
+            {products.length > CARD_LIMIT && (
+              <ProductPriceTable heading="Все сечения ВВГ и АВВГ с ценами" products={byName} />
+            )}
           </>
         )}
 

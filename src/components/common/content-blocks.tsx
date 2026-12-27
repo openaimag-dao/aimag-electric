@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { ArticleBlock } from "@/config/articles";
 
@@ -38,14 +39,17 @@ function Block({ block }: { block: ArticleBlock }) {
           ))}
         </ul>
       );
-    case "table":
+    case "table": {
+      // Numeric tables fit a phone screen; only tables with prose need to scroll sideways.
+      const compact = block.rows.every((row) => row.every((cell) => cell.length <= 12));
+      const cellPadding = compact ? "px-2 py-2 sm:px-3" : "px-3 py-2";
       return (
         <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[480px] text-left text-sm">
+          <table className={cn("w-full text-left text-sm", !compact && "min-w-[480px]")}>
             <thead className="bg-secondary/60">
               <tr>
                 {block.headers.map((h, i) => (
-                  <th key={i} className="px-3 py-2 font-medium text-primary">
+                  <th key={i} className={cn("font-medium text-primary", cellPadding)}>
                     {h}
                   </th>
                 ))}
@@ -55,7 +59,14 @@ function Block({ block }: { block: ArticleBlock }) {
               {block.rows.map((row, i) => (
                 <tr key={i}>
                   {row.map((cell, j) => (
-                    <td key={j} className="px-3 py-2 text-muted-foreground">
+                    <td
+                      key={j}
+                      className={cn(
+                        "text-muted-foreground",
+                        cellPadding,
+                        compact && "whitespace-nowrap"
+                      )}
+                    >
                       {cell}
                     </td>
                   ))}
@@ -65,6 +76,7 @@ function Block({ block }: { block: ArticleBlock }) {
           </table>
         </div>
       );
+    }
     case "note":
       return (
         <p className="mt-4 rounded-lg border border-border bg-secondary/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">

@@ -35,6 +35,17 @@ describe("decodeMark", () => {
     expect(meaning("Изолятор ИОС-35-500-01 УХЛ1")["500"]).toContain("около 5 кН");
   });
 
+  it("adds reference data only for the exact mark", () => {
+    expect(meaning("Стойка железобетонная вибрированная СВ110-3,5 для опор ВЛ")["Вес"]).toContain(
+      "1125 кг"
+    );
+    expect(meaning("Опоры ж-б СВ 105 - 5")["Вес"]).toContain("1180 кг");
+    expect(meaning("Стойка СВ105-3")["Вес"]).toBeUndefined();
+    expect(meaning("Изолятор ШФ-20Г РОС")["Путь утечки"]).toBe("около 400 мм");
+    expect(meaning("Изолятор фарфоровый ШФ-20Г1")["Путь утечки"]).toBeUndefined();
+    expect(meaning("Изолятор штыревой фарфоровый в/в ШФ-10Г2")["Вес"]).toBeUndefined();
+  });
+
   it("explains poles and overhead wires", () => {
     expect(meaning("Стойка железобетонная вибрированная СВ164-12 для опор ВЛ")["164"]).toBe(
       "длина 16,4 м"
