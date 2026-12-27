@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone } from "lucide-react";
 
 import { Logo } from "@/components/common/logo";
@@ -15,23 +16,29 @@ export function Footer() {
   const locale = useLocale();
   const year = new Date().getFullYear();
   const tel = siteConfig.contacts.phone.replace(/[\s()-]/g, "");
+  // The cart has its own "Получить КП" form with the cart items; the strip's
+  // button opened a second, empty quote form below it.
+  const pathname = usePathname() ?? "/";
+  const onCart = pathname.replace(/^\/(?:kk|en)(?=\/|$)/, "") === "/cart";
 
   return (
     <footer className="bg-steel-950 text-steel-300">
       {/* Quote strip */}
-      <div className="border-b border-steel-800">
-        <div className="container flex flex-col items-center justify-between gap-5 py-10 text-center sm:flex-row sm:text-left">
-          <div>
-            <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-              {t("Готовы посчитать ваш проект?")}
-            </h2>
-            <p className="mt-1 text-sm text-steel-400">
-              {t("Пришлите спецификацию — уточним наличие, цену и срок поставки.")}
-            </p>
+      {!onCart && (
+        <div className="border-b border-steel-800">
+          <div className="container flex flex-col items-center justify-between gap-5 py-10 text-center sm:flex-row sm:text-left">
+            <div>
+              <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                {t("Готовы посчитать ваш проект?")}
+              </h2>
+              <p className="mt-1 text-sm text-steel-400">
+                {t("Пришлите спецификацию — уточним наличие, цену и срок поставки.")}
+              </p>
+            </div>
+            <QuoteDialog size="lg" />
           </div>
-          <QuoteDialog size="lg" />
         </div>
-      </div>
+      )}
 
       <div className="container grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
