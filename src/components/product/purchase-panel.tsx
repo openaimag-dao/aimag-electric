@@ -39,6 +39,7 @@ export function PurchasePanel({
       <div className="mt-3 sm:mt-4">
         <ProductPrice
           price={product.price}
+          title={product.title}
           unit={product.unit}
           className="text-2xl sm:text-3xl"
           vatNote={false}

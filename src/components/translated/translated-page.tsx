@@ -13,7 +13,7 @@ import type { TranslatedPage } from "@/config/translated-page";
 import { translations } from "@/config/translations";
 import { localePath, translatedAlternates, type TranslatedLocale } from "@/i18n/config";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import { defaultOgImages } from "@/lib/og-image";
 import { catalogService, landingService } from "@/server/services";
 
@@ -177,7 +177,7 @@ export async function TranslatedPageView({
                         <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums sm:px-4">
                           {product.price === null
                             ? dictionary["по запросу"]
-                            : `${formatTenge(product.price)}/${dictionary[product.unit] ?? product.unit}`}
+                            : `${catalogPrice(product.title, product.price, dictionary["от {price}"])}/${dictionary[product.unit] ?? product.unit}`}
                         </td>
                       </tr>
                     ))}

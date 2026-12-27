@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PackageSearch } from "lucide-react";
 
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import { ProductThumbnail } from "@/components/catalog/product-thumbnail";
 import type { CatalogProduct } from "@/types/catalog";
 
@@ -40,7 +40,7 @@ export function AnalogsCallout({ products }: { products: CatalogProduct[] }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium text-primary">{p.title}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.price !== null ? `${formatTenge(p.price)} с НДС` : "цена по запросу"}
+                  {p.price !== null ? `${catalogPrice(p.title, p.price)} с НДС` : "цена по запросу"}
                 </div>
               </div>
             </Link>

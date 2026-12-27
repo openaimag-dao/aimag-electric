@@ -30,7 +30,9 @@ const BASE_ROWS: Row[] = [
     key: "price",
     label: "Цена",
     value: (p) => (p.price === null ? "по запросу" : String(p.price)),
-    node: (p) => <ProductPrice price={p.price} unit={p.unit} className="text-base" />,
+    node: (p) => (
+      <ProductPrice price={p.price} title={p.title} unit={p.unit} className="text-base" />
+    ),
   },
   {
     key: "availability",

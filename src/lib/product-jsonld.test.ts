@@ -34,6 +34,19 @@ const product: ProductDetailDTO = {
 };
 
 describe("product search markup", () => {
+  it("marks a starting price as a lower bound", () => {
+    const { productLd } = buildProductJsonLd(
+      {
+        ...product,
+        title: "Стойка железобетонная вибрированная СВ110-5 для опор ВЛ",
+        price: 84000,
+      },
+      null
+    );
+    expect(productLd?.offers).toMatchObject({ "@type": "AggregateOffer", lowPrice: 84000 });
+    expect(productLd?.offers).not.toHaveProperty("price");
+  });
+
   it("publishes the visible characteristics and names the shop as the seller", () => {
     const { productLd } = buildProductJsonLd(
       {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { availabilityLabels } from "@/config/catalog-sort";
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import type { CatalogProductDTO } from "@/server/dto";
 
 /** Every item of a product family with its availability and price, one row each. */
@@ -42,7 +42,7 @@ export function ProductPriceTable({
                 <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums sm:px-4">
                   {product.price === null
                     ? "по запросу"
-                    : `${formatTenge(product.price)}/${product.unit}`}
+                    : `${catalogPrice(product.title, product.price)}/${product.unit}`}
                 </td>
               </tr>
             ))}

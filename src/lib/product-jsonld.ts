@@ -1,3 +1,4 @@
+import { isStartingPrice } from "@/lib/starting-price";
 import { siteConfig } from "@/config/site";
 import { ORGANIZATION_ID } from "@/lib/org-jsonld";
 import type { ProductDetailDTO } from "@/server/dto";
@@ -72,10 +73,12 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
           ...(hasPrice
             ? {
                 offers: {
-                  "@type": "Offer",
+                  // «от 70 000 ₸» is a lower bound, not an exact offer.
+                  ...(isStartingPrice(product.title)
+                    ? { "@type": "AggregateOffer", lowPrice: product.price, offerCount: 1 }
+                    : { "@type": "Offer", price: product.price }),
                   url,
                   priceCurrency: "KZT",
-                  price: product.price,
                   // Catalog prices here have no fixed expiry (unlike the staff-only
                   // WHOLESALE tiers, which do carry a validTo) — Google still wants
                   // a bound rather than no field at all, so this is a soft
@@ -89,7 +92,7 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
                   // Catalog prices are entered and shown with VAT (НДС 16%).
                   priceSpecification: {
                     "@type": "UnitPriceSpecification",
-                    price: product.price,
+                    [isStartingPrice(product.title) ? "minPrice" : "price"]: product.price,
                     priceCurrency: "KZT",
                     valueAddedTaxIncluded: true,
                   },

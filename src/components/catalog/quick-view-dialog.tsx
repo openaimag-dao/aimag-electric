@@ -97,7 +97,12 @@ export function QuickViewDialog({ product }: { product: CatalogProduct }) {
             </div>
 
             <div className="mt-3">
-              <ProductPrice price={product.price} unit={product.unit} className="text-lg" />
+              <ProductPrice
+                price={product.price}
+                title={product.title}
+                unit={product.unit}
+                className="text-lg"
+              />
               {product.companyPriceTenge != null && (
                 <p className="mt-0.5 text-xs font-medium text-emerald-700">
                   Ваша цена: {formatTenge(product.companyPriceTenge)}

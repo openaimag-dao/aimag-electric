@@ -8,6 +8,7 @@ import { productImageUrls } from "@/lib/product-jsonld";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { brandLabel } from "@/lib/brand-label";
 import { productSpecRows } from "@/lib/product-specs";
+import { isStartingPrice } from "@/lib/starting-price";
 import { escapeXml } from "@/lib/xml";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 
@@ -110,7 +111,7 @@ export async function GET() {
       [
         `    <offer id="${escapeXml(o.id)}" available="${o.available}">`,
         `      <url>${escapeXml(o.url)}</url>`,
-        `      <price>${o.price}</price>`,
+        `      <price${isStartingPrice(o.name) ? ' from="true"' : ""}>${o.price}</price>`,
         "      <currencyId>KZT</currencyId>",
         `      <categoryId>${o.categoryId}</categoryId>`,
         ...(o.picture ? [`      <picture>${escapeXml(o.picture)}</picture>`] : []),

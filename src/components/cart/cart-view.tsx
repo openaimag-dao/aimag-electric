@@ -29,6 +29,7 @@ import {
 import { useCart } from "@/components/cart/cart-provider";
 import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import { pluralPositions } from "@/lib/plural";
 
 export function CartView() {
@@ -152,7 +153,9 @@ function CartContents() {
               />
 
               <span className="w-28 text-right text-sm font-semibold text-primary">
-                {item.priceTenge !== null ? formatTenge(item.priceTenge * item.qty) : "по запросу"}
+                {item.priceTenge !== null
+                  ? catalogPrice(item.title, item.priceTenge * item.qty)
+                  : "по запросу"}
               </span>
 
               <button
