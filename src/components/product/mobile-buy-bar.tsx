@@ -3,7 +3,7 @@
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import { Button } from "@/components/ui/button";
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import type { CartItem } from "@/types/cart";
 
 /**
@@ -21,7 +21,9 @@ export function MobileBuyBar({ product }: { product: Omit<CartItem, "qty"> }) {
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate text-base font-bold tabular-nums text-primary">
-            {product.priceTenge !== null ? formatTenge(product.priceTenge) : "Цена по запросу"}
+            {product.priceTenge !== null
+              ? catalogPrice(product.title, product.priceTenge)
+              : "Цена по запросу"}
           </div>
           {product.priceTenge !== null && (
             <div className="text-[11px] text-muted-foreground">за {product.unit}, с НДС</div>

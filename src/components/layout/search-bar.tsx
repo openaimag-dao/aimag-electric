@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Search, Loader2, FolderOpen, History, TrendingUp, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 import { isPreOptimizedImage } from "@/lib/images";
 import { availabilityLabels } from "@/config/catalog-sort";
 import {
@@ -412,7 +412,9 @@ export function SearchBar({
                       </div>
                     </div>
                     <div className="shrink-0 whitespace-nowrap text-right text-xs font-semibold text-primary">
-                      {r.price !== null ? formatTenge(r.price) : t("по запросу")}
+                      {r.price !== null
+                        ? catalogPrice(r.title, r.price, t("от {price}"))
+                        : t("по запросу")}
                       {r.price !== null && (
                         <span className="block text-[11px] font-normal text-muted-foreground">
                           {t("с НДС")}

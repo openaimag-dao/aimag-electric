@@ -19,7 +19,7 @@ import { QuantityInput } from "@/components/catalog/quantity-input";
 import { useCart } from "@/components/cart/cart-provider";
 import { matchPastedSpec, type SkuLookupLine } from "@/server/actions/product-lookup-actions";
 import { parsePastedSpec } from "@/lib/quick-order-parse";
-import { formatTenge } from "@/lib/money";
+import { catalogPrice } from "@/lib/starting-price";
 
 const PLACEHOLDER = `KAB-1001 10
 AVT-1039 5
@@ -164,7 +164,7 @@ export function QuickOrderView() {
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
                         {row.product?.price != null
-                          ? `${formatTenge(row.product.price)} с НДС`
+                          ? `${catalogPrice(row.product.title, row.product.price)} с НДС`
                           : row.product
                             ? "по запросу"
                             : "—"}
