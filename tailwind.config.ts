@@ -62,6 +62,12 @@ const config: Config = {
           700: "#9a6200",
           800: "#7a4f00",
         },
+        // WhatsApp buttons. The brand green #25D366 gave white text 2:1;
+        // a deeper green keeps the cue with 5:1 (hover 7:1).
+        whatsapp: {
+          DEFAULT: "#15803d",
+          hover: "#166534",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],

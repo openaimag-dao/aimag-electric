@@ -29,7 +29,7 @@ export function WhatsAppButton({
     <Button
       asChild
       size="lg"
-      className={`bg-[#25D366] text-white hover:bg-[#1FB855] ${className ?? ""}`}
+      className={`bg-whatsapp text-white hover:bg-whatsapp-hover ${className ?? ""}`}
     >
       <a href={href} target="_blank" rel="noopener noreferrer">
         <MessageCircle />
