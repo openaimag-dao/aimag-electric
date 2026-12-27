@@ -83,7 +83,7 @@ export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[]
               Обычно отвечаем в течение рабочего дня.
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
-              <Button asChild className="bg-[#25D366] text-white hover:bg-[#1FB855]">
+              <Button asChild className="bg-whatsapp text-white hover:bg-whatsapp-hover">
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer">
                   <MessageCircle />
                   Написать в WhatsApp
