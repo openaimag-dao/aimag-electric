@@ -483,8 +483,12 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
   if (categorySlug === "avtomaty" && /микропроцессор|устройство защиты|расцепител/i.test(t))
     return {};
   if (categorySlug === "avtomaty" || categorySlug === "kommutatsiya") {
-    const curve = t.match(/(?:^|[\s(,-])([BCDСВ])\s?(\d{1,3})(?![\d.,]|\s*к?[AА])/);
-    const amps = [...t.matchAll(/(\d+(?:[.,]\d+)?)\s*[AАaа](?![a-zа-яр])/g)].map((m) => num(m[1]));
+    const curve = t.match(/(?:^|[\s(,-])([BCDСВ])\s?(\d{1,3})(?![\d.,A-Za-z]|\s*к?[AА])/);
+    // An "А" glued to a model code is not a current: "ВР32-35А70220" (250 А), "HGN12A3…",
+    // "GZ1AN11", "M7 АКЦИЯ". Only "AC" of "D32 AC 220V" may follow the number.
+    const amps = [
+      ...t.matchAll(/(?<!\d|\d[.,])(\d+(?:[.,]\d+)?)\s*[AАaа](?:(?=C\b)|(?![\dA-Za-zА-Яа-я]))/g),
+    ].map((m) => num(m[1]));
     const ampsFromIh = t.match(/I[hпn]\s*-?\s*(\d+)\s*[AА]/i);
     if (curve) {
       p.curve = curve[1].replace("С", "C").replace("В", "B");

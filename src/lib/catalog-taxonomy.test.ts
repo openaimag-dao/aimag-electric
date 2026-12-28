@@ -116,6 +116,29 @@ describe("extractParams by category", () => {
   it.each(cases)("%s: %s", (slug, title, expected) => {
     expect(extractParams(title, slug)).toMatchObject(expected);
   });
+  it("does not read a current from an «А» inside a model code", () => {
+    const amps = (title: string, slug = "kommutatsiya") => extractParams(title, slug).ratedCurrent;
+    expect(amps("Рубильник ВР 250А ВР32-35А70220 (ПЕРЕКИДНОЙ)")).toBe(250);
+    expect(amps("Рубильник ВР32-35А31220 250А")).toBe(250);
+    expect(amps("Воздушный автоматический выключатель HGN12A3BM2C2S254K", "avtomaty")).toBe(
+      undefined
+    );
+    expect(amps("Контакты дополнительные мгновенного дейсвия НО+НЗ GZ1AN11")).toBeUndefined();
+    expect(amps("Дополнительный контакт AL LA1 DN20 АКЦИЯ")).toBeUndefined();
+    expect(amps("Разъединитель РЛНД-1-10ІІ/ 400-УХЛ1 с приводом ПРНЗ-10 AL ЩК")).toBeUndefined();
+    expect(extractParams("Контактор AL LE1 D805LL M7 АКЦИЯ", "kommutatsiya")).toEqual({});
+    // Still read: "AC" after the number, a dot before it, a curve letter glued to it.
+    expect(amps("Контактор iPower CJX2-D32 AC 220V 1HO")).toBe(32);
+    expect(amps("Автомат   ВА 57-35 .250А", "avtomaty")).toBe(250);
+    expect(extractParams("Автомат  ВА88-29 1р С20А", "avtomaty")).toMatchObject({
+      ratedCurrent: 20,
+      poles: 1,
+    });
+    expect(extractParams("Авт. выкл.1P 16 A, C 30мА (блок УЗО)", "avtomaty")).toMatchObject({
+      curve: "C",
+      ratedCurrent: 16,
+    });
+  });
   it("does not invent values from ranges and catalogue numbers", () => {
     expect(extractParams("Реле тепловое РТЭ-1314 7-10А", "zashchita").ratedCurrent).toBeUndefined();
     expect(extractParams("Панель ПУ для 3 фаз 41883 модул TDM", "shchity-korpusa").modules).toBe(
