@@ -47,3 +47,5 @@ next-env.d.ts
 # catalog quality reports (scripts/check-catalog.ts, scripts/enrich-catalog.ts)
 catalog-check.csv
 catalog-type-unmatched.csv
+test-results/
+playwright-report/
