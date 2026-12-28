@@ -6,6 +6,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, Paperclip, Plus, Trash2, X } from "lucide-react";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,9 +98,7 @@ export function DataCenterRequestForm({
     if (!file) return;
     setUploadError(null);
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await uploadDataCenterSpec(formData);
+    const result = await uploadFile(uploadDataCenterSpec, file);
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!result.ok || !result.data) {

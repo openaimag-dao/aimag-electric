@@ -136,6 +136,14 @@ export const en: Record<string, string> = {
     "Too many requests. Wait a minute and try again.",
   "Слишком много загрузок. Подождите минуту и попробуйте снова.":
     "Too many uploads. Wait a minute and try again.",
+  "Слишком много отправок подряд. Подождите 10 минут или позвоните нам.":
+    "Too many submissions in a row. Wait 10 minutes or call us.",
+  "Прикрепите файл заново через форму": "Attach the file again using the form.",
+  "Расширение файла не совпадает с его содержимым":
+    "The file extension does not match its content.",
+  "Файл слишком большой (макс. 4 МБ). Пришлите его на почту или в WhatsApp.":
+    "The file is too large (max. 4 MB). Send it by e-mail or WhatsApp.",
+  "Файл пустой": "The file is empty.",
   "Файл не выбран": "No file selected",
   "Поддерживаются только изображения (JPEG, PNG, WebP, GIF) и PDF, DOC(X), XLS(X)":
     "Only images (JPEG, PNG, WebP, GIF) and PDF, DOC(X), XLS(X) files are accepted",

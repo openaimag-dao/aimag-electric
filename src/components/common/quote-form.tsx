@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,9 +86,7 @@ export function QuoteForm({
     if (!file) return;
     setUploadError(null);
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await uploadQuoteAttachment(formData);
+    const result = await uploadFile(uploadQuoteAttachment, file);
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!result.ok || !result.data) {

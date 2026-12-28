@@ -89,6 +89,18 @@ model AuditLog {
 }
 
 /**
+ * Shared rate-limit counters (lib/security/shared-rate-limit.ts). `key` is a
+ * SHA-256 digest — no IPs or e-mails are stored. Rows expire by themselves.
+ */
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}
+
+/**
  * Real, unfabricated search-demand log — every header-search query and every
  * suggestion click. Powers the admin "top queries" / "no-result queries"
  * insight; never fed back into ranking (see rank.ts, which stays pure

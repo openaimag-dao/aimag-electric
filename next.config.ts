@@ -30,11 +30,14 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://mc.yandex.ru",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://mc.yandex.ru https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https:",
-      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://mc.yandex.ru https://mc.yandex.kz https://mc.yandex.com",
+      "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://stats.g.doubleclick.net https://mc.yandex.ru https://mc.yandex.kz https://mc.yandex.com https://challenges.cloudflare.com",
+      // Cloudflare Turnstile draws its widget in a frame.
+      "frame-src 'self' https://challenges.cloudflare.com",
+      "object-src 'none'",
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -52,6 +55,15 @@ const nextConfig: NextConfig = {
   // puppeteer-core/@sparticuz/chromium resolve native binaries at runtime —
   // let Node require() them directly instead of bundling through webpack.
   serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium", "sharp"],
+  experimental: {
+    serverActions: {
+      // Default is 1 MB, which rejected most real photos and datasheets.
+      // Vercel's own ceiling is 4.5 MB; lib/uploads.ts stops at 4 MB.
+      bodySizeLimit: "4.5mb",
+      // A page opened on the bare domain posts to www after the redirect.
+      allowedOrigins: ["www.aimag.kz", "aimag.kz"],
+    },
+  },
   // Vercel's free tier allows 5,000 image transformations a month, and every
   // unique (source, width, quality, format) combo — plus every re-transform
   // after the cache expires — counts. So: one output format instead of two,
