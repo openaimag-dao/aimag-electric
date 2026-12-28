@@ -4,13 +4,16 @@ import { turnstileMode, type TurnstileMode } from "@/lib/security/turnstile-conf
 export interface SecurityHealth {
   turnstile: TurnstileMode;
   sharedRateLimit: boolean;
+  /** Tables behind "undo import" and duplicate-request protection. */
+  journalTables: boolean;
 }
 
 export function securityHealth(
   env: Record<string, string | undefined>,
-  sharedRateLimit: boolean
+  sharedRateLimit: boolean,
+  journalTables: boolean
 ): SecurityHealth {
-  return { turnstile: turnstileMode(env), sharedRateLimit };
+  return { turnstile: turnstileMode(env), sharedRateLimit, journalTables };
 }
 
 /** One plain sentence per problem, for the dashboard. */
@@ -29,6 +32,11 @@ export function securityWarnings(h: SecurityHealth): string[] {
   if (!h.sharedRateLimit) {
     warnings.push(
       "Общий счётчик попыток входа и отправок не включён: лимиты считает каждый сервер отдельно. Примените миграцию 20261228000000_rate_limit_bucket."
+    );
+  }
+  if (!h.journalTables) {
+    warnings.push(
+      "Импорт нельзя отменить, а повторно отправленная заявка создаст дубль: в базе нет нужных таблиц. Примените миграцию 20261228100000_import_journal_and_form_submission."
     );
   }
   return warnings;

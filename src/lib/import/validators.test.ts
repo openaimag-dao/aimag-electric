@@ -120,3 +120,27 @@ describe("buildPreview · stock", () => {
     expect(pv.rows[0].issues.filter((i) => i.level === "error")).toHaveLength(0);
   });
 });
+
+describe("buildPreview · чего нет в файле, то не меняется", () => {
+  const row = { sku: "EXISTING-1", title: "Т", category: "kabeli", brand: "kazenergokabel" };
+  const data = (over = {}) =>
+    buildPreview("products", [{ ...row, ...over }], [], "t.xlsx", ctx()).rows[0].data;
+
+  it("у существующего товара не появляются значения по умолчанию", () => {
+    expect(data()).toMatchObject({ slug: null, popularity: null, badge: null, published: null });
+  });
+  it("адрес меняется, только если он указан в файле", () => {
+    expect(data({ slug: "novyy-adres" }).slug).toBe("novyy-adres");
+    expect(data({ sku: "NEW-1" }).slug).toBe("new-1");
+  });
+  it("разные виды цен одного товара — не повтор", () => {
+    const rows = [
+      { sku: "EXISTING-1", price: "10", kind: "BASE" },
+      { sku: "EXISTING-1", price: "9", kind: "WHOLESALE" },
+    ];
+    expect(buildPreview("prices", rows, [], "t.xlsx", ctx()).counts.warnings).toBe(0);
+  });
+  it("номера строк учитывают предыдущие части файла", () => {
+    expect(buildPreview("products", [row], [], "t.xlsx", ctx(), 200).rows[0].row).toBe(202);
+  });
+});

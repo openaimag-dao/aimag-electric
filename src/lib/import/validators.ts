@@ -120,7 +120,8 @@ function validateCategory(
     issues.push(err(rowNo, "Slug: только строчная латиница, цифры и дефис", "slug"));
   }
   const order = parseNumber(data.order || "");
-  if (data.order && order === null) issues.push(warn(rowNo, "Порядок не число — будет 0", "order"));
+  if (data.order && order === null)
+    issues.push(warn(rowNo, "Порядок не число — будет пропущен", "order"));
 
   const exists = ctx.categorySlugs.has(slug);
   const action: RowAction = issues.some((i) => i.level === "error")
@@ -132,7 +133,7 @@ function validateCategory(
   return {
     row: rowNo,
     action,
-    data: { ...data, order: order ?? 0 },
+    data: { ...data, order },
     issues,
     summary: summarize(action, data.title || slug || "—"),
   };
@@ -230,7 +231,7 @@ function validateProduct(
   const badge = (data.badge || "").trim().toUpperCase();
   if (badge && !BADGES.has(badge)) {
     issues.push(
-      warn(rowNo, `Бейдж «${data.badge}» неизвестен (HIT/NEW/IN_STOCK) — будет пуст`, "badge")
+      warn(rowNo, `Бейдж «${data.badge}» неизвестен (HIT/NEW/IN_STOCK) — будет пропущен`, "badge")
     );
   }
 
@@ -277,14 +278,17 @@ function validateProduct(
     action,
     data: {
       ...data,
-      slug: slug ? slugify(slug) : "",
+      // The address of an existing product changes only when the file asks for
+      // it: a slug derived from the SKU would break its links.
+      slug: data.slug?.trim() || !exists ? slugify(slug) : null,
       categorySlug: catSlug ?? "",
       brandSlug: brandSlug ?? "",
       price: price,
       stock: stock,
-      popularity: popularity ?? 0,
-      badge: badge && BADGES.has(badge) ? badge : "",
-      published: data.published ? parseBool(data.published) : true,
+      // null = not given in the file: an update leaves the current value alone.
+      popularity,
+      badge: badge && BADGES.has(badge) ? badge : null,
+      published: data.published ? parseBool(data.published) : null,
       imageUrls: imageUrls.filter((u) => /^https?:\/\//i.test(u)),
     },
     issues,
@@ -313,7 +317,7 @@ function validatePrice(
   if (data.kind && !PRICE_KINDS.has(kind)) {
     issues.push(warn(rowNo, `Тип «${data.kind}» неизвестен — будет BASE`, "kind"));
   }
-  const minQty = parseNumber(data.minQty || "") ?? 1;
+  const minQty = parseNumber(data.minQty || "");
 
   const action: RowAction = issues.some((i) => i.level === "error") ? "skip" : "update";
   return {
@@ -357,6 +361,15 @@ function validateStock(
   };
 }
 
+/** What a row is about: two rows with the same key change the same record. */
+export function rowKey(kind: ImportKind, row: PreparedRow): string {
+  const d = row.data as Record<string, unknown>;
+  if (kind === "categories" || kind === "brands") return String(d.slug ?? "").trim();
+  const sku = String(d.sku ?? "").trim();
+  if (kind === "stock") return `${sku}|${d.warehouseCode}`;
+  return kind === "prices" ? `${sku}|${d.kind}` : sku;
+}
+
 const VALIDATORS: Record<
   ImportKind,
   (data: Record<string, string>, rowNo: number, ctx: ImportContext) => PreparedRow
@@ -378,13 +391,15 @@ export function buildPreview(
   rows: Record<string, string>[],
   sourceColumns: string[],
   fileName: string,
-  ctx: ImportContext
+  ctx: ImportContext,
+  /** How many data rows of the file come before `rows` (for row numbers). */
+  rowOffset = 0
 ): ImportPreview {
   const prepared: PreparedRow[] = [];
   const seenKeys = new Set<string>();
 
   rows.forEach((data, i) => {
-    const rowNo = i + 2; // +1 header, +1 to 1-based
+    const rowNo = rowOffset + i + 2; // +1 header, +1 to 1-based
     const p = VALIDATORS[kind](data, rowNo, ctx);
 
     // Duplicate key detection within the file.
@@ -392,8 +407,7 @@ export function buildPreview(
       kind === "products" || kind === "prices" || kind === "stock"
         ? String(data.sku || "").trim()
         : String(data.slug || "").trim();
-    const dupKey =
-      kind === "stock" ? `${key}|${(p.data as Record<string, unknown>).warehouseCode}` : key;
+    const dupKey = rowKey(kind, p);
     if (key) {
       if (seenKeys.has(dupKey)) {
         p.issues.push(warn(rowNo, "Повтор ключа в файле — применится последняя строка"));

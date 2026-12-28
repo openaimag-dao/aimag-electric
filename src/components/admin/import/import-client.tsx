@@ -13,6 +13,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +26,8 @@ import {
   type ImportPreview,
   type ImportResult,
 } from "@/types/import";
-import { applyImport, getImportContext } from "@/server/actions/admin";
+import { applyImport, finishImport, getImportContext, startImport } from "@/server/actions/admin";
+import { IMPORT_BATCH_ROWS, MAX_IMPORT_ROWS } from "@/lib/import/limits";
 import { ImportKindPicker } from "@/components/admin/import/import-kind-picker";
 import { ImportPreviewTable } from "@/components/admin/import/import-preview-table";
 import { ImportSummaryBar } from "@/components/admin/import/import-summary-bar";
@@ -57,7 +59,14 @@ function downloadBuffer(buffer: ArrayBuffer, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ImportClient() {
+interface ImportClientProps {
+  /** False while the journal table is missing: the import can't be undone. */
+  undoAvailable: boolean;
+}
+
+export function ImportClient({ undoAvailable }: ImportClientProps) {
+  const router = useRouter();
+  const [progress, setProgress] = React.useState(0);
   const [kind, setKind] = React.useState<ImportKind | null>(null);
   const [preview, setPreview] = React.useState<ImportPreview | null>(null);
   const [rawRows, setRawRows] = React.useState<Record<string, string>[]>([]);
@@ -91,6 +100,11 @@ export function ImportClient() {
       if (parsed.rows.length === 0) {
         toast.error("Файл пуст или не содержит строк данных");
         setParsing(false);
+        return;
+      }
+
+      if (parsed.rows.length > MAX_IMPORT_ROWS) {
+        toast.error(`В файле больше ${MAX_IMPORT_ROWS} строк. Разделите его на части.`);
         return;
       }
 
@@ -152,16 +166,54 @@ export function ImportClient() {
       return;
     }
     setApplying(true);
+    setProgress(0);
+    const total: ImportResult = {
+      ok: true,
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      skipped: 0,
+      failed: 0,
+      errors: [],
+    };
+    let sent = 0;
     try {
-      const res = await applyImport(kind, rawRows, fileName);
-      setResult(res);
-      if (res.ok) toast.success(res.message ?? "Импорт завершён");
-      else toast.error(res.message ?? "Импорт завершён с ошибками");
-    } catch {
-      toast.error("Ошибка применения импорта");
+      const started = await startImport(kind, fileName, rawRows.length);
+      if (!started.ok || !started.data) {
+        toast.error(started.error ?? "Не удалось начать импорт");
+        return;
+      }
+      const { runId } = started.data;
+      for (; sent < rawRows.length; sent += IMPORT_BATCH_ROWS) {
+        const batch = rawRows.slice(sent, sent + IMPORT_BATCH_ROWS);
+        const res = await applyImport(kind, batch, runId, sent);
+        total.created += res.created;
+        total.updated += res.updated;
+        total.unchanged += res.unchanged;
+        total.skipped += res.skipped;
+        total.failed += res.failed;
+        total.errors.push(...res.errors);
+        if (res.message) throw new Error(res.message);
+        setProgress(Math.min(sent + batch.length, rawRows.length));
+      }
+      if (runId) await finishImport(runId);
+      total.ok = total.failed === 0;
+      total.message = total.ok
+        ? "Все строки без ошибок записаны."
+        : `Не записано строк: ${total.failed}.`;
+      if (total.ok) toast.success("Импорт завершён");
+      else toast.error(total.message);
+    } catch (e) {
+      // A server error's own text is hidden by Next in production.
+      const reason = e instanceof Error && /[а-я]/i.test(e.message) ? ` ${e.message}.` : "";
+      total.ok = false;
+      total.message = `Импорт прервался после ${sent} из ${rawRows.length} строк.${reason} Загрузите файл ещё раз: уже записанные строки не изменятся.`;
+      toast.error("Импорт прервался");
     } finally {
       setApplying(false);
     }
+    setResult(total);
+    router.refresh();
   }
 
   // Step 1: pick kind
@@ -280,6 +332,15 @@ export function ImportClient() {
           ) : (
             <>
               <ImportPreviewTable preview={preview} />
+              <p className="text-sm text-muted-foreground">
+                Пустые ячейки и колонки, которых нет в файле, не меняют текущие значения.
+              </p>
+              {!undoAvailable && (
+                <p className="flex items-center gap-2 text-sm text-amber-700">
+                  <AlertTriangle className="size-4 shrink-0" />
+                  Этот импорт нельзя будет отменить: журнал импорта ещё не включён в базе.
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <Button variant="outline" onClick={reset} disabled={applying}>
@@ -294,7 +355,9 @@ export function ImportClient() {
                   )}
                   <Button variant="signal" onClick={handleApply} disabled={!canApply}>
                     {applying && <Loader2 className="size-4 animate-spin" />}
-                    Импортировать {preview.counts.create + preview.counts.update}
+                    {applying
+                      ? `Записано ${progress} из ${preview.totalRows}`
+                      : `Импортировать ${preview.counts.create + preview.counts.update}`}
                   </Button>
                 </div>
               </div>
@@ -323,9 +386,14 @@ function ResultPanel({ result, onReset }: { result: ImportResult; onReset: () =>
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <ResultStat label="Создано" value={result.created} className="text-emerald-700" />
         <ResultStat label="Обновлено" value={result.updated} className="text-blue-700" />
+        <ResultStat
+          label="Без изменений"
+          value={result.unchanged}
+          className="text-muted-foreground"
+        />
         <ResultStat label="Пропущено" value={result.skipped} className="text-muted-foreground" />
         <ResultStat label="Ошибок" value={result.failed} className="text-red-700" />
       </div>
