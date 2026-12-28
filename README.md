@@ -15,11 +15,15 @@ NextAuth (JWT) · Zod · Vitest · Playwright.
 npm install
 cp .env.example .env          # заполните DATABASE_URL, NEXTAUTH_SECRET
 npm run db:deploy             # применить миграции
-npm run db:seed               # каталог + демо-пользователи
+npm run db:seed               # только локально: демо-каталог и демо-пользователи
 npm run dev                   # http://localhost:3000
 ```
 
-Демо-доступы (пароль `aimag123`): `admin@aimag.kz`, `manager@aimag.kz`, `client@aimag.kz`.
+Демо-доступы: `admin@demo.test`, `manager@demo.test`, `client@demo.test`. Пароль случайный, команда
+печатает его в конце; свой можно задать через `SEED_DEMO_PASSWORD`.
+
+`db:seed` и `db:reset` **стирают каталог**, поэтому работают только с базой на этой машине. Рабочую
+установку начинают с `npm run admin:create` — см. [Deployment.md](./docs/Deployment.md).
 
 ## Скрипты
 
