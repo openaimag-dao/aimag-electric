@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SEO_TITLE, productSeoTitle } from "./product-seo-title";
+import { MAX_SEO_TITLE, productSeoTitle, brandSuffix } from "./product-seo-title";
 
 describe("productSeoTitle", () => {
   it("keeps city, price intent and shop name for short names", () => {
@@ -17,5 +17,15 @@ describe("productSeoTitle", () => {
   it("leaves an already long name whole", () => {
     const name = "т".repeat(90);
     expect(productSeoTitle(name)).toBe(name);
+  });
+});
+
+describe("brandSuffix", () => {
+  it("adds the brand only when the name does not already say it", () => {
+    expect(brandSuffix("Автомат защ.двигат. 3P 10-16А Z-MS-16/3 Moeller", "Moeller")).toBe("");
+    expect(brandSuffix("Кабель ВВГнг 3×2,5", "Кольчугино")).toBe(", Кольчугино");
+    expect(brandSuffix("Изолятор ИПУ-10", "Без бренда")).toBe("");
+    expect(brandSuffix("Изолятор ИПУ-10", null)).toBe("");
+    expect(brandSuffix("автомат iek ва47-29", "IEK")).toBe("");
   });
 });

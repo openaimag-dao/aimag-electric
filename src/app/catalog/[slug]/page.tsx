@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import { productSeoTitle } from "@/lib/product-seo-title";
+import { brandSuffix, productSeoTitle } from "@/lib/product-seo-title";
 import { brandLabel } from "@/lib/brand-label";
 import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
@@ -55,11 +55,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const priceText =
     product.price !== null ? `от ${formatTenge(product.price)} с НДС` : "цена по запросу";
   const title = productSeoTitle(searchName(product.title));
-  const brand =
-    product.manufacturer && product.manufacturer.toLowerCase() !== "без бренда"
-      ? `, ${product.manufacturer}`
-      : "";
-  const description = `${product.title}${brand}. ${priceText}, ${availabilityLabels[
+  const brand = brandSuffix(product.title, product.manufacturer);
+  const description = `${product.title}${brand}. ${priceText.charAt(0).toUpperCase()}${priceText.slice(1)}, ${availabilityLabels[
     product.availability
   ].toLowerCase()}. Склад в Шымкенте, доставка по Казахстану. Артикул ${product.sku}. Запросите КП онлайн.`;
   const url = `${siteConfig.url}/catalog/${product.slug}`;

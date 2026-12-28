@@ -18,3 +18,15 @@ export function productSeoTitle(productTitle: string): string {
   const suffix = suffixes.find((s) => productTitle.length + s.length <= MAX_SEO_TITLE) ?? "";
   return productTitle + suffix;
 }
+
+/**
+ * ", Moeller" after the product name for the meta description — unless the
+ * name already says it ("… Z-MS-16/3 Moeller, Moeller." read as a typo in
+ * the search snippet) or the brand is the "Без бренда" placeholder.
+ */
+export function brandSuffix(productTitle: string, manufacturer: string | null | undefined): string {
+  const brand = manufacturer?.trim();
+  if (!brand || brand.toLowerCase() === "без бренда") return "";
+  if (productTitle.toLowerCase().includes(brand.toLowerCase())) return "";
+  return `, ${brand}`;
+}
