@@ -44,7 +44,7 @@ export async function inviteTeamMember(input: unknown): Promise<ActionResult> {
     return fail(e instanceof Error ? e.message : "Недостаточно прав");
   }
 
-  const found = await userAdminRepository.findByEmail(v.data.email.trim().toLowerCase());
+  const found = await userAdminRepository.findByEmail(v.data.email);
   if (!found) {
     return fail("Пользователь с таким email не зарегистрирован в личном кабинете");
   }

@@ -12,10 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
 import { registerUser } from "@/server/actions";
+import { TurnstileWidget } from "@/components/common/turnstile-widget";
 
 export function RegisterForm() {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
+  const turnstileRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
   const {
     register,
@@ -36,7 +39,10 @@ export function RegisterForm() {
 
   async function onSubmit(values: RegisterInput) {
     setServerError(null);
-    const result = await registerUser(values);
+    const result = await registerUser({
+      ...values,
+      turnstileToken: turnstileToken ?? undefined,
+    });
     if (!result.ok) {
       setServerError(result.error ?? "Не удалось зарегистрироваться");
       if (result.fieldErrors) {
@@ -119,7 +125,14 @@ export function RegisterForm() {
         </p>
       )}
 
-      <Button type="submit" variant="signal" className="w-full" disabled={isSubmitting}>
+      <TurnstileWidget onToken={setTurnstileToken} />
+
+      <Button
+        type="submit"
+        variant="signal"
+        className="w-full"
+        disabled={isSubmitting || (turnstileRequired && !turnstileToken)}
+      >
         {isSubmitting ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (

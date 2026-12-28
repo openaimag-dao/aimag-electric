@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import { isSafeLink } from "@/lib/security/safe-url";
+
+/** Goes into an href/src, so a "javascript:" address must not get through. */
+const link = (message: string) =>
+  z.string().trim().min(1, message).refine(isSafeLink, "Нужна ссылка вида https://…");
+
 const slug = z
   .string()
   .min(1, "Укажите slug")
@@ -91,7 +97,7 @@ export const documentFormSchema = z.object({
   productId: z.string().min(1, "Выберите товар"),
   title: z.string().min(2, "Укажите название"),
   kind: documentKind.default("DATASHEET"),
-  url: z.string().min(1, "Укажите ссылку на файл"),
+  url: link("Укажите ссылку на файл"),
   size: z.string().optional().or(z.literal("")),
   order: z.coerce.number().int().min(0).default(0),
 });
@@ -99,7 +105,7 @@ export type DocumentFormInput = z.infer<typeof documentFormSchema>;
 
 export const productImageFormSchema = z.object({
   productId: z.string().min(1, "Выберите товар"),
-  url: z.string().min(1, "Укажите ссылку на фото"),
+  url: link("Укажите ссылку на фото"),
   alt: z.string().optional().or(z.literal("")),
   order: z.coerce.number().int().min(0).default(0),
 });
@@ -131,7 +137,7 @@ const userRole = z.enum(["ADMIN", "MANAGER", "CUSTOMER"]);
 
 export const userFormSchema = z.object({
   name: z.string().optional().or(z.literal("")),
-  email: z.string().email("Некорректный e-mail"),
+  email: z.string().trim().email("Некорректный e-mail").max(160),
   role: userRole.default("CUSTOMER"),
   company: z.string().optional().or(z.literal("")),
   phone: z.string().optional().or(z.literal("")),
@@ -184,7 +190,7 @@ const orderDocumentKind = z.enum([
 export const orderDocumentFormSchema = z.object({
   title: z.string().min(2, "Укажите название"),
   kind: orderDocumentKind.default("OTHER"),
-  url: z.string().min(1, "Укажите ссылку на файл"),
+  url: link("Укажите ссылку на файл"),
   size: z.string().optional().or(z.literal("")),
 });
 export type OrderDocumentFormInput = z.infer<typeof orderDocumentFormSchema>;

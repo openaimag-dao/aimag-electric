@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/security/rbac";
 import { warehouseAdminRepository } from "@/server/repositories/admin";
 import {
   WarehouseStockList,
@@ -16,6 +17,7 @@ interface PageProps {
 }
 
 export default async function WarehouseDetailPage({ params }: PageProps) {
+  await requireStaffPage();
   const { id } = await params;
   const warehouse = await warehouseAdminRepository.byIdWithStock(id);
   if (!warehouse) notFound();

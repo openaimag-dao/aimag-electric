@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   DocumentsManager,
@@ -9,6 +10,7 @@ import { adminService } from "@/server/services/admin-service";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDocumentsPage() {
+  await requireStaffPage();
   const [rows, refs] = await Promise.all([documentAdminRepository.list(), adminService.refs()]);
 
   const data: DocumentListRow[] = rows.map((d) => ({

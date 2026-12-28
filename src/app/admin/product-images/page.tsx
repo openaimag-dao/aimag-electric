@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   ProductImagesManager,
@@ -15,6 +16,7 @@ interface PageProps {
 }
 
 export default async function AdminProductImagesPage({ searchParams }: PageProps) {
+  await requireStaffPage();
   const query = parseAdminTableQuery(
     new URLSearchParams((await searchParams) as Record<string, string>)
   );

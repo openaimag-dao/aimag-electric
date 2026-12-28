@@ -14,12 +14,22 @@ export const userAdminRepository = {
   byId(id: string) {
     return prisma.user.findUnique({ where: { id } });
   },
-  /** Narrow lookup for self-service flows (company team invite) — never the full row, no passwordHash. */
-  findByEmail(email: string) {
-    return prisma.user.findUnique({
-      where: { email },
-      select: { id: true, name: true, email: true },
-    });
+  /**
+   * Finds an account whatever letter case its e-mail was saved in. Raw SQL on
+   * purpose: Prisma's `mode: "insensitive"` compiles to ILIKE, where "_" and
+   * "%" in the typed address would match other people's accounts.
+   * Never returns the full row — no passwordHash.
+   */
+  async findByEmail(
+    email: string
+  ): Promise<{ id: string; name: string | null; email: string } | null> {
+    const address = email.trim();
+    const rows = await prisma.$queryRaw<{ id: string; name: string | null; email: string }[]>`
+      SELECT "id", "name", "email" FROM "User"
+      WHERE lower("email") = lower(${address})
+      ORDER BY ("email" = ${address}) DESC
+      LIMIT 1`;
+    return rows[0] ?? null;
   },
   create(data: Prisma.UserCreateInput) {
     return prisma.user.create({ data });

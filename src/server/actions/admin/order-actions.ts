@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { put } from "@vercel/blob";
 
 import { orderAdminRepository } from "@/server/repositories/admin";
 import {
@@ -12,8 +11,7 @@ import {
 import { ok, fail, validate, prismaError, type ActionResult } from "@/server/actions/action-result";
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
-import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_SIZE, formatFileSize } from "@/lib/uploads";
-import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
+import { storeUpload, type StoredFile } from "@/server/services/upload-service";
 
 function revalidate(id?: string) {
   revalidatePath("/admin/orders");
@@ -107,25 +105,9 @@ export async function deleteOrder(id: string): Promise<ActionResult> {
 /** Uploads a real order document to Vercel Blob — same pattern as uploadDocumentFile for products. */
 export async function uploadOrderDocumentFile(
   formData: FormData
-): Promise<ActionResult<{ url: string; size: string }>> {
+): Promise<ActionResult<StoredFile>> {
   await requireStaff();
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
-  if (!ALLOWED_DOCUMENT_TYPES.includes(file.type)) {
-    return fail("Поддерживаются только PDF, DOC(X), XLS(X)");
-  }
-  if (file.size > MAX_DOCUMENT_SIZE) {
-    return fail(`Файл слишком большой (макс. ${formatFileSize(MAX_DOCUMENT_SIZE)})`);
-  }
-  try {
-    const blob = await put(`order-documents/${crypto.randomUUID()}-${file.name}`, file, {
-      access: "public",
-      token: BLOB_READ_WRITE_TOKEN,
-    });
-    return ok({ url: blob.url, size: formatFileSize(file.size) });
-  } catch {
-    return fail("Не удалось загрузить файл. Проверьте, что хранилище подключено.");
-  }
+  return storeUpload(formData, "order-documents", ["document"]);
 }
 
 export async function addOrderDocument(orderId: string, input: unknown): Promise<ActionResult> {

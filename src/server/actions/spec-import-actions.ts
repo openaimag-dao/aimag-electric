@@ -1,7 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/security/rbac";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { parseSheet } from "@/lib/import/parse-sheet";
 import { SPEC_IMPORT_COLUMNS } from "@/config/spec-import-columns";
 import {
@@ -9,9 +9,9 @@ import {
   type MatchedSpecRow,
   type SpecFileRow,
 } from "@/server/services/spec-match-service";
+import { MAX_UPLOAD_SIZE } from "@/lib/uploads";
 import { ok, fail, type ActionResult } from "@/server/actions/action-result";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 МБ — таблицы, не сканы
 const MAX_ROWS = 300;
 const ALLOWED_EXTENSIONS = [".xlsx", ".xls", ".csv"];
 
@@ -44,12 +44,12 @@ export async function matchSpecificationFile(
 ): Promise<ActionResult<{ summary: SpecMatchSummary; rows: MatchedSpecRow[] }>> {
   const user = await requireUser();
 
-  const limit = rateLimit(`spec-import:${user.id}`, 10, 60_000);
+  const limit = await sharedRateLimit(`spec-import:${user.id}`, 10, 60_000);
   if (!limit.ok) return fail("Слишком много попыток, попробуйте через минуту");
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
-  if (file.size > MAX_FILE_SIZE) return fail("Файл слишком большой (максимум 5 МБ)");
+  if (file.size > MAX_UPLOAD_SIZE) return fail("Файл слишком большой (максимум 4 МБ)");
 
   const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
   if (!ALLOWED_EXTENSIONS.includes(ext)) {

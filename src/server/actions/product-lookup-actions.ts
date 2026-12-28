@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 
 import { productService } from "@/server/services/product-service";
+import { clientIp } from "@/lib/security/client-ip";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { companyPricesForCurrentUser } from "@/server/services/company-price-service";
 import type { CatalogProduct } from "@/types/catalog";
@@ -37,9 +38,7 @@ export async function getProductsByIds(ids: unknown): Promise<CatalogProduct[]> 
     .slice(0, MAX_IDS);
   if (clean.length === 0) return [];
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`product-lookup:${ip}`, 60, 60_000);
   if (!limit.ok) return [];
 
@@ -71,9 +70,7 @@ export async function getProductsBySkus(lines: unknown): Promise<SkuLookupLine[]
     .slice(0, MAX_SKU_LINES);
   if (clean.length === 0) return [];
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`quick-order:${ip}`, 20, 60_000);
   if (!limit.ok) return [];
 
@@ -93,9 +90,7 @@ export async function getProductsBySkus(lines: unknown): Promise<SkuLookupLine[]
 export async function getProductAlternatives(productId: unknown): Promise<CatalogProduct[]> {
   if (typeof productId !== "string" || !productId) return [];
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`product-alternatives:${ip}`, 60, 60_000);
   if (!limit.ok) return [];
 
@@ -133,9 +128,7 @@ export async function matchPastedSpec(lines: unknown): Promise<PastedSpecMatch[]
   });
   if (clean.length === 0) return [];
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   if (!rateLimit(`quick-order:${ip}`, 20, 60_000).ok) return null;
 
   const all = new Set<string>();

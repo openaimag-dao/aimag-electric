@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Phone, Mail, MapPin, Building2, Hash } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/security/rbac";
 import { customerAdminRepository, orderAdminRepository } from "@/server/repositories/admin";
 import { ActivityTimeline, type ActivityItem } from "@/components/admin/crm/activity-timeline";
 import { QuoteStatusBadge } from "@/components/admin/quote-status-badge";
@@ -39,6 +40,7 @@ interface PageProps {
 }
 
 export default async function CustomerDetailPage({ params }: PageProps) {
+  await requireStaffPage();
   const { id } = await params;
   const [customer, orders] = await Promise.all([
     customerAdminRepository.byId(id),

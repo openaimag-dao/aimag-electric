@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { SearchSettings } from "@/components/admin/search/search-settings";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 const withFlags = tableSelfHeal(REVIEW_FLAG_DDL);
 
 export default async function AdminSearchPage() {
+  await requireStaffPage();
   const [groups, zero, flags] = await Promise.all([
     searchSynonymRepository.listGroups(),
     searchLogRepository.recentZeroResults(500).catch(() => []),

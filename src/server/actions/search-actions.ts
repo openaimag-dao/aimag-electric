@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 
 import { catalogService } from "@/server/services/catalog-service";
+import { clientIp } from "@/lib/security/client-ip";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { searchLogRepository } from "@/server/repositories/search-log-repository";
 import { logger } from "@/lib/logger";
@@ -37,9 +38,7 @@ export async function searchSuggestions(query: string): Promise<SearchSuggestion
   const q = query.trim().slice(0, 100);
   if (q.length < 2) return EMPTY;
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`search:${ip}`, 40, 60_000);
   if (!limit.ok) return EMPTY;
 
@@ -89,9 +88,7 @@ export async function logCatalogSearch(
   const q = query.trim().slice(0, 100);
   if (!q) return;
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`search-catalog:${ip}`, 40, 60_000);
   if (!limit.ok) return;
 
@@ -113,9 +110,7 @@ export async function logSearchClick(query: string, productSlug: string): Promis
   const slug = productSlug.trim().slice(0, 200);
   if (!q || !slug) return;
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   const limit = rateLimit(`search-click:${ip}`, 40, 60_000);
   if (!limit.ok) return;
 

@@ -2,30 +2,25 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { put } from "@vercel/blob";
 
 import { quoteRepository } from "@/server/repositories";
 import {
   dataCenterQuoteSchema,
   type DataCenterQuoteInput,
 } from "@/lib/validations/data-center-quote";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { verifyTurnstile } from "@/lib/security/turnstile";
+import { clientIp } from "@/lib/security/client-ip";
+import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
+import { botCheckProblem } from "@/lib/security/turnstile";
 import { logger } from "@/lib/logger";
 import { notificationService } from "@/server/services/notification-service";
 import { crmService } from "@/server/services/crm-service";
-import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_SIZE, formatFileSize } from "@/lib/uploads";
-import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
-import { ok, fail, type ActionResult } from "@/server/actions/action-result";
+import { isOwnUpload, storeUpload, type StoredFile } from "@/server/services/upload-service";
+import { fail, type ActionResult } from "@/server/actions/action-result";
 
 export interface DataCenterQuoteActionState {
   ok: boolean;
   error?: string;
   fieldErrors?: Partial<Record<keyof DataCenterQuoteInput, string>>;
-}
-
-function clientIp(hdrs: Headers): string {
-  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
 }
 
 /**
@@ -34,32 +29,12 @@ function clientIp(hdrs: Headers): string {
  * requireStaff() (the submitter isn't signed in), so it leans on rate
  * limiting plus the same type/size allowlist instead.
  */
-export async function uploadDataCenterSpec(
-  formData: FormData
-): Promise<ActionResult<{ url: string; title: string; size: string }>> {
-  const hdrs = await headers();
-  const ip = clientIp(hdrs);
-  const limit = rateLimit(`dc-spec-upload:${ip}`, 10, 60_000);
+export async function uploadDataCenterSpec(formData: FormData): Promise<ActionResult<StoredFile>> {
+  const ip = clientIp(await headers());
+  const limit = await sharedRateLimit(`dc-spec-upload:${ip}`, 10, 60_000);
   if (!limit.ok) return fail("Слишком много загрузок. Подождите минуту и попробуйте снова.");
 
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
-  if (!ALLOWED_DOCUMENT_TYPES.includes(file.type)) {
-    return fail("Поддерживаются только PDF, DOC(X), XLS(X)");
-  }
-  if (file.size > MAX_DOCUMENT_SIZE) {
-    return fail(`Файл слишком большой (макс. ${formatFileSize(MAX_DOCUMENT_SIZE)})`);
-  }
-  try {
-    const blob = await put(`data-center-specs/${crypto.randomUUID()}-${file.name}`, file, {
-      access: "public",
-      token: BLOB_READ_WRITE_TOKEN,
-    });
-    return ok({ url: blob.url, title: file.name, size: formatFileSize(file.size) });
-  } catch (e) {
-    logger.error("data_center_quote.upload_failed", { error: String(e) });
-    return fail("Не удалось загрузить файл. Попробуйте позже.");
-  }
+  return storeUpload(formData, "data-center-specs", ["document"]);
 }
 
 /**
@@ -73,9 +48,8 @@ export async function uploadDataCenterSpec(
 export async function submitDataCenterQuote(
   input: DataCenterQuoteInput
 ): Promise<DataCenterQuoteActionState> {
-  const hdrs = await headers();
-  const ip = clientIp(hdrs);
-  const limit = rateLimit(`dc-quote:${ip}`, 5, 60_000);
+  const ip = clientIp(await headers());
+  const limit = await sharedRateLimit(`dc-quote:${ip}`, 5, 60_000);
   if (!limit.ok) {
     return { ok: false, error: "Слишком много заявок. Подождите минуту и попробуйте снова." };
   }
@@ -89,13 +63,12 @@ export async function submitDataCenterQuote(
     return { ok: false, error: "Проверьте заполнение формы", fieldErrors };
   }
 
-  const humanVerified = await verifyTurnstile(parsed.data.turnstileToken, ip);
-  if (!humanVerified) {
-    return {
-      ok: false,
-      error: "Не удалось подтвердить, что вы не робот. Обновите страницу и попробуйте снова.",
-    };
+  if (parsed.data.documents?.some((d) => !isOwnUpload(d.url, "data-center-specs"))) {
+    return { ok: false, error: "Прикрепите файл заново через форму" };
   }
+
+  const botProblem = await botCheckProblem("dc-quote", parsed.data.turnstileToken, ip);
+  if (botProblem) return { ok: false, error: botProblem };
 
   const { data } = parsed;
   const items = data.items ?? [];

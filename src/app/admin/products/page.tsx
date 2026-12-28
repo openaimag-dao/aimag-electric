@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { ProductsManager, type ProductListRow } from "@/components/admin/products/products-manager";
 import { productAdminRepository } from "@/server/repositories/admin";
@@ -19,6 +20,7 @@ interface PageProps {
 }
 
 export default async function AdminProductsPage({ searchParams }: PageProps) {
+  await requireStaffPage();
   const sp = await searchParams;
   const query = parseAdminProductsQuery(new URLSearchParams(sp as Record<string, string>));
 

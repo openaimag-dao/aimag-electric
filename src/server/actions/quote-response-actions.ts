@@ -3,7 +3,9 @@
 import { headers } from "next/headers";
 
 import { quoteRepository } from "@/server/repositories";
+import { clientIp } from "@/lib/security/client-ip";
 import { rateLimit } from "@/lib/security/rate-limit";
+import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { notificationService } from "@/server/services/notification-service";
 import { logger } from "@/lib/logger";
 
@@ -25,15 +27,10 @@ export interface PublicQuote {
   items: PublicQuoteItem[];
 }
 
-async function clientIp(): Promise<string> {
-  const hdrs = await headers();
-  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
-}
-
 /** Public, unauthenticated lookup for /kp/[token] — the token itself is the access control. */
 export async function getPublicQuote(token: string): Promise<PublicQuote | null> {
   if (!token || token.length > 100) return null;
-  const ip = await clientIp();
+  const ip = clientIp(await headers());
   const limit = rateLimit(`kp-view:${ip}`, 30, 60_000);
   if (!limit.ok) return null;
 
@@ -68,8 +65,8 @@ export async function respondToQuote(
   note?: string
 ): Promise<RespondResult> {
   if (!token || token.length > 100) return { ok: false, error: "Некорректная ссылка" };
-  const ip = await clientIp();
-  const limit = rateLimit(`kp-respond:${ip}`, 10, 60_000);
+  const ip = clientIp(await headers());
+  const limit = await sharedRateLimit(`kp-respond:${ip}`, 10, 60_000);
   if (!limit.ok) return { ok: false, error: "Слишком много попыток. Подождите минуту." };
 
   const cleanNote = (note ?? "").trim().slice(0, 500) || null;

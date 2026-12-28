@@ -12,6 +12,9 @@ import {
   ArrowUpRight,
   Truck,
 } from "lucide-react";
+import { securityHealth, securityWarnings } from "@/lib/security/config-health";
+import { requireStaffPage } from "@/lib/security/rbac";
+import { sharedRateLimitReady } from "@/lib/security/shared-rate-limit";
 import { DashboardAlerts } from "@/components/admin/dashboard-alerts";
 import { notifyHealth } from "@/lib/notify/health";
 
@@ -41,7 +44,10 @@ function formatDate(iso: string) {
 }
 
 export default async function AdminDashboardPage() {
-  const { counters, quotesByStatus, recentQuotes, topProducts } = await adminService.dashboard();
+  await requireStaffPage();
+  const [{ counters, quotesByStatus, recentQuotes, topProducts }, limitsShared] = await Promise.all(
+    [adminService.dashboard(), sharedRateLimitReady()]
+  );
 
   const statusMap = Object.fromEntries(quotesByStatus.map((q) => [q.status, q.count]));
 
@@ -52,7 +58,11 @@ export default async function AdminDashboardPage() {
         description="Обзор каталога, склада и заявок в реальном времени."
       />
 
-      <DashboardAlerts quotesWaiting={counters.quotesWaiting} notify={notifyHealth(process.env)} />
+      <DashboardAlerts
+        quotesWaiting={counters.quotesWaiting}
+        notify={notifyHealth(process.env)}
+        security={securityWarnings(securityHealth(process.env, limitsShared))}
+      />
 
       {/* Primary counters */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

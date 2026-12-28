@@ -30,10 +30,13 @@ async function loadContext(): Promise<ImportContext> {
 
 /** Serialize the context Sets/Maps so the client can validate without a DB. */
 export async function getImportContext() {
+  await requireStaff();
   const { categories, brands, products, warehouses, attributes } =
     await importRepository.loadContext();
   return { categories, brands, products, warehouses, attributes };
 }
+
+const MAX_IMPORT_ROWS = 10_000;
 
 const BADGE_ENUM: Record<string, "HIT" | "NEW" | "IN_STOCK"> = {
   HIT: "HIT",
@@ -55,6 +58,17 @@ export async function applyImport(
   fileName: string
 ): Promise<ImportResult> {
   await requireStaff();
+  if (!Array.isArray(rawRows) || rawRows.length > MAX_IMPORT_ROWS) {
+    return {
+      ok: false,
+      created: 0,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+      errors: [],
+      message: `Слишком большой файл: за один импорт — не больше ${MAX_IMPORT_ROWS} строк.`,
+    };
+  }
   const ctx = await loadContext();
   const preview = buildPreview(kind, rawRows, [], fileName, ctx);
   const valid = preview.rows.filter((r) => r.action !== "skip");

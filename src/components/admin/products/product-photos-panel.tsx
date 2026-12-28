@@ -4,6 +4,7 @@ import * as React from "react";
 import { ImageOff, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/admin/form-fields";
 import {
@@ -70,9 +71,7 @@ export function ProductPhotosPanel({ productId }: { productId: string }) {
     let successCount = 0;
     let nextOrder = images?.length ?? 0;
     for (const file of fileArray) {
-      const formData = new FormData();
-      formData.set("file", file);
-      const uploadResult = await uploadProductImageFile(formData);
+      const uploadResult = await uploadFile(uploadProductImageFile, file);
       if (!uploadResult.ok || !uploadResult.data) {
         toast.error(`${file.name}: ${uploadResult.error ?? "не удалось загрузить"}`);
         continue;

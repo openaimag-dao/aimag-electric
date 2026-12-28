@@ -1,9 +1,11 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { ImportClient } from "@/components/admin/import/import-client";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminImportPage() {
+export default async function AdminImportPage() {
+  await requireStaffPage();
   return (
     <div className="space-y-6">
       <AdminPageHeader

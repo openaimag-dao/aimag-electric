@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { OrdersManager, type OrderListRow } from "@/components/admin/orders/orders-manager";
 import { orderAdminRepository } from "@/server/repositories/admin";
@@ -5,6 +6,7 @@ import { orderAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrdersPage() {
+  await requireStaffPage();
   const rows = await orderAdminRepository.list();
   const data: OrderListRow[] = rows.map((o) => ({
     id: o.id,

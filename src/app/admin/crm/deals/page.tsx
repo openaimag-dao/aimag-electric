@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { DealsBoard, type DealCard } from "@/components/admin/crm/deals/deals-board";
 import { crmService } from "@/server/services/crm-service";
@@ -8,6 +9,7 @@ import { tiynToTenge, formatTenge } from "@/lib/money";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDealsPage() {
+  await requireStaffPage();
   const [deals, pipeline, customers, managers] = await Promise.all([
     dealAdminRepository.board(),
     crmService.pipeline(),

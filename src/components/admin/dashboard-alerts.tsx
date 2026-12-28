@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, BellOff } from "lucide-react";
+import { AlertTriangle, BellOff, ShieldAlert } from "lucide-react";
 
 import type { NotifyHealth } from "@/lib/notify/health";
 import { notifyAtRisk } from "@/lib/notify/health";
@@ -21,12 +21,15 @@ function quotesWord(n: number): string {
 export function DashboardAlerts({
   quotesWaiting,
   notify,
+  security,
 }: {
   quotesWaiting: number;
   notify: NotifyHealth;
+  /** Ready-made sentences from lib/security/config-health.ts. */
+  security: string[];
 }) {
   const risk = notifyAtRisk(notify);
-  if (quotesWaiting === 0 && !risk) return null;
+  if (quotesWaiting === 0 && !risk && security.length === 0) return null;
 
   return (
     <div className="grid gap-3" role="region" aria-label="Требует внимания">
@@ -58,6 +61,19 @@ export function DashboardAlerts({
               {!notify.telegram &&
                 "Telegram не подключён: задайте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID."}
             </p>
+          </div>
+        </div>
+      )}
+      {security.length > 0 && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div className="text-sm">
+            <p className="font-semibold">Защита сайта настроена не полностью</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4">
+              {security.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

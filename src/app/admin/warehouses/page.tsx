@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   WarehousesManager,
@@ -8,6 +9,7 @@ import { warehouseAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminWarehousesPage() {
+  await requireStaffPage();
   const rows = await warehouseAdminRepository.list();
   const data: WarehouseListRow[] = rows.map((w) => ({
     id: w.id,

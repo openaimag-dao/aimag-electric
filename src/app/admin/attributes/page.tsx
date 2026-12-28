@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   AttributesManager,
@@ -8,6 +9,7 @@ import { attributeAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminAttributesPage() {
+  await requireStaffPage();
   const rows = await attributeAdminRepository.list();
   const data: AttributeListRow[] = rows.map((a) => ({
     id: a.id,

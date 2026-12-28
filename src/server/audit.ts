@@ -1,8 +1,10 @@
 import "server-only";
 
+import { headers } from "next/headers";
+
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-import { currentUser } from "@/server/auth/session";
+import { clientIp } from "@/lib/security/client-ip";
 
 type AuditAction = "LOGIN" | "LOGOUT" | "CREATE" | "UPDATE" | "DELETE" | "IMPORT" | "EXPORT";
 
@@ -11,8 +13,27 @@ interface AuditInput {
   entity: string;
   entityId?: string;
   summary: string;
+  /** Never put passwords, tokens or secrets here. */
   meta?: Record<string, unknown>;
+  /** Defaults to the current request's address. */
   ip?: string;
+  /** Who did it. Defaults to the signed-in user; null = nobody signed in. */
+  actor?: { id: string; email: string | null } | null;
+}
+
+async function requestIp(): Promise<string | null> {
+  try {
+    const ip = clientIp(await headers());
+    return ip === "unknown" ? null : ip;
+  } catch {
+    return null; // not inside a request (a script, a background task)
+  }
+}
+
+async function signedInUser() {
+  // Imported lazily: session → auth options → audit would otherwise be a cycle.
+  const { currentUser } = await import("@/server/auth/session");
+  return currentUser();
 }
 
 /**
@@ -21,7 +42,7 @@ interface AuditInput {
  */
 export async function audit(input: AuditInput): Promise<void> {
   try {
-    const user = await currentUser();
+    const actor = input.actor === undefined ? await signedInUser() : input.actor;
     await prisma.auditLog.create({
       data: {
         action: input.action,
@@ -29,16 +50,16 @@ export async function audit(input: AuditInput): Promise<void> {
         entityId: input.entityId ?? null,
         summary: input.summary,
         meta: input.meta ? (input.meta as object) : undefined,
-        actorId: user?.id ?? null,
-        actorEmail: user?.email ?? null,
-        ip: input.ip ?? null,
+        actorId: actor?.id ?? null,
+        actorEmail: actor?.email ?? null,
+        ip: input.ip ?? (await requestIp()),
       },
     });
     logger.info("audit", {
       action: input.action,
       entity: input.entity,
       entityId: input.entityId,
-      actor: user?.email,
+      actor: actor?.email,
     });
   } catch (e) {
     logger.error("audit.failed", { error: String(e), action: input.action, entity: input.entity });

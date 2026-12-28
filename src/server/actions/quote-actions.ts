@@ -2,31 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { put } from "@vercel/blob";
 
 import { quoteRepository } from "@/server/repositories";
 import { quoteSchema, type QuoteInput } from "@/lib/validations/quote";
-import { rateLimit } from "@/lib/security/rate-limit";
-import { verifyTurnstile } from "@/lib/security/turnstile";
+import { clientIp } from "@/lib/security/client-ip";
+import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
+import { botCheckProblem } from "@/lib/security/turnstile";
 import { logger } from "@/lib/logger";
 import { tengeToTiyn } from "@/lib/money";
 import { notificationService } from "@/server/services/notification-service";
 import { currentUser } from "@/server/auth/session";
 import { resolveCatalogPrices } from "@/server/services/company-price-service";
 import { crmService } from "@/server/services/crm-service";
-import {
-  ALLOWED_DOCUMENT_TYPES,
-  ALLOWED_IMAGE_TYPES,
-  MAX_DOCUMENT_SIZE,
-  MAX_IMAGE_SIZE,
-  formatFileSize,
-} from "@/lib/uploads";
-import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
-import { ok, fail, type ActionResult } from "@/server/actions/action-result";
-
-function clientIp(hdrs: Headers): string {
-  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
-}
+import { isOwnUpload, storeUpload, type StoredFile } from "@/server/services/upload-service";
+import { fail, type ActionResult } from "@/server/actions/action-result";
 
 /**
  * Public upload for a photo/file attached to the main КП form — e.g. a
@@ -34,36 +23,12 @@ function clientIp(hdrs: Headers): string {
  * submitter isn't signed in), same pattern as uploadDataCenterSpec, but
  * also allows images since customers most often attach a photo here.
  */
-export async function uploadQuoteAttachment(
-  formData: FormData
-): Promise<ActionResult<{ url: string; title: string; size: string }>> {
-  const hdrs = await headers();
-  const ip = clientIp(hdrs);
-  const limit = rateLimit(`quote-upload:${ip}`, 10, 60_000);
+export async function uploadQuoteAttachment(formData: FormData): Promise<ActionResult<StoredFile>> {
+  const ip = clientIp(await headers());
+  const limit = await sharedRateLimit(`quote-upload:${ip}`, 10, 60_000);
   if (!limit.ok) return fail("Слишком много загрузок. Подождите минуту и попробуйте снова.");
 
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
-
-  const isImage = ALLOWED_IMAGE_TYPES.includes(file.type);
-  const isDocument = ALLOWED_DOCUMENT_TYPES.includes(file.type);
-  if (!isImage && !isDocument) {
-    return fail("Поддерживаются только изображения (JPEG, PNG, WebP, GIF) и PDF, DOC(X), XLS(X)");
-  }
-  const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
-  if (file.size > maxSize) {
-    return fail(`Файл слишком большой (макс. ${formatFileSize(maxSize)})`);
-  }
-  try {
-    const blob = await put(`quote-attachments/${crypto.randomUUID()}-${file.name}`, file, {
-      access: "public",
-      token: BLOB_READ_WRITE_TOKEN,
-    });
-    return ok({ url: blob.url, title: file.name, size: formatFileSize(file.size) });
-  } catch (e) {
-    logger.error("quote.attachment_upload_failed", { error: String(e) });
-    return fail("Не удалось загрузить файл. Попробуйте позже.");
-  }
+  return storeUpload(formData, "quote-attachments", ["image", "document"]);
 }
 
 export interface QuoteActionState {
@@ -78,10 +43,8 @@ export interface QuoteActionState {
  * curb spam/abuse.
  */
 export async function submitQuote(input: QuoteInput): Promise<QuoteActionState> {
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
-  const limit = rateLimit(`quote:${ip}`, 5, 60_000);
+  const ip = clientIp(await headers());
+  const limit = await sharedRateLimit(`quote:${ip}`, 5, 60_000);
   if (!limit.ok) {
     return { ok: false, error: "Слишком много заявок. Подождите минуту и попробуйте снова." };
   }
@@ -95,13 +58,12 @@ export async function submitQuote(input: QuoteInput): Promise<QuoteActionState> 
     return { ok: false, error: "Проверьте заполнение формы", fieldErrors };
   }
 
-  const humanVerified = await verifyTurnstile(parsed.data.turnstileToken, ip);
-  if (!humanVerified) {
-    return {
-      ok: false,
-      error: "Не удалось подтвердить, что вы не робот. Обновите страницу и попробуйте снова.",
-    };
+  if (parsed.data.documents?.some((d) => !isOwnUpload(d.url, "quote-attachments"))) {
+    return { ok: false, error: "Прикрепите файл заново через форму" };
   }
+
+  const botProblem = await botCheckProblem("quote", parsed.data.turnstileToken, ip);
+  if (botProblem) return { ok: false, error: botProblem };
 
   try {
     const items = parsed.data.items ?? [];

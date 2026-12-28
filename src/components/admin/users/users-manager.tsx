@@ -18,6 +18,7 @@ import { RowActions } from "@/components/admin/row-actions";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { UserForm, type UserRow } from "@/components/admin/users/user-form";
+import { deleteUserProblem, updateUserProblem } from "@/lib/security/user-policy";
 import { deleteUser } from "@/server/actions/admin";
 
 export interface UserListRow extends UserRow {
@@ -31,7 +32,13 @@ const roleMeta: Record<string, { label: string; variant: "signal" | "muted" | "o
   CUSTOMER: { label: "Клиент", variant: "muted" },
 };
 
-export function UsersManager({ rows }: { rows: UserListRow[] }) {
+export function UsersManager({
+  rows,
+  actor,
+}: {
+  rows: UserListRow[];
+  actor: { id: string; role: string };
+}) {
   const {
     query,
     setQuery,
@@ -89,7 +96,14 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
                   </TableCell>
                   <TableCell className="text-center">{row.quoteCount}</TableCell>
                   <TableCell>
-                    <RowActions onEdit={() => openEdit(row)} onDelete={() => setDeleting(row)} />
+                    {!updateUserProblem(actor, row, row.role) && (
+                      <RowActions
+                        onEdit={() => openEdit(row)}
+                        onDelete={
+                          deleteUserProblem(actor, row) ? undefined : () => setDeleting(row)
+                        }
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -112,7 +126,7 @@ export function UsersManager({ rows }: { rows: UserListRow[] }) {
         onOpenChange={setFormOpen}
         title={editing ? "Редактировать пользователя" : "Новый пользователь"}
       >
-        <UserForm initial={editing} onDone={closeForm} />
+        <UserForm initial={editing} actorRole={actor.role} onDone={closeForm} />
       </FormDialog>
 
       <ConfirmDelete

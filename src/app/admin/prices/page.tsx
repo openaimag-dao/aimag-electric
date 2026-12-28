@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { PricesManager, type PriceListRow } from "@/components/admin/prices/prices-manager";
 import { priceAdminRepository } from "@/server/repositories/admin";
@@ -13,6 +14,7 @@ interface PageProps {
 }
 
 export default async function AdminPricesPage({ searchParams }: PageProps) {
+  await requireStaffPage();
   const query = parseAdminTableQuery(
     new URLSearchParams((await searchParams) as Record<string, string>)
   );
