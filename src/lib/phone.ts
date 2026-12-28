@@ -28,3 +28,16 @@ export function formatKzPhone(phone: string): string {
   if (!local || /[a-zа-я]/i.test(phone)) return phone;
   return `+7 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6, 8)} ${local.slice(8)}`;
 }
+
+/**
+ * WhatsApp chat link for a Kazakhstan/Russia number ("8 701…", "+7 (701)…",
+ * "7012345678"), optionally with a prefilled message. Returns null for
+ * anything that isn't a complete +7 number, so the admin never gets a link
+ * that opens a chat with the wrong person.
+ */
+export function whatsappChatUrl(phone: string, text?: string): string | null {
+  const formatted = formatKzPhone(phone);
+  const number = formatted.replace(/\D/g, "");
+  if (!formatted.startsWith("+7 ") || number.length !== 11) return null;
+  return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
