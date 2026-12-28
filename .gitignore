@@ -49,3 +49,7 @@ catalog-check.csv
 catalog-type-unmatched.csv
 test-results/
 playwright-report/
+
+# Database copies hold customer data
+/backups/
+*.dump

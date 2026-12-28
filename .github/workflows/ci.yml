@@ -25,6 +25,8 @@ jobs:
         run: npm run format:check
       - name: Unit tests
         run: npm run test:unit --if-present
+      - name: Known critical vulnerabilities in what the site runs on
+        run: npm audit --omit=dev --audit-level=critical
 
   build:
     runs-on: ubuntu-latest
@@ -83,6 +85,8 @@ jobs:
         run: npm run build
       - name: Run e2e smoke tests
         run: npm run test:e2e
+      - name: Back up the test database and restore the copy
+        run: npm run db:backup && npm run db:restore-check
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
