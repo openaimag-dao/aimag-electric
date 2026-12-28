@@ -205,11 +205,18 @@ export const catalogService = {
     const correctedQuery = outcome?.correctedQuery ?? null;
     if (ids.length === 0) {
       // Only a search that found nothing at all gets "похожие" — not a search narrowed to zero by filters.
-      const similar =
-        q && outcome && outcome.ids.length === 0
-          ? await this.loadInOrder(await findSimilarProductIds(q, 8))
-          : [];
-      return { items: [], total, page, pageCount, correctedQuery, similar };
+      const fallback =
+        q && outcome && outcome.ids.length === 0 ? await findSimilarProductIds(q, 8) : null;
+      const similar = fallback ? await this.loadInOrder(fallback.ids) : [];
+      return {
+        items: [],
+        total,
+        page,
+        pageCount,
+        correctedQuery,
+        similar,
+        similarRelated: fallback?.related ?? false,
+      };
     }
     return { items: await this.loadInOrder(ids), total, page, pageCount, correctedQuery };
   },
