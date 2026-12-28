@@ -1,16 +1,23 @@
 /**
- * Seed — migrates the deterministic catalog snapshot into Postgres.
- * Idempotent: uses upserts so re-running won't duplicate reference data, and
- * clears product-scoped rows before reinserting the product graph.
+ * Demo seed for LOCAL and CI databases: fills an empty database with a small
+ * sample catalog and three demo accounts.
  *
- * Run: `npm run db:seed` (after `prisma migrate deploy`).
+ * DESTRUCTIVE — it deletes every product, price, stock row, photo, document
+ * and review first. seed-guard.ts therefore refuses any database that isn't
+ * on this machine. A real installation starts with `npm run admin:create`
+ * and the import in /admin/import instead (see docs/Deployment.md).
+ *
+ * Run: `npm run db:seed`. Demo accounts get a random password, printed at the
+ * end; set SEED_DEMO_PASSWORD to choose it.
  */
 import { PrismaClient, AttributeType, PriceKind, ProductBadge, Prisma } from "@prisma/client";
 
 import { catalogProducts } from "../src/config/catalog-data";
 import { manufacturers } from "../src/config/manufacturers";
+import { randomBytes } from "node:crypto";
 import { hash } from "bcryptjs";
 import { enrichCatalog } from "../src/lib/catalog-enrichment";
+import { assertDisposableDatabase } from "./seed-guard";
 
 const prisma = new PrismaClient();
 
@@ -96,6 +103,7 @@ const badgeMap: Record<string, ProductBadge> = {
 };
 
 async function main() {
+  assertDisposableDatabase("db:seed", process.env);
   console.log("Seeding AIMAG ELECTRIC…");
 
   // Categories
@@ -254,40 +262,28 @@ async function main() {
   const enrichment = await enrichCatalog(prisma, { dryRun: false });
   console.log("Types/parameters filled:", enrichment.valuesCreated);
 
-  // Demo accounts for the portal (личный кабинет). Passwords are bcrypt-hashed.
-  // Credentials: admin@aimag.kz / manager@aimag.kz / client@aimag.kz — all "aimag123".
-  const demoHash = await hash("aimag123", 10);
+  // Demo accounts. The addresses use the reserved ".test" zone, so they can
+  // never collide with a real mailbox. An existing account keeps its password
+  // unless SEED_DEMO_PASSWORD asks for a new one.
+  const demoPassword = process.env.SEED_DEMO_PASSWORD || randomBytes(12).toString("base64url");
+  const passwordHash = await hash(demoPassword, 10);
+  const reset = process.env.SEED_DEMO_PASSWORD ? { passwordHash } : {};
   const admin = await prisma.user.upsert({
-    where: { email: "admin@aimag.kz" },
-    update: { passwordHash: demoHash, role: "ADMIN", name: "Администратор" },
-    create: {
-      email: "admin@aimag.kz",
-      passwordHash: demoHash,
-      role: "ADMIN",
-      name: "Администратор",
-    },
+    where: { email: "admin@demo.test" },
+    update: { ...reset, role: "ADMIN" },
+    create: { email: "admin@demo.test", passwordHash, role: "ADMIN", name: "Администратор" },
   });
   const manager = await prisma.user.upsert({
-    where: { email: "manager@aimag.kz" },
-    update: { passwordHash: demoHash, role: "MANAGER", name: "Асель Нурланова" },
-    create: {
-      email: "manager@aimag.kz",
-      passwordHash: demoHash,
-      role: "MANAGER",
-      name: "Асель Нурланова",
-    },
+    where: { email: "manager@demo.test" },
+    update: { ...reset, role: "MANAGER" },
+    create: { email: "manager@demo.test", passwordHash, role: "MANAGER", name: "Асель Нурланова" },
   });
   const client = await prisma.user.upsert({
-    where: { email: "client@aimag.kz" },
-    update: {
-      passwordHash: demoHash,
-      role: "CUSTOMER",
-      name: "Данияр Ким",
-      company: "КазЭнергоМонтаж",
-    },
+    where: { email: "client@demo.test" },
+    update: { ...reset, role: "CUSTOMER" },
     create: {
-      email: "client@aimag.kz",
-      passwordHash: demoHash,
+      email: "client@demo.test",
+      passwordHash,
       role: "CUSTOMER",
       name: "Данияр Ким",
       company: "КазЭнергоМонтаж",
@@ -303,7 +299,7 @@ async function main() {
       data: {
         company: "КазЭнергоМонтаж",
         contact: "Данияр Ким",
-        email: "client@aimag.kz",
+        email: "client@demo.test",
         city: "Шымкент",
         status: "ACTIVE",
         userId: client.id,
@@ -316,6 +312,11 @@ async function main() {
     manager: manager.email,
     client: client.email,
   });
+  console.log(
+    process.env.SEED_DEMO_PASSWORD
+      ? "Demo password: from SEED_DEMO_PASSWORD"
+      : `Demo password for accounts created by this run: ${demoPassword}`
+  );
 
   const counts = {
     categories: await prisma.category.count(),
