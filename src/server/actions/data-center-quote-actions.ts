@@ -10,6 +10,7 @@ import {
 } from "@/lib/validations/data-center-quote";
 import { clientIp } from "@/lib/security/client-ip";
 import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
+import { submissionKey } from "@/lib/submission-key";
 import { botCheckProblem } from "@/lib/security/turnstile";
 import { logger } from "@/lib/logger";
 import { notificationService } from "@/server/services/notification-service";
@@ -94,24 +95,33 @@ export async function submitDataCenterQuote(
       logger.error("data_center_quote.customer_link_failed", { error: String(e) });
     }
 
-    const quote = await quoteRepository.create({
-      title: "Оборудование для дата-центра",
-      sourcePath: data.sourcePath ?? "/data-center",
-      company: data.company,
-      bin: data.bin || null,
-      name: data.name,
-      phone: data.phone,
-      email: data.email || null,
-      region: data.region || null,
-      categories: data.categories.join(", "),
-      requestType: "DATA_CENTER_B2B",
-      message: message || "Заявка на оборудование для дата-центра (см. категории)",
-      approvalToken: crypto.randomUUID(),
-      ...(customerId ? { customer: { connect: { id: customerId } } } : {}),
-      documents: data.documents?.length
-        ? { create: data.documents.map((d) => ({ title: d.title, url: d.url, size: d.size })) }
-        : undefined,
-    });
+    const quote = await quoteRepository.create(
+      {
+        title: "Оборудование для дата-центра",
+        sourcePath: data.sourcePath ?? "/data-center",
+        company: data.company,
+        bin: data.bin || null,
+        name: data.name,
+        phone: data.phone,
+        email: data.email || null,
+        region: data.region || null,
+        categories: data.categories.join(", "),
+        requestType: "DATA_CENTER_B2B",
+        message: message || "Заявка на оборудование для дата-центра (см. категории)",
+        approvalToken: crypto.randomUUID(),
+        ...(customerId ? { customer: { connect: { id: customerId } } } : {}),
+        documents: data.documents?.length
+          ? { create: data.documents.map((d) => ({ title: d.title, url: d.url, size: d.size })) }
+          : undefined,
+      },
+      submissionKey("dc-quote", parsed.data)
+    );
+    // The same request again (a second click, a resend after a lost reply): it
+    // is already saved, so the visitor sees success and staff no duplicate.
+    if (!quote) {
+      logger.info("data_center_quote.duplicate");
+      return { ok: true };
+    }
 
     logger.info("data_center_quote.created", {
       quoteId: quote.id,

@@ -1,13 +1,42 @@
 import "server-only";
 
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
+import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { withQuoteColumns } from "@/server/repositories/quote-self-heal";
 
 export const quoteRepository = {
-  create(data: Prisma.QuoteCreateInput) {
-    return withQuoteColumns(() => prisma.quote.create({ data }));
+  /**
+   * Saves a request once per submission key: returns null when this very
+   * request is already saved. The key is stored in the same transaction, so a
+   * simultaneous repeat waits for the first one and a failed first attempt
+   * doesn't block the next. Until the FormSubmission table is created,
+   * requests are saved without the check.
+   */
+  async create(data: Prisma.QuoteCreateInput, submissionKey?: string | null) {
+    const plain = () => withQuoteColumns(() => prisma.quote.create({ data }));
+    if (!submissionKey) return plain();
+    try {
+      return await withQuoteColumns(() =>
+        prisma.$transaction(
+          async (tx) => {
+            await tx.formSubmission.create({ data: { key: submissionKey } });
+            return tx.quote.create({ data });
+          },
+          { maxWait: 15_000, timeout: 20_000 }
+        )
+      );
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError)) throw e;
+      const model = e.meta?.modelName;
+      if (e.code === "P2002" && model === "FormSubmission") return null;
+      if (e.code === "P2021" && model === "FormSubmission") {
+        logger.warn("quote.submission_table_missing");
+        return plain();
+      }
+      throw e;
+    }
   },
   findRecent(take = 50) {
     return withQuoteColumns(() =>

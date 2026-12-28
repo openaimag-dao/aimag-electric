@@ -44,6 +44,7 @@ export function DataCenterRequestForm({
   const formId = React.useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [submitted, setSubmitted] = React.useState(false);
+  const submissionId = React.useRef<string>();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
   const turnstileRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
@@ -114,6 +115,7 @@ export function DataCenterRequestForm({
 
   async function onSubmit(values: DataCenterQuoteInput) {
     setServerError(null);
+    submissionId.current ??= crypto.randomUUID?.();
     if (selectedCategories.length === 0) {
       setCategoriesError("Выберите хотя бы одну категорию оборудования");
       return;
@@ -126,6 +128,7 @@ export function DataCenterRequestForm({
         documents: files,
         sourcePath: window.location.pathname,
         turnstileToken: turnstileToken ?? undefined,
+        submissionId: submissionId.current,
       });
     } catch {
       setServerError(
@@ -140,6 +143,7 @@ export function DataCenterRequestForm({
       setServerError(result.error ?? "Не удалось отправить заявку");
       return;
     }
+    submissionId.current = undefined;
     reset();
     setFiles([]);
     setSelectedCategories([]);

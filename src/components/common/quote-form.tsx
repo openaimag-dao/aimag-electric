@@ -50,6 +50,7 @@ export function QuoteForm({
   const formId = React.useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [submitted, setSubmitted] = React.useState(false);
+  const submissionId = React.useRef<string>();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
   const hasItems = Boolean(items && items.length > 0);
@@ -102,6 +103,7 @@ export function QuoteForm({
 
   async function onSubmit(values: QuoteInput) {
     setServerError(null);
+    submissionId.current ??= crypto.randomUUID?.();
     let result: Awaited<ReturnType<typeof submitQuote>>;
     try {
       result = await submitQuote({
@@ -111,6 +113,7 @@ export function QuoteForm({
         sourcePath: window.location.pathname,
         campaign: captureCampaignAttribution(),
         turnstileToken: turnstileToken ?? undefined,
+        submissionId: submissionId.current,
       });
     } catch {
       setServerError(
@@ -128,6 +131,7 @@ export function QuoteForm({
       return;
     }
     setServerError(null);
+    submissionId.current = undefined;
     reset();
     setFiles([]);
     setSubmitted(true);
