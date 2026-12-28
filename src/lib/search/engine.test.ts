@@ -102,6 +102,19 @@ describe("search engine", () => {
     expect(search(idx, "1600а").ids).toEqual(["hgn"]);
   });
 
+  it("poles match exactly: «1п» does not find a 3P breaker through the «1» of «AM1»", () => {
+    const idx = buildSearchIndex(
+      [
+        doc("am1", "Автоматический выключатель AM1-63L 3P 16A (VA98)"),
+        doc("p1", "Автоматический выключатель ВА47-63 1Р-16А"),
+        doc("p3", "Автоматический выключатель ВА47-63 3Р-16А"),
+      ],
+      DEFAULT_SYNONYM_GROUPS
+    );
+    expect(search(idx, "автомат 1п 16а").ids).toEqual(["p1"]);
+    expect(search(idx, "автомат 3р 16а").ids.sort()).toEqual(["am1", "p3"]);
+  });
+
   it("in-stock wins a tie", () => {
     const r = ids("автомат 16А");
     expect(r.indexOf("a16")).toBeLessThan(r.indexOf("a16b"));
