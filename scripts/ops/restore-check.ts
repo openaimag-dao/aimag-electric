@@ -6,7 +6,8 @@
  *   npm run db:restore-check [backups/….dump]      default: the newest copy
  *
  * RESTORE_CHECK_SERVER_URL (or DATABASE_URL) points at the local server, which
- * must be at least as new as the original. Nothing on it is changed: the
+ * must be at least as new as the original and as the pg_restore in use (a newer
+ * pg_restore sends settings an older server rejects). Nothing on it is changed: the
  * temporary database is created for the check and dropped afterwards.
  */
 import "dotenv/config";
