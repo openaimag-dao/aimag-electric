@@ -5,6 +5,9 @@ import { tableSelfHeal } from "@/lib/db-self-heal";
 import { REVIEW_FLAG_DDL } from "@/lib/review-flag-ddl";
 import { searchSynonymRepository } from "@/server/repositories/search-synonym-repository";
 import { searchLogRepository } from "@/server/repositories/search-log-repository";
+import { getSearchIndex } from "@/server/services/search-service";
+import { search } from "@/lib/search/engine";
+import { groupZeroSearches } from "@/lib/admin/zero-searches";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +17,7 @@ const withFlags = tableSelfHeal(REVIEW_FLAG_DDL);
 export default async function AdminSearchPage() {
   const [groups, zero, flags] = await Promise.all([
     searchSynonymRepository.listGroups(),
-    searchLogRepository.recentZeroResults(200).catch(() => []),
+    searchLogRepository.recentZeroResults(500).catch(() => []),
     withFlags(() =>
       prisma.productReviewFlag.findMany({
         where: { resolvedAt: null },
@@ -30,6 +33,12 @@ export default async function AdminSearchPage() {
     ).catch(() => []),
   ]);
 
+  // Re-run each query against today's catalog: many old «nothing found»
+  // searches are answered now (new products, synonyms, search fixes), and
+  // only the ones still empty are real assortment gaps.
+  const zeroGroups = groupZeroSearches(zero).slice(0, 150);
+  const index = zeroGroups.length ? await getSearchIndex().catch(() => null) : null;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -38,11 +47,12 @@ export default async function AdminSearchPage() {
       />
       <SearchSettings
         synonymsText={groups.map((g) => g.phrases.join(", ")).join("\n")}
-        zeroResults={zero.map((z) => ({
-          id: z.id,
-          query: z.query,
-          page: z.page,
-          createdAt: z.createdAt.toISOString(),
+        zeroResults={zeroGroups.map((g) => ({
+          query: g.query,
+          count: g.count,
+          page: g.page,
+          lastAt: g.lastAt.toISOString(),
+          nowFound: index ? search(index, g.query.slice(0, 100)).ids.length : null,
         }))}
         flags={flags.map((f) => ({
           id: f.id,

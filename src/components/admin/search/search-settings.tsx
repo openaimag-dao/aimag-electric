@@ -17,7 +17,7 @@ import { QUALITY_RULE_LABELS } from "@/lib/catalog-quality-rules";
 
 interface Props {
   synonymsText: string;
-  zeroResults: { id: string; query: string; page: string | null; createdAt: string }[];
+  zeroResults: ZeroResult[];
   flags: {
     id: string;
     rule: string;
@@ -27,6 +27,59 @@ interface Props {
     productId: string;
     slug: string;
   }[];
+}
+
+interface ZeroResult {
+  query: string;
+  count: number;
+  page: string | null;
+  lastAt: string;
+  /** Products the query finds in today's catalog; null when the index couldn't be built. */
+  nowFound: number | null;
+}
+
+function ZeroResultsTable({ rows, showFound }: { rows: ZeroResult[]; showFound: boolean }) {
+  return (
+    <div className="max-h-[28rem] overflow-y-auto">
+      <table className="w-full text-sm">
+        <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
+          <tr>
+            <th className="py-1.5 pr-2 font-medium">Запрос</th>
+            <th className="py-1.5 pr-2 text-right font-medium">Раз</th>
+            <th className="py-1.5 pr-2 font-medium">Последний</th>
+            {showFound && <th className="py-1.5 pr-2 text-right font-medium">Сейчас</th>}
+            <th className="py-1.5 font-medium">Страница</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((z) => (
+            <tr key={z.query} className="border-t border-border">
+              <td className="py-1.5 pr-2 font-medium text-primary">
+                <Link href={`/catalog?q=${encodeURIComponent(z.query)}`} target="_blank">
+                  {z.query}
+                </Link>
+              </td>
+              <td className="py-1.5 pr-2 text-right tabular-nums">{z.count}</td>
+              <td className="whitespace-nowrap py-1.5 pr-2 text-muted-foreground">
+                {new Date(z.lastAt).toLocaleString("ru-RU", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </td>
+              {showFound && (
+                <td className="py-1.5 pr-2 text-right tabular-nums text-muted-foreground">
+                  {z.nowFound}
+                </td>
+              )}
+              <td className="max-w-[12rem] truncate py-1.5 text-muted-foreground">
+                {z.page ?? "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export function SearchSettings({ synonymsText, zeroResults, flags }: Props) {
@@ -90,45 +143,39 @@ export function SearchSettings({ synonymsText, zeroResults, flags }: Props) {
         <CardHeader>
           <CardTitle className="text-base">Поиск без результатов</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Последние {zeroResults.length} запросов, по которым каталог ничего не нашёл — подсказка,
-            какие синонимы добавить или какие товары завести.
+            Запросы, по которым каталог ничего не нашёл. Каждый заново проверен по текущему
+            каталогу: если и сейчас пусто — стоит завести товар или добавить синоним.
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           {zeroResults.length === 0 ? (
             <p className="text-sm text-muted-foreground">Пока нет таких запросов.</p>
           ) : (
-            <div className="max-h-[28rem] overflow-y-auto">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="py-1.5 pr-2 font-medium">Запрос</th>
-                    <th className="py-1.5 pr-2 font-medium">Дата</th>
-                    <th className="py-1.5 font-medium">Страница</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {zeroResults.map((z) => (
-                    <tr key={z.id} className="border-t border-border">
-                      <td className="py-1.5 pr-2 font-medium text-primary">
-                        <Link href={`/catalog?q=${encodeURIComponent(z.query)}`} target="_blank">
-                          {z.query}
-                        </Link>
-                      </td>
-                      <td className="whitespace-nowrap py-1.5 pr-2 text-muted-foreground">
-                        {new Date(z.createdAt).toLocaleString("ru-RU", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
-                      <td className="max-w-[12rem] truncate py-1.5 text-muted-foreground">
-                        {z.page ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            (() => {
+              const stillEmpty = zeroResults.filter((z) => !z.nowFound);
+              const answered = zeroResults.filter((z) => z.nowFound);
+              return (
+                <>
+                  {stillEmpty.length > 0 ? (
+                    <ZeroResultsTable rows={stillEmpty} showFound={false} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Все такие запросы теперь что-то находят.
+                    </p>
+                  )}
+                  {answered.length > 0 && (
+                    <details>
+                      <summary className="cursor-pointer text-sm text-muted-foreground">
+                        Уже находятся ({answered.length}) — раньше были пустыми
+                      </summary>
+                      <div className="mt-2">
+                        <ZeroResultsTable rows={answered} showFound />
+                      </div>
+                    </details>
+                  )}
+                </>
+              );
+            })()
           )}
         </CardContent>
       </Card>
