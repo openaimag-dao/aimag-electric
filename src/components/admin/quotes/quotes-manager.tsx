@@ -35,6 +35,7 @@ import {
   X,
   Pencil,
   RefreshCw,
+  MessageCircle,
 } from "lucide-react";
 import { TableToolbar } from "@/components/admin/table-toolbar";
 import { FormDialog } from "@/components/admin/form-dialog";
@@ -48,6 +49,7 @@ import {
 } from "@/server/actions/admin";
 import { formatTiyn, formatTenge, tiynToTenge, tengeToTiyn } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { whatsappChatUrl } from "@/lib/phone";
 import { CampaignSummary } from "@/components/admin/quotes/campaign-summary";
 
 export interface QuoteItemRow {
@@ -98,6 +100,12 @@ export interface QuoteListRow {
 
 function quoteTotalTiyn(items: QuoteItemRow[]): number {
   return items.reduce((sum, i) => sum + (i.amountTiyn ?? 0) * i.qty, 0);
+}
+
+/** Opening line for a WhatsApp reply, so the client knows which request it is about. */
+function whatsappGreeting(name: string, createdAt: string) {
+  const day = new Date(createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  return `Здравствуйте, ${name}! Это AIMAG ELECTRIC, пишем по вашей заявке от ${day} на сайте aimag.kz.`;
 }
 
 function formatDate(iso: string) {
@@ -553,6 +561,23 @@ export function QuotesManager({
                 {viewing.phone}
               </a>
             </div>
+            {(() => {
+              const wa = whatsappChatUrl(
+                viewing.phone,
+                whatsappGreeting(viewing.name, viewing.createdAt)
+              );
+              return (
+                wa && (
+                  <div className="flex justify-end">
+                    <Button asChild variant="outline" size="sm">
+                      <a href={wa} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="size-3.5 text-whatsapp" /> Написать в WhatsApp
+                      </a>
+                    </Button>
+                  </div>
+                )
+              );
+            })()}
             {viewing.email && (
               <div className="flex justify-between">
                 <span className="text-muted-foreground">E-mail</span>
