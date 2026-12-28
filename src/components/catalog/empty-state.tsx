@@ -12,12 +12,20 @@ import { siteConfig } from "@/config/site";
 import type { CatalogProduct } from "@/types/catalog";
 
 /**
- * Zero results. For a search that found nothing at all: "Возможно, вы
- * искали…" (closest products) + an inline «Пришлите спецификацию» form with
- * the query pre-filled, file upload (Excel/PDF/photo) and a WhatsApp link —
- * the visitor always has a next step instead of a dead end.
+ * Zero results. For a search that found nothing at all: an inline «Пришлите
+ * спецификацию» form with the query pre-filled, file upload (Excel/PDF/photo)
+ * and a WhatsApp link — the visitor always has a next step instead of a dead
+ * end — plus fallback products. Products sharing a word with the query come
+ * first as «Возможно, вы искали…»; when nothing overlaps they are just the
+ * most popular ones, so they go below the form as «Популярные товары».
  */
-export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[] }) {
+export function CatalogEmptyState({
+  similar = [],
+  related = true,
+}: {
+  similar?: CatalogProduct[];
+  related?: boolean;
+}) {
   const { filters, commit } = useCatalogFilters();
   const query = filters.q.trim();
   const hasFilters = activeFilterCount({ ...filters, q: "" }) > 0;
@@ -27,6 +35,19 @@ export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[]
   const whatsapp = `https://wa.me/${siteConfig.contacts.whatsapp}?text=${encodeURIComponent(
     message ?? "Здравствуйте! Помогите подобрать электротехнику."
   )}`;
+
+  const similarSection = similar.length > 0 && (
+    <section aria-labelledby="similar-heading">
+      <h2 id="similar-heading" className="font-display text-lg font-semibold text-primary">
+        {related ? "Возможно, вы искали…" : "Популярные товары"}
+      </h2>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+        {similar.slice(0, 8).map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <div className="space-y-8">
@@ -53,18 +74,7 @@ export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[]
         )}
       </div>
 
-      {similar.length > 0 && (
-        <section aria-labelledby="similar-heading">
-          <h2 id="similar-heading" className="font-display text-lg font-semibold text-primary">
-            Возможно, вы искали…
-          </h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-            {similar.slice(0, 8).map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
+      {related && similarSection}
 
       {query && (
         <section
@@ -100,6 +110,8 @@ export function CatalogEmptyState({ similar = [] }: { similar?: CatalogProduct[]
           />
         </section>
       )}
+
+      {!related && similarSection}
     </div>
   );
 }

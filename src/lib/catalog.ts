@@ -28,6 +28,8 @@ export interface CatalogResult {
   correctedQuery?: string | null;
   /** Empty search result: "Возможно, вы искали…" — closest products (partial match or popular). */
   similar?: import("@/types/catalog").CatalogProduct[];
+  /** False when `similar` is just the most popular products, not related to the query. */
+  similarRelated?: boolean;
 }
 
 export interface DynamicAttributeFacet {

@@ -190,6 +190,14 @@ describe("search engine", () => {
 
   it("nonsense finds nothing but still offers similar products", () => {
     expect(ids("абракадабра")).toEqual([]);
-    expect(similarProducts(index, "абракадабра", 4)).toHaveLength(4);
+    const fallback = similarProducts(index, "абракадабра", 4);
+    expect(fallback.ids).toHaveLength(4);
+    expect(fallback.related).toBe(false);
+  });
+
+  it("similar products sharing a word with the query are flagged as related", () => {
+    const similar = similarProducts(index, "контактор абракадабра", 4);
+    expect(similar.related).toBe(true);
+    expect(similar.ids.length).toBeGreaterThan(0);
   });
 });

@@ -248,6 +248,7 @@ export default async function CatalogPage({ searchParams }: PageProps) {
             facets={facets}
             correctedQuery={result.correctedQuery}
             similar={result.similar}
+            similarRelated={result.similarRelated}
             afterFirstRow={afterFirstRow}
           />
         </Suspense>

@@ -479,18 +479,26 @@ function searchRussian(index: SearchIndex, q: string): SearchOutcome {
   return searchByMark(index, q) ?? { ids: [], correctedQuery: null, exactSku: false };
 }
 
+export interface SimilarProducts {
+  ids: string[];
+  /** True when the products share a word with the query; false when they are just the most popular ones. */
+  related: boolean;
+}
+
 /**
- * "Возможно, вы искали…" for an empty result: products matching at least
- * one meaningful word of the query (best overlap first), or — when nothing
- * overlaps at all — the most popular in-stock products.
+ * Fallback for an empty result: products matching at least one meaningful
+ * word of the query (best overlap first), or — when nothing overlaps at all —
+ * the most popular in-stock products, flagged `related: false` so the page
+ * doesn't present them as «Возможно, вы искали…».
  */
-export function similarProducts(index: SearchIndex, query: string, limit = 8): string[] {
+export function similarProducts(index: SearchIndex, query: string, limit = 8): SimilarProducts {
   const partial = scoreDocs(index, tokenize(translateKazakh(query) ?? query), false).sort(
     (a, b) => b.matchedSlots - a.matchedSlots || b.score - a.score
   );
-  if (partial.length) return partial.slice(0, limit).map((s) => s.doc.id);
-  return [...index.docs]
+  if (partial.length) return { ids: partial.slice(0, limit).map((s) => s.doc.id), related: true };
+  const ids = [...index.docs]
     .sort((a, b) => Number(b.inStock) - Number(a.inStock) || b.popularity - a.popularity)
     .slice(0, limit)
     .map((d) => d.id);
+  return { ids, related: false };
 }

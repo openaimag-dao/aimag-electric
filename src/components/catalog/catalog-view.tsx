@@ -39,6 +39,8 @@ interface CatalogViewProps {
   correctedQuery?: string | null;
   /** "Возможно, вы искали…" for an empty search. */
   similar?: CatalogProduct[];
+  /** False when `similar` is the most popular products rather than ones related to the query. */
+  similarRelated?: boolean;
   /** Secondary content (buying guides, "help me choose") placed under the first row of products. */
   afterFirstRow?: React.ReactNode;
 }
@@ -51,6 +53,7 @@ export function CatalogView({
   facets,
   correctedQuery,
   similar,
+  similarRelated,
   afterFirstRow,
 }: CatalogViewProps) {
   const { filters } = useCatalogFilters();
@@ -227,7 +230,7 @@ export function CatalogView({
         {/* Grid */}
         {items.length === 0 ? (
           <div className="mt-6">
-            <CatalogEmptyState similar={similar} />
+            <CatalogEmptyState similar={similar} related={similarRelated} />
           </div>
         ) : (
           <>

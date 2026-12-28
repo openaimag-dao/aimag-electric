@@ -96,6 +96,8 @@ describe("Kazakh queries in the catalog search", () => {
 
   it("suggests related products when nothing matches every word", () => {
     expect(search(index, "ажыратқыш 999А").ids).toEqual([]);
-    expect(similarProducts(index, "ажыратқыш 999А").slice(0, 2).sort()).toEqual(["a16", "a25"]);
+    const similar = similarProducts(index, "ажыратқыш 999А");
+    expect(similar.related).toBe(true);
+    expect(similar.ids.slice(0, 2).sort()).toEqual(["a16", "a25"]);
   });
 });
