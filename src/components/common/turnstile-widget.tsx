@@ -20,10 +20,9 @@ declare global {
 
 /**
  * Cloudflare Turnstile bot check. Renders nothing until
- * NEXT_PUBLIC_TURNSTILE_SITE_KEY is set — silent no-op, same pattern as
- * GA4/Yandex in SiteAnalytics, until the site key is created in the
- * Cloudflare dashboard and the token is actually verified server-side
- * (see lib/security/turnstile.ts).
+ * NEXT_PUBLIC_TURNSTILE_SITE_KEY is set; the server then applies a strict
+ * submission limit instead and /admin shows a warning (see
+ * lib/security/turnstile.ts).
  */
 export function TurnstileWidget({ onToken }: { onToken: (token: string) => void }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;

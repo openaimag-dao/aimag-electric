@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 
 import { catalogService } from "@/server/services/catalog-service";
+import { clientIp } from "@/lib/security/client-ip";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { searchParamsToFilters } from "@/lib/catalog-url";
 import type { CatalogProduct } from "@/types/catalog";
@@ -21,9 +22,7 @@ export async function loadCatalogPage(
   const n = Number(page);
   if (!Number.isInteger(n) || n < 2 || n > 1000) return empty;
 
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ip = clientIp(await headers());
   if (!rateLimit(`catalog-more:${ip}`, 60, 60_000).ok) return empty;
 
   const sp = Object.fromEntries(new URLSearchParams(query));

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminMobileNav } from "@/components/admin/admin-mobile-nav";
 import { AdminGlobalSearch } from "@/components/admin/admin-global-search";
@@ -10,8 +11,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Admin shell. Auth is gated at the edge for /admin/* — see src/middleware.ts. */
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+/** Admin shell. Gated at the edge (src/middleware.ts) and again here and in every page. */
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await requireStaffPage();
   return (
     <div className="flex min-h-screen bg-secondary/30">
       <AdminSidebar />

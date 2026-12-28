@@ -10,9 +10,11 @@ export const registerSchema = z
       .regex(/^[+\d][\d\s()-]{5,}$/, "Некорректный номер телефона")
       .optional()
       .or(z.literal("")),
-    email: z.string().email("Некорректный e-mail").max(160),
+    email: z.string().trim().email("Некорректный e-mail").max(160),
     password: z.string().min(8, "Минимум 8 символов").max(72),
     confirmPassword: z.string(),
+    /** Cloudflare Turnstile token — present only when the widget is enabled. */
+    turnstileToken: z.string().optional(),
   })
   .refine((v) => v.password === v.confirmPassword, {
     message: "Пароли не совпадают",

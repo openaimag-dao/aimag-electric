@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   AuditLogManager,
@@ -13,6 +14,7 @@ interface PageProps {
 }
 
 export default async function AdminAuditLogPage({ searchParams }: PageProps) {
+  await requireStaffPage();
   const sp = await searchParams;
   const query = parseAdminAuditLogQuery(new URLSearchParams(sp as Record<string, string>));
 

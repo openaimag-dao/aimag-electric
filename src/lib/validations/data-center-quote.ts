@@ -37,6 +37,8 @@ export const dataCenterQuoteSchema = z.object({
     .max(300)
     .regex(/^\/(?!\/)[^?#]*$/)
     .optional(),
+  /** Made once per filled-in form, so a repeated send is recognised. */
+  submissionId: z.string().uuid().optional(),
   /** Cloudflare Turnstile token — present only when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set. */
   turnstileToken: z.string().optional(),
 });

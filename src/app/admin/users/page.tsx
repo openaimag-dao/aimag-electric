@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { UsersManager, type UserListRow } from "@/components/admin/users/users-manager";
 import { userAdminRepository } from "@/server/repositories/admin";
@@ -5,6 +6,7 @@ import { userAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
+  const actor = await requireStaffPage();
   const rows = await userAdminRepository.list();
   const data: UserListRow[] = rows.map((u) => ({
     id: u.id,
@@ -23,7 +25,7 @@ export default async function AdminUsersPage() {
         title="Пользователи"
         description="Учётные записи клиентов, менеджеров и администраторов."
       />
-      <UsersManager rows={data} />
+      <UsersManager rows={data} actor={{ id: actor.id, role: actor.role }} />
     </div>
   );
 }

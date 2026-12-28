@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { QuotesManager, type QuoteListRow } from "@/components/admin/quotes/quotes-manager";
 import {
@@ -11,6 +12,7 @@ import { tiynToTenge } from "@/lib/money";
 export const dynamic = "force-dynamic";
 
 export default async function AdminQuotesPage() {
+  await requireStaffPage();
   const [rows, quoteIdsWithOrders] = await Promise.all([
     quoteAdminRepository.list(),
     orderAdminRepository.quoteIdsWithOrders(),

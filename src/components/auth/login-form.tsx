@@ -8,11 +8,12 @@ import { Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { safeCallbackPath } from "@/lib/security/safe-url";
 
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") || "/account";
+  const rawCallbackUrl = params.get("callbackUrl");
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -23,6 +24,7 @@ export function LoginForm() {
     e.preventDefault();
     setError(null);
     setPending(true);
+    const callbackUrl = safeCallbackPath(rawCallbackUrl, "/account");
     const res = await signIn("credentials", {
       email,
       password,
@@ -31,7 +33,11 @@ export function LoginForm() {
     });
     setPending(false);
     if (res?.error) {
-      setError("Неверный e-mail или пароль");
+      setError(
+        res.error === "RateLimited"
+          ? "Слишком много попыток входа. Подождите 15 минут и попробуйте снова."
+          : "Неверный e-mail или пароль"
+      );
       return;
     }
     router.push(callbackUrl);

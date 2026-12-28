@@ -9,7 +9,7 @@ Sprint 6 переводит проект с демо-данных на PostgreSQ
 npm install                 # postinstall → prisma generate (нужен интернет)
 cp .env.example .env        # заполните DATABASE_URL и NEXTAUTH_SECRET
 npm run db:deploy           # применить миграции (prisma migrate deploy)
-npm run db:seed             # заполнить БД из снапшота каталога
+npm run db:seed             # только локально: стирает каталог и заполняет демо-данными
 npm run dev
 ```
 
@@ -83,7 +83,7 @@ src/server/
 | `npm run db:generate` | Генерация Prisma client                           |
 | `npm run db:migrate`  | `prisma migrate dev` (создать/применить миграции) |
 | `npm run db:deploy`   | `prisma migrate deploy` (прод)                    |
-| `npm run db:seed`     | Заполнить БД (`prisma/seed.ts`)                   |
+| `npm run db:seed`     | Демо-данные, только локально (`prisma/seed.ts`)   |
 | `npm run db:reset`    | Полный сброс + миграции + seed                    |
 | `npm run db:studio`   | Prisma Studio                                     |
 

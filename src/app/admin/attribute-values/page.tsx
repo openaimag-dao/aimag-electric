@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   AttributeValuesManager,
@@ -25,6 +26,7 @@ function displayValue(row: {
 }
 
 export default async function AdminAttributeValuesPage({ searchParams }: PageProps) {
+  await requireStaffPage();
   const query = parseAdminTableQuery(
     new URLSearchParams((await searchParams) as Record<string, string>)
   );

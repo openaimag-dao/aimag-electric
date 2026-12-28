@@ -1,9 +1,10 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import { revalidateTag } from "next/cache";
 import { put } from "@vercel/blob";
 import sharp from "sharp";
 
+import { audit } from "@/server/audit";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
@@ -11,6 +12,24 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+
+/** Compares digests in constant time, so the answer's timing reveals nothing. */
+function secretMatches(given: string | null, secret: string | undefined): boolean {
+  if (!secret || !given) return false;
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(given), digest(secret));
+}
+
+/** Public web addresses only — not this server's own network. */
+function assertPublicUrl(raw: string): void {
+  const { protocol, hostname } = new URL(raw);
+  const isIp = /^[\d.]+$/.test(hostname) || hostname.startsWith("[");
+  if (!/^https?:$/.test(protocol) || isIp || !hostname.includes(".")) {
+    throw new Error("sourceUrl must be a public http(s) address");
+  }
+}
 
 /**
  * One-time data-quality fix: many products in the original catalog import
@@ -35,8 +54,7 @@ export const maxDuration = 60;
  * product photo/diagram, without re-sourcing the image entirely.
  */
 export async function POST(request: Request) {
-  const secret = process.env.IMAGE_FIX_SECRET;
-  if (!secret || request.headers.get("x-fix-secret") !== secret) {
+  if (!secretMatches(request.headers.get("x-fix-secret"), process.env.IMAGE_FIX_SECRET)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -67,6 +85,7 @@ export async function POST(request: Request) {
           if (!product) throw new Error("product not found");
         }
 
+        assertPublicUrl(sourceUrl);
         const res = await fetch(sourceUrl, {
           signal: AbortSignal.timeout(15000),
           headers: {
@@ -75,6 +94,9 @@ export async function POST(request: Request) {
           },
         });
         if (!res.ok) throw new Error(`source responded ${res.status}`);
+        if (Number(res.headers.get("content-length") ?? 0) > MAX_SOURCE_BYTES) {
+          throw new Error("source file is too large");
+        }
         const original = Buffer.from(await res.arrayBuffer());
 
         let pipeline = sharp(original);
@@ -117,6 +139,14 @@ export async function POST(request: Request) {
             data: { productId, url: blob.url, order: 0 },
           });
         }
+        await audit({
+          action: "UPDATE",
+          entity: "ProductImage",
+          entityId: label,
+          summary: `Фото товара заменено служебным скриптом (${label})`,
+          meta: { sourceUrl, result: "ok" },
+          actor: null,
+        });
         return { ok: true as const, id: label };
       } catch (e) {
         logger.error("fix_product_photo.failed", {

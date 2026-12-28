@@ -179,6 +179,9 @@ test.describe("Публичные страницы", () => {
           item: `https://www.aimag.kz/promyshlennye-kabeli/${slug}`,
         },
       ]);
+      // As search engines see it: the page loaded by its address. After an in-site
+      // transition Next sometimes keeps the previous page's tag next to the new one.
+      await page.reload();
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         `https://www.aimag.kz/promyshlennye-kabeli/${slug}`
@@ -741,6 +744,8 @@ test("заполнение товара из списка сохраняет в�
       })
     ).toMatchObject({ quantity: 42 });
   } finally {
+    // The panel shows only the top queries: rows left behind would crowd out the next run.
+    await prisma.searchLog.deleteMany({ where: { query: { startsWith: suffix } } });
     await prisma.$disconnect();
   }
 });

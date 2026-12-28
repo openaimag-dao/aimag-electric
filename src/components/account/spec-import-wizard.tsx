@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, HelpCircle, Loader2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -54,9 +55,7 @@ export function SpecImportWizard() {
 
   async function handleFile(file: File) {
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await matchSpecificationFile(formData);
+    const result = await uploadFile(matchSpecificationFile, file);
     setUploading(false);
     if (!result.ok || !result.data) {
       toast.error(result.error ?? "Не удалось обработать файл");

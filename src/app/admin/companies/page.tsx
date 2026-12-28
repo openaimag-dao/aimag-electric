@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   CompaniesManager,
@@ -8,6 +9,7 @@ import { companyAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminCompaniesPage() {
+  await requireStaffPage();
   const rows = await companyAdminRepository.list();
   const data: CompanyListRow[] = rows.map((c) => ({
     id: c.id,

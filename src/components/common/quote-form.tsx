@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,6 +50,7 @@ export function QuoteForm({
   const formId = React.useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [submitted, setSubmitted] = React.useState(false);
+  const submissionId = React.useRef<string>();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
   const hasItems = Boolean(items && items.length > 0);
@@ -85,9 +87,7 @@ export function QuoteForm({
     if (!file) return;
     setUploadError(null);
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await uploadQuoteAttachment(formData);
+    const result = await uploadFile(uploadQuoteAttachment, file);
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!result.ok || !result.data) {
@@ -103,6 +103,7 @@ export function QuoteForm({
 
   async function onSubmit(values: QuoteInput) {
     setServerError(null);
+    submissionId.current ??= crypto.randomUUID?.();
     let result: Awaited<ReturnType<typeof submitQuote>>;
     try {
       result = await submitQuote({
@@ -112,6 +113,7 @@ export function QuoteForm({
         sourcePath: window.location.pathname,
         campaign: captureCampaignAttribution(),
         turnstileToken: turnstileToken ?? undefined,
+        submissionId: submissionId.current,
       });
     } catch {
       setServerError(
@@ -129,6 +131,7 @@ export function QuoteForm({
       return;
     }
     setServerError(null);
+    submissionId.current = undefined;
     reset();
     setFiles([]);
     setSubmitted(true);

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Download, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/admin/form-fields";
 import { orderDocumentKindMeta, orderDocumentKindOrder } from "@/config/order-meta";
@@ -39,9 +40,7 @@ export function OrderDocumentsPanel({
     e.target.value = "";
     if (!file) return;
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const uploadResult = await uploadOrderDocumentFile(formData);
+    const uploadResult = await uploadFile(uploadOrderDocumentFile, file);
     if (!uploadResult.ok || !uploadResult.data) {
       setUploading(false);
       toast.error(uploadResult.error ?? "Не удалось загрузить файл");

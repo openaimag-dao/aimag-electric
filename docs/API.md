@@ -11,7 +11,7 @@
 
 - Товары: `createProduct` / `updateProduct` / `deleteProduct` — audit CREATE/UPDATE/DELETE.
 - Справочники: `create|update|delete` для категорий, брендов, складов, цен, документов, пользователей.
-- Импорт: `getImportContext`, `applyImport(kind, rows, fileName)` — audit IMPORT, поддержка
+- Импорт: `getImportContext`, `startImport`, `applyImport` (части по 200 строк), `finishImport`, `undoImport` — audit IMPORT, поддержка
   products/categories/brands/prices/stock, upsert по уникальным ключам.
 - CRM: действия для `Customer`, `Deal` (+`setDealStage`), `Activity`.
 

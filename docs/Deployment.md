@@ -9,17 +9,19 @@
    (Production, Preview и Development) в Project Settings → Environment Variables —
    иначе preview-деплои веток падают с `Environment variable not found: DATABASE_URL`
    и `[next-auth][error][NO_SECRET]`.
-4. Один раз против той же БД: `npm run db:deploy && npm run db:seed`.
+4. Один раз для **новой пустой** базы: `npm run db:deploy`, затем
+   `ADMIN_EMAIL=вы@компания.kz npm run admin:create` — пароль спросит на экране. Каталог загружается
+   через `/admin/import`. `db:seed` и `db:reset` стирают данные и работают только с локальной базой.
 5. Vercel соберёт и опубликует проект.
 
 ## Docker
 
 ```bash
+export NEXTAUTH_SECRET=$(openssl rand -base64 32)   # без него compose не запустится
 docker compose up --build
 # web → :3000, PostgreSQL → :5432
 # внутри контейнера web примените миграции:
 docker compose exec web npx prisma migrate deploy
-docker compose exec web npm run db:seed
 ```
 
 Образ использует `output: "standalone"` — минимальный рантайм без dev-зависимостей.
@@ -33,4 +35,10 @@ docker compose exec web npm run db:seed
       `connection_limit=3&pool_timeout=30` в `DATABASE_URL`, если они там не заданы
       (используйте Neon pooled-эндпоинт, `-pooler` в хосте).
 - [ ] Мониторинг логов (логгер пишет JSON в stdout).
-- [ ] Rate-limit в общем хранилище при >1 инстанса.
+- [ ] Общий счётчик лимитов: применена миграция `20261228000000_rate_limit_bucket`
+      (до неё лимиты считает каждый сервер отдельно, `/admin` об этом предупреждает).
+- [ ] Журнал импорта и защита от дублей: применена миграция
+      `20261228100000_import_journal_and_form_submission`.
+- [ ] Резервные копии снимаются и восстанавливаются — см. [Backup.md](./Backup.md).
+- [ ] Turnstile: заданы оба ключа (без них — строгий лимит отправок и предупреждение в `/admin`).
+- [ ] `npm run accounts:check` не находит опубликованных паролей — см. [Security.md](./Security.md).

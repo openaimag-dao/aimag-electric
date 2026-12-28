@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, ImageOff, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { uploadFile } from "@/lib/upload-client";
 import { handleFormResult } from "@/lib/admin/form-submit";
 
 import { Button } from "@/components/ui/button";
@@ -68,9 +69,7 @@ export function ProductImageForm({
     e.target.value = "";
     if (!file) return;
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await uploadProductImageFile(formData);
+    const result = await uploadFile(uploadProductImageFile, file);
     setUploading(false);
     if (!result.ok || !result.data) {
       toast.error(result.error ?? "Не удалось загрузить файл");

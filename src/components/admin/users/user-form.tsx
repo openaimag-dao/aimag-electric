@@ -19,7 +19,16 @@ export interface UserRow {
   phone: string | null;
 }
 
-export function UserForm({ initial, onDone }: { initial?: UserRow; onDone: () => void }) {
+export function UserForm({
+  initial,
+  actorRole,
+  onDone,
+}: {
+  initial?: UserRow;
+  /** Only an administrator is offered the staff roles; the server enforces the same. */
+  actorRole: string;
+  onDone: () => void;
+}) {
   const isEdit = Boolean(initial);
   const {
     register,
@@ -61,8 +70,12 @@ export function UserForm({ initial, onDone }: { initial?: UserRow; onDone: () =>
         <Field label="Роль" htmlFor="role" error={errors.role}>
           <NativeSelect id="role" {...register("role")}>
             <option value="CUSTOMER">Клиент</option>
-            <option value="MANAGER">Менеджер</option>
-            <option value="ADMIN">Администратор</option>
+            {actorRole === "ADMIN" && (
+              <>
+                <option value="MANAGER">Менеджер</option>
+                <option value="ADMIN">Администратор</option>
+              </>
+            )}
           </NativeSelect>
         </Field>
         <Field label="Телефон" htmlFor="phone" error={errors.phone}>

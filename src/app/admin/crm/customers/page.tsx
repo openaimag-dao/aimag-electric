@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   CustomersManager,
@@ -9,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function AdminCustomersPage() {
+  await requireStaffPage();
   const [rows, managers] = await Promise.all([
     customerAdminRepository.list(),
     prisma.user.findMany({

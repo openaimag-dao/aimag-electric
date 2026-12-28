@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { quoteRepository } from "@/server/repositories";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { clientIp } from "@/lib/security/client-ip";
+import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { renderQuotePdf } from "@/lib/pdf/render-pdf";
 
 // Headless Chromium rendering needs Node's process/filesystem APIs — not available on Edge.
@@ -20,11 +21,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "unknown";
-  const limit = rateLimit(`kp-pdf:${ip}`, 20, 60_000);
+  const ip = clientIp(req.headers);
+  const limit = await sharedRateLimit(`kp-pdf:${ip}`, 20, 60_000);
   if (!limit.ok) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

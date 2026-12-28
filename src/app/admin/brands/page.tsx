@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { BrandsManager, type BrandListRow } from "@/components/admin/brands/brands-manager";
 import { brandAdminRepository } from "@/server/repositories/admin";
@@ -5,6 +6,7 @@ import { brandAdminRepository } from "@/server/repositories/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminBrandsPage() {
+  await requireStaffPage();
   const rows = await brandAdminRepository.list();
   const data: BrandListRow[] = rows.map((b) => ({
     id: b.id,

@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { put } from "@vercel/blob";
 
 import { productImageAdminRepository } from "@/server/repositories/admin";
 import { productImageFormSchema } from "@/lib/validations/admin";
@@ -9,8 +8,7 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, formatFileSize } from "@/lib/uploads";
-import { BLOB_READ_WRITE_TOKEN } from "@/lib/blob";
+import { storeUpload, type StoredFile } from "@/server/services/upload-service";
 
 function revalidate() {
   revalidatePath("/admin/product-images");
@@ -79,25 +77,9 @@ export async function updateProductImage(id: string, input: unknown): Promise<Ac
 /** Uploads a real image file to Vercel Blob and returns its public URL — the caller still calls createProductImage with it, same as the URL-paste flow. */
 export async function uploadProductImageFile(
   formData: FormData
-): Promise<ActionResult<{ url: string }>> {
+): Promise<ActionResult<StoredFile>> {
   await requireStaff();
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return fail("Файл не выбран");
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return fail("Поддерживаются только изображения: JPEG, PNG, WebP, GIF");
-  }
-  if (file.size > MAX_IMAGE_SIZE) {
-    return fail(`Файл слишком большой (макс. ${formatFileSize(MAX_IMAGE_SIZE)})`);
-  }
-  try {
-    const blob = await put(`product-images/${crypto.randomUUID()}-${file.name}`, file, {
-      access: "public",
-      token: BLOB_READ_WRITE_TOKEN,
-    });
-    return ok({ url: blob.url });
-  } catch {
-    return fail("Не удалось загрузить файл. Проверьте, что хранилище подключено.");
-  }
+  return storeUpload(formData, "product-images", ["image"]);
 }
 
 export async function deleteProductImage(id: string): Promise<ActionResult> {

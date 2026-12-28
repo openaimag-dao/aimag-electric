@@ -1,5 +1,8 @@
 # AIMAG ELECTRIC — отчёт технического аудита (Release Candidate → 1.0)
 
+> **Устарел.** Оценки и часть выводов ниже не соответствуют коду. Актуальный аудит —
+> [AIMAG_ENTERPRISE_AUDIT.md](./AIMAG_ENTERPRISE_AUDIT.md).
+
 Дата: июль 2026. Роль: Principal Engineer / Tech Lead.
 Объём кодовой базы: ~207 файлов, ~13 300 строк TypeScript.
 

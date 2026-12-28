@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/security/rbac";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import {
   CategoriesManager,
@@ -8,6 +9,7 @@ import { categoryAdminRepository, attributeAdminRepository } from "@/server/repo
 export const dynamic = "force-dynamic";
 
 export default async function AdminCategoriesPage() {
+  await requireStaffPage();
   const [rows, attributes] = await Promise.all([
     categoryAdminRepository.list(),
     attributeAdminRepository.list(),

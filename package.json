@@ -15,6 +15,10 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:deploy": "prisma migrate deploy",
+    "db:backup": "tsx scripts/ops/backup.ts",
+    "db:restore-check": "tsx scripts/ops/restore-check.ts",
+    "admin:create": "tsx scripts/ops/create-admin.ts",
+    "accounts:check": "tsx scripts/ops/check-accounts.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
@@ -57,7 +61,7 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
     "tailwindcss-animate": "^1.0.7",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.25.76"
   },
   "devDependencies": {

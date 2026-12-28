@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/security/rbac";
 import { orderAdminRepository } from "@/server/repositories/admin";
 import { OrderStatusSelect } from "@/components/admin/orders/order-status-select";
 import { OrderDeliveryForm } from "@/components/admin/orders/order-delivery-form";
@@ -15,6 +16,7 @@ interface PageProps {
 }
 
 export default async function OrderDetailPage({ params }: PageProps) {
+  await requireStaffPage();
   const { id } = await params;
   const order = await orderAdminRepository.byId(id);
   if (!order) notFound();

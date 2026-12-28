@@ -6,6 +6,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, Paperclip, Plus, Trash2, X } from "lucide-react";
 
+import { uploadFile } from "@/lib/upload-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,7 @@ export function DataCenterRequestForm({
   const formId = React.useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [submitted, setSubmitted] = React.useState(false);
+  const submissionId = React.useRef<string>();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
   const turnstileRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
@@ -97,9 +99,7 @@ export function DataCenterRequestForm({
     if (!file) return;
     setUploadError(null);
     setUploading(true);
-    const formData = new FormData();
-    formData.set("file", file);
-    const result = await uploadDataCenterSpec(formData);
+    const result = await uploadFile(uploadDataCenterSpec, file);
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (!result.ok || !result.data) {
@@ -115,6 +115,7 @@ export function DataCenterRequestForm({
 
   async function onSubmit(values: DataCenterQuoteInput) {
     setServerError(null);
+    submissionId.current ??= crypto.randomUUID?.();
     if (selectedCategories.length === 0) {
       setCategoriesError("Выберите хотя бы одну категорию оборудования");
       return;
@@ -127,6 +128,7 @@ export function DataCenterRequestForm({
         documents: files,
         sourcePath: window.location.pathname,
         turnstileToken: turnstileToken ?? undefined,
+        submissionId: submissionId.current,
       });
     } catch {
       setServerError(
@@ -141,6 +143,7 @@ export function DataCenterRequestForm({
       setServerError(result.error ?? "Не удалось отправить заявку");
       return;
     }
+    submissionId.current = undefined;
     reset();
     setFiles([]);
     setSelectedCategories([]);

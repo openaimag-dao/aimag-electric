@@ -89,6 +89,18 @@ model AuditLog {
 }
 
 /**
+ * Shared rate-limit counters (lib/security/shared-rate-limit.ts). `key` is a
+ * SHA-256 digest — no IPs or e-mails are stored. Rows expire by themselves.
+ */
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+}
+
+/**
  * Real, unfabricated search-demand log — every header-search query and every
  * suggestion click. Powers the admin "top queries" / "no-result queries"
  * insight; never fed back into ranking (see rank.ts, which stays pure
@@ -880,4 +892,64 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+/**
+ * One file loaded through /admin/import. Together with ImportChange it is the
+ * import journal: who loaded what, and what "Отменить" puts back.
+ */
+model ImportRun {
+  id         String         @id @default(cuid())
+  kind       String
+  fileName   String
+  /**
+   * RUNNING | DONE | UNDONE. A run left RUNNING was interrupted; it can still be undone.
+   */
+  status     String         @default("RUNNING")
+  totalRows  Int            @default(0)
+  created    Int            @default(0)
+  updated    Int            @default(0)
+  unchanged  Int            @default(0)
+  skipped    Int            @default(0)
+  failed     Int            @default(0)
+  actorId    String?
+  actorEmail String?
+  createdAt  DateTime       @default(now())
+  finishedAt DateTime?
+  undoneAt   DateTime?
+  undoneBy   String?
+  changes    ImportChange[]
+
+  @@index([createdAt])
+}
+
+/**
+ * One record changed by an import: only the fields that changed, before and after.
+ */
+model ImportChange {
+  id       BigInt    @id @default(autoincrement())
+  runId    String
+  run      ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  row      Int
+  entity   String
+  recordId String
+  label    String
+  /**
+   * Null = the import created the record.
+   */
+  before   Json?
+  after    Json
+
+  @@index([runId, id])
+}
+
+/**
+ * Marks a public form submission as already saved, so a repeated send of the
+ * same request doesn't create a second one. The key is a digest.
+ */
+model FormSubmission {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

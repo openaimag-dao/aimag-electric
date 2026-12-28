@@ -59,11 +59,37 @@ export interface ImportResult {
   ok: boolean;
   created: number;
   updated: number;
+  /** Rows whose values were already in the database: nothing written. */
+  unchanged: number;
   skipped: number;
   failed: number;
   /** Per-row failures encountered while writing to the DB. */
   errors: ImportIssue[];
   message?: string;
+}
+
+/** Outcome of undoing (a part of) an import. */
+export interface UndoResult {
+  restored: number;
+  /** Products the import had created: hidden from the site, not deleted. */
+  hidden: number;
+  /** Records changed again after the import: left as they are. */
+  conflicts: string[];
+  /** Pass to the next call; null = finished. */
+  nextCursor: string | null;
+}
+
+/** A journal line on /admin/import. */
+export interface ImportRunView {
+  id: string;
+  kind: ImportKind;
+  fileName: string;
+  status: "RUNNING" | "DONE" | "UNDONE";
+  created: number;
+  updated: number;
+  failed: number;
+  actor: string | null;
+  createdAt: string;
 }
 
 /** Column templates advertised to the user for each import kind. */

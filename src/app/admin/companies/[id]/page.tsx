@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Phone, Mail, MapPin, Hash, Building2 } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/security/rbac";
 import {
   companyAdminRepository,
   userAdminRepository,
@@ -25,6 +26,7 @@ interface PageProps {
 }
 
 export default async function CompanyDetailPage({ params }: PageProps) {
+  await requireStaffPage();
   const { id } = await params;
   const [company, users, companyPrices, refs] = await Promise.all([
     companyAdminRepository.byId(id),

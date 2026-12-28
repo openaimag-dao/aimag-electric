@@ -48,6 +48,32 @@ function attrColumnKey(header: string): string | null {
   return m ? `attr:${m[1].trim()}` : null;
 }
 
+/** .xlsx is a ZIP archive, .xls an OLE container; anything else is text. */
+function isExcelFile(bytes: Uint8Array): boolean {
+  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
+  return starts(0x50, 0x4b) || starts(0xd0, 0xcf, 0x11, 0xe0);
+}
+
+/**
+ * CSV has no declared encoding: exports come in UTF-8 (with or without a BOM)
+ * or Windows-1251. Text that isn't valid UTF-8 is read as Windows-1251.
+ */
+function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1251").decode(bytes);
+  }
+}
+
+function readWorkbook(buffer: ArrayBuffer): XLSX.WorkBook {
+  const bytes = new Uint8Array(buffer);
+  if (isExcelFile(bytes)) return XLSX.read(buffer, { type: "array" });
+  // raw: keep cells as written, or "00123" loses its zeros and "1-2" turns into a date.
+  return XLSX.read(decodeText(bytes), { type: "string", raw: true });
+}
+
 /**
  * Parse an .xlsx/.xls/.csv ArrayBuffer into canonical-key rows for the given
  * column schema. Header matching is alias-based and forgiving of
@@ -56,7 +82,7 @@ function attrColumnKey(header: string): string | null {
  * neither owns this parser.
  */
 export function parseSheet(buffer: ArrayBuffer, specs: ColumnSpec[]): ParsedSheet {
-  const wb = XLSX.read(buffer, { type: "array" });
+  const wb = readWorkbook(buffer);
   const sheetName = wb.SheetNames[0];
   const sheet = wb.Sheets[sheetName];
   if (!sheet) {
