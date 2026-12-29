@@ -2,6 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 
+import { cached } from "@/lib/cached";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import {
   buildSearchIndex,
@@ -21,7 +23,9 @@ import { logger } from "@/lib/logger";
  * change) and rebuilds only when it moved — so a product created in the
  * admin, by a 1С import or on another serverless instance is searchable on
  * the next request, while the steady state costs one cheap query.
- * Building ~3k products takes ~100 ms and one query.
+ * Building ~3k products takes ~100 ms. The products come from the shared
+ * cache: a new server instance starts many times a day, and each one used to
+ * read the whole catalog from the database.
  */
 let current: { index: SearchIndex; signature: string } | null = null;
 let building: { promise: Promise<SearchIndex>; signature: string } | null = null;
@@ -30,7 +34,7 @@ export function invalidateSearchIndex() {
   current = null;
 }
 
-async function catalogSignature(): Promise<string> {
+async function catalogSignature(): Promise<{ signature: string; count: number }> {
   const [p] = await prisma.$queryRaw<{ n: bigint; t: Date | null }[]>`
     SELECT COUNT(*)::bigint AS n, MAX("updatedAt") AS t FROM "Product" WHERE published = true`;
   let syn = "none"; // SearchSynonym not created yet — defaults are used
@@ -41,13 +45,20 @@ async function catalogSignature(): Promise<string> {
   } catch {
     /* keep "none" */
   }
-  return `${p.n}:${p.t?.getTime() ?? 0}|${syn}`;
+  return { signature: `${p.n}:${p.t?.getTime() ?? 0}|${syn}`, count: Number(p.n) };
 }
 
-async function buildIndex(): Promise<SearchIndex> {
-  const [rows, synonyms] = await Promise.all([
-    prisma.product.findMany({
+/** Keeps each cache entry well under the 2 MB limit. */
+const CHUNK = 1000;
+
+/** The signature is only part of the key: a changed catalog is read again at once. */
+const loadSearchRows = cached(
+  async (_signature: string, chunk: number) => {
+    const rows = await prisma.product.findMany({
       where: { published: true },
+      orderBy: { id: "asc" },
+      skip: chunk * CHUNK,
+      take: CHUNK,
       select: {
         id: true,
         sku: true,
@@ -61,14 +72,8 @@ async function buildIndex(): Promise<SearchIndex> {
           where: { valueString: { not: null } },
         },
       },
-    }),
-    searchSynonymRepository.listGroups().catch((e) => {
-      logger.error("search.synonyms_failed", { error: String(e) });
-      return [];
-    }),
-  ]);
-  return buildSearchIndex(
-    rows.map((r) => ({
+    });
+    return rows.map((r) => ({
       id: r.id,
       sku: r.sku,
       title: r.title,
@@ -79,22 +84,40 @@ async function buildIndex(): Promise<SearchIndex> {
         r.category.title,
         ...r.values.map((v) => v.valueString ?? ""),
       ].filter(Boolean),
-    })),
+    }));
+  },
+  ["search-rows-v1"],
+  { tags: [CACHE_TAGS.products, CACHE_TAGS.categories, CACHE_TAGS.brands] }
+);
+
+async function buildIndex(signature: string, count: number): Promise<SearchIndex> {
+  const chunks = Array.from({ length: Math.ceil(count / CHUNK) }, (_, i) => i);
+  const [rows, synonyms] = await Promise.all([
+    Promise.all(chunks.map((i) => loadSearchRows(signature, i))),
+    searchSynonymRepository.listGroups().catch((e) => {
+      logger.error("search.synonyms_failed", { error: String(e) });
+      return [];
+    }),
+  ]);
+  return buildSearchIndex(
+    rows.flat(),
     synonyms.map((g) => g.phrases)
   );
 }
 
 export async function getSearchIndex(): Promise<SearchIndex> {
   let signature: string;
+  let count: number;
   try {
-    signature = await catalogSignature();
+    ({ signature, count } = await catalogSignature());
   } catch (e) {
     logger.error("search.signature_failed", { error: String(e) });
-    signature = current?.signature ?? "unknown";
+    if (!current) throw e;
+    return current.index;
   }
   if (current && current.signature === signature) return current.index;
   if (!building || building.signature !== signature) {
-    const promise = buildIndex().then((index) => {
+    const promise = buildIndex(signature, count).then((index) => {
       current = { index, signature };
       return index;
     });

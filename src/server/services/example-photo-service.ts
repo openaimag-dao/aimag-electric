@@ -83,10 +83,12 @@ const loadExamplePhotos = cached(
     }
   },
   ["example-photos-v3"],
-  { tags: [CACHE_TAGS.products], revalidate: 3600 }
+  { tags: [CACHE_TAGS.products] }
 );
 
-export async function withExamplePhotos<T extends CatalogProductDTO>(items: T[]): Promise<T[]> {
+export async function withExamplePhotos<T extends Pick<CatalogProductDTO, "id" | "image">>(
+  items: T[]
+): Promise<T[]> {
   if (!items.some((p) => !p.image)) return items;
   const map = await loadExamplePhotos();
   return items.map((p) => {

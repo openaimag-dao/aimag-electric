@@ -37,7 +37,7 @@ const loadCategoryCards = cached(
   // Key bumped (v2) alongside the null-url image-selection fix below, so the
   // fix takes effect immediately on deploy instead of waiting out the 1h TTL.
   ["home-category-cards-v3"],
-  { tags: [CACHE_TAGS.categories, CACHE_TAGS.products], revalidate: 3600 }
+  { tags: [CACHE_TAGS.categories, CACHE_TAGS.products] }
 );
 
 // Lean category list for the header's catalog mega menu — every page render
@@ -53,7 +53,7 @@ const loadNavCategories = cached(
     );
   },
   ["nav-categories"],
-  { tags: [CACHE_TAGS.categories], revalidate: 3600 }
+  { tags: [CACHE_TAGS.categories] }
 );
 
 const loadBrands = cached(
@@ -62,7 +62,7 @@ const loadBrands = cached(
     return rows.map((b) => ({ slug: b.slug, name: b.name, origin: b.origin }));
   },
   ["home-brands"],
-  { tags: [CACHE_TAGS.brands], revalidate: 3600 }
+  { tags: [CACHE_TAGS.brands] }
 );
 
 const loadPopular = cached(
@@ -71,7 +71,7 @@ const loadPopular = cached(
     return rows.map(toCatalogDTO);
   },
   ["home-popular-v2"],
-  { tags: [CACHE_TAGS.products], revalidate: 600 }
+  { tags: [CACHE_TAGS.products] }
 );
 
 export const homeService = {

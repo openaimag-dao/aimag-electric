@@ -14,12 +14,11 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { CatalogProductDTO, ProductDetailDTO } from "@/server/dto";
 
 /**
- * Admin writes clear these tags at once; the TTL covers what they can't —
- * a price's validity window opening or closing, or a direct database edit.
+ * Admin writes clear these tags at once; cached() itself notices what they
+ * can't — a price's validity window or a direct database edit.
  */
 const CACHE_OPTIONS = {
   tags: [CACHE_TAGS.products, CACHE_TAGS.categories, CACHE_TAGS.brands],
-  revalidate: 600,
 };
 
 const loadProduct = cached(

@@ -32,7 +32,7 @@ interface FeedOffer {
   params: { label: string; value: string }[];
 }
 
-const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 3600 };
+const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories] };
 
 /** Yandex cuts longer texts anyway; the cap also keeps each cache entry small. */
 const MAX_DESCRIPTION = 900;

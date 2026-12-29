@@ -66,7 +66,6 @@ function sortOtherLast<T extends { value: string }>(options: T[], last = OTHER_T
 
 const CACHE_OPTIONS = {
   tags: [CACHE_TAGS.products, CACHE_TAGS.categories, CACHE_TAGS.brands],
-  revalidate: 600,
 };
 
 const loadCategories = cache(
@@ -142,10 +141,11 @@ function browseFilters(category: string | null, page = 1): CatalogFilters {
   return { ...emptyFilters, categories: category ? [category] : [], page };
 }
 
+/** Without example photos: they have a cache of their own, which is skipped inside this one. */
 const cachedBrowseQuery = cached(
   (category: string | null, page: number) =>
-    catalogService.queryLive(browseFilters(category, page)),
-  ["catalog-browse-query-v1"],
+    catalogService.queryLive(browseFilters(category, page), false),
+  ["catalog-browse-query-v2"],
   CACHE_OPTIONS
 );
 
@@ -163,9 +163,11 @@ async function isKnownCategory(category: string | null): Promise<boolean> {
 const MAX_CACHED_PAGE = 100;
 
 async function browseQuery(category: string | null, page: number): Promise<CatalogResult> {
-  return page <= MAX_CACHED_PAGE && (await isKnownCategory(category))
-    ? cachedBrowseQuery(category, page)
-    : catalogService.queryLive(browseFilters(category, page));
+  if (page > MAX_CACHED_PAGE || !(await isKnownCategory(category))) {
+    return catalogService.queryLive(browseFilters(category, page));
+  }
+  const result = await cachedBrowseQuery(category, page);
+  return { ...result, items: await withExamplePhotos(result.items) };
 }
 
 async function browseFacets(category: string | null): Promise<CatalogFacets> {
@@ -196,7 +198,7 @@ export const catalogService = {
       : catalogService.queryLive(filters);
   },
 
-  async queryLive(filters: CatalogFilters): Promise<CatalogResult> {
+  async queryLive(filters: CatalogFilters, examplePhotos = true): Promise<CatalogResult> {
     const q = filters.q.trim();
     const [{ ids, total, page, pageCount }, outcome] = await Promise.all([
       findCatalogPageIds(filters),
@@ -218,19 +220,19 @@ export const catalogService = {
         similarRelated: fallback?.related ?? false,
       };
     }
-    return { items: await this.loadInOrder(ids), total, page, pageCount, correctedQuery };
+    const items = await this.loadInOrder(ids, examplePhotos);
+    return { items, total, page, pageCount, correctedQuery };
   },
 
-  async loadInOrder(ids: string[]): Promise<CatalogProductDTO[]> {
+  async loadInOrder(ids: string[], examplePhotos = true): Promise<CatalogProductDTO[]> {
     if (ids.length === 0) return [];
     const rows = await productRepository.findByIds(ids);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    return withExamplePhotos(
-      ids
-        .map((id) => byId.get(id))
-        .filter((r): r is NonNullable<typeof r> => Boolean(r))
-        .map(toCatalogDTO)
-    );
+    const items = ids
+      .map((id) => byId.get(id))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .map(toCatalogDTO);
+    return examplePhotos ? withExamplePhotos(items) : items;
   },
 
   /**

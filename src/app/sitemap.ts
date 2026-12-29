@@ -84,7 +84,7 @@ const loadCatalogRoutes = cached(
     }
   },
   ["sitemap-catalog-routes-v1"],
-  { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 3600 }
+  { tags: [CACHE_TAGS.products, CACHE_TAGS.categories] }
 );
 
 /** Product-family pages that have enough real products to exist right now. */
