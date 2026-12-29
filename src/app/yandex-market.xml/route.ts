@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { siteConfig } from "@/config/site";
 import { productRepository, categoryRepository } from "@/server/repositories";
@@ -37,7 +37,7 @@ const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], reva
 /** Yandex cuts longer texts anyway; the cap also keeps each cache entry small. */
 const MAX_DESCRIPTION = 900;
 
-const loadFeedCategories = unstable_cache(
+const loadFeedCategories = cached(
   async (): Promise<FeedCategory[]> =>
     (await categoryRepository.findMany())
       .filter((category) => !(category.slug in mergedCategorySlugs))
@@ -56,7 +56,7 @@ function shorten(text: string): string {
  * Offers are cached per category, not as one feed: with descriptions and
  * parameters the whole catalog no longer fits the 2 MB limit of a cache entry.
  */
-const loadFeedOffers = unstable_cache(
+const loadFeedOffers = cached(
   async (categorySlug: string): Promise<FeedOffer[]> => {
     const rows = await productRepository.findForFeed(categorySlug);
     return rows.flatMap((row) => {

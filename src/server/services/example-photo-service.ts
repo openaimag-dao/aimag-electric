@@ -1,6 +1,6 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { prisma } from "@/lib/prisma";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -17,7 +17,7 @@ import { WRONG_PHOTO_SKUS } from "@/config/wrong-product-photos";
  * examples, nor are the catch-all "Прочее" types. Storefront listing and
  * product page only — never feeds, JSON-LD or social previews.
  */
-const loadExamplePhotos = unstable_cache(
+const loadExamplePhotos = cached(
   async (): Promise<Record<string, string>> => {
     try {
       const missing = await prisma.$queryRaw<

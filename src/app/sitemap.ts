@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { industrialCablePages } from "@/config/industrial-cable-pages";
 import { DELIVERY_CITIES } from "@/config/delivery-cities";
@@ -48,7 +48,7 @@ const SEO_LANDING_PAGES = [
  * The cached data is invalidated immediately by existing product/category admin
  * writes via their cache tags, while the TTL provides a safe fallback.
  */
-const loadCatalogRoutes = unstable_cache(
+const loadCatalogRoutes = cached(
   async (): Promise<MetadataRoute.Sitemap> => {
     try {
       const [products, categories] = await Promise.all([

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { productRepository, categoryRepository, attributeRepository } from "@/server/repositories";
 import {
@@ -70,7 +70,7 @@ const CACHE_OPTIONS = {
 };
 
 const loadCategories = cache(
-  unstable_cache(
+  cached(
     async (): Promise<CategoryDTO[]> => {
       const rows = await categoryRepository.findMany();
       return rows.map((c) => ({
@@ -88,7 +88,7 @@ const loadCategories = cache(
 );
 
 const loadAttributes = cache(
-  unstable_cache(
+  cached(
     async (): Promise<AttributeDef[]> => {
       const rows = await attributeRepository.findFilterable();
       return rows.map((a) => ({
@@ -142,14 +142,14 @@ function browseFilters(category: string | null, page = 1): CatalogFilters {
   return { ...emptyFilters, categories: category ? [category] : [], page };
 }
 
-const cachedBrowseQuery = unstable_cache(
+const cachedBrowseQuery = cached(
   (category: string | null, page: number) =>
     catalogService.queryLive(browseFilters(category, page)),
   ["catalog-browse-query-v1"],
   CACHE_OPTIONS
 );
 
-const cachedBrowseFacets = unstable_cache(
+const cachedBrowseFacets = cached(
   (category: string | null) => catalogService.facetsLive(browseFilters(category)),
   ["catalog-browse-facets-v1"],
   CACHE_OPTIONS

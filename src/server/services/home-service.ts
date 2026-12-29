@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { productRepository, categoryRepository, brandRepository } from "@/server/repositories";
 import { toCatalogDTO } from "@/server/mappers/product";
@@ -19,7 +19,7 @@ import { sortCategories } from "@/lib/category-order";
 // Depends on both Category rows and Product rows/images (via
 // findManyWithStats' product count + representative photo), so it's tagged
 // with both — an admin edit to either kind invalidates it.
-const loadCategoryCards = unstable_cache(
+const loadCategoryCards = cached(
   async (): Promise<CategoryCardDTO[]> => {
     const rows = await categoryRepository.findManyWithStats();
     return rows.map((c) => ({
@@ -43,7 +43,7 @@ const loadCategoryCards = unstable_cache(
 // Lean category list for the header's catalog mega menu — every page render
 // needs this, so it's a separate, cheaper cache entry than the homepage's
 // findManyWithStats() (which adds a product-count + photo query per row).
-const loadNavCategories = unstable_cache(
+const loadNavCategories = cached(
   async (): Promise<{ slug: string; title: string; icon: string | null }[]> => {
     const rows = await categoryRepository.findMany();
     return sortCategories(
@@ -56,7 +56,7 @@ const loadNavCategories = unstable_cache(
   { tags: [CACHE_TAGS.categories], revalidate: 3600 }
 );
 
-const loadBrands = unstable_cache(
+const loadBrands = cached(
   async (): Promise<BrandDTO[]> => {
     const rows = await brandRepository.findMany();
     return rows.map((b) => ({ slug: b.slug, name: b.name, origin: b.origin }));
@@ -65,7 +65,7 @@ const loadBrands = unstable_cache(
   { tags: [CACHE_TAGS.brands], revalidate: 3600 }
 );
 
-const loadPopular = unstable_cache(
+const loadPopular = cached(
   async (limit: number): Promise<CatalogProductDTO[]> => {
     const rows = await productRepository.findTopPopular(limit);
     return rows.map(toCatalogDTO);
