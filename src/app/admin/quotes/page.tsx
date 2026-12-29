@@ -7,15 +7,18 @@ import {
   companyAdminRepository,
   companyPriceAdminRepository,
 } from "@/server/repositories/admin";
+import { replyDeadline } from "@/lib/crm/deadlines";
 import { tiynToTenge } from "@/lib/money";
+import { replyHours } from "@/server/services/crm-deadline-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminQuotesPage() {
   await requireStaffPage();
-  const [rows, quoteIdsWithOrders] = await Promise.all([
+  const [rows, quoteIdsWithOrders, hours] = await Promise.all([
     quoteAdminRepository.list(),
     orderAdminRepository.quoteIdsWithOrders(),
+    replyHours(),
   ]);
 
   // Resolve each quote's company through the real Quote.userId → CompanyMember
@@ -63,11 +66,13 @@ export default async function AdminQuotesPage() {
       message: q.message,
       status: q.status,
       createdAt: q.createdAt.toISOString(),
+      replyBy: replyDeadline(q.createdAt, hours).toISOString(),
       approvalToken: q.approvalToken,
       respondedAt: q.respondedAt ? q.respondedAt.toISOString() : null,
       responseNote: q.responseNote,
       hasOrder: quoteIdsWithOrders.has(q.id),
       customerId: q.customer?.id ?? null,
+      dealId: q.deal?.id ?? null,
       ownerName: q.customer?.owner?.name ?? q.customer?.owner?.email ?? null,
       items: q.items.map((i) => ({
         id: i.id,

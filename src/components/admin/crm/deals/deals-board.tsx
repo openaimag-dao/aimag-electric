@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Plus, GripVertical, Building2 } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Plus, GripVertical, Building2, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { formatTenge } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { dealStageMeta, dealStageOrder } from "@/config/crm-meta";
 import { DealForm, type DealRow } from "@/components/admin/crm/deals/deal-form";
+import { Field, Textarea } from "@/components/admin/form-fields";
 import { setDealStage } from "@/server/actions/admin";
 
 export interface DealCard {
@@ -20,9 +21,19 @@ export interface DealCard {
   stage: string;
   amountTenge: number | null;
   probability: number;
+  ownerId: string | null;
   ownerName: string | null;
+  /** Full days in the present stage; null = unknown. */
+  days: number | null;
   expectedAt: string | null;
   lostReason: string | null;
+}
+
+export interface BoardStage {
+  stage: string;
+  label: string;
+  className: string;
+  maxDays: number | null;
 }
 
 interface Ref {
@@ -30,57 +41,85 @@ interface Ref {
   label: string;
 }
 
+function toEditRow(d: DealCard): DealRow {
+  return {
+    id: d.id,
+    title: d.title,
+    customerId: d.customerId,
+    stage: d.stage,
+    amountTenge: d.amountTenge ?? "",
+    probability: d.probability,
+    expectedAt: d.expectedAt ? d.expectedAt.slice(0, 10) : "",
+    ownerId: d.ownerId,
+    lostReason: d.lostReason,
+  };
+}
+
 export function DealsBoard({
   deals: initialDeals,
   customers,
   managers,
+  stages,
 }: {
   deals: DealCard[];
   customers: Ref[];
   managers: Ref[];
+  stages: BoardStage[];
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const wanted = useSearchParams().get("deal");
   const [deals, setDeals] = React.useState(initialDeals);
   const [dragId, setDragId] = React.useState<string | null>(null);
   const [overStage, setOverStage] = React.useState<string | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<DealRow | undefined>();
+  const [losing, setLosing] = React.useState<string | null>(null);
+  const [reason, setReason] = React.useState("");
 
   React.useEffect(() => setDeals(initialDeals), [initialDeals]);
 
+  // ?deal=<id> — a link from the task list or a request.
+  React.useEffect(() => {
+    const deal = wanted && initialDeals.find((d) => d.id === wanted);
+    if (!deal) return;
+    setEditing(toEditRow(deal));
+    setFormOpen(true);
+  }, [wanted, initialDeals]);
+
+  function setForm(open: boolean) {
+    setFormOpen(open);
+    if (!open && wanted) router.replace(pathname, { scroll: false });
+  }
+
   const byStage = React.useMemo(() => {
     const map: Record<string, DealCard[]> = {};
-    for (const s of dealStageOrder) map[s] = [];
+    for (const s of stages) map[s.stage] = [];
     for (const d of deals) (map[d.stage] ??= []).push(d);
     return map;
-  }, [deals]);
+  }, [deals, stages]);
 
-  async function moveTo(id: string, stage: string) {
+  async function moveTo(id: string, stage: string, lostReason?: string) {
     const current = deals.find((d) => d.id === id);
     if (!current || current.stage === stage) return;
+    if (stage === "LOST" && !lostReason) {
+      setReason("");
+      setLosing(id);
+      return;
+    }
     // Optimistic update
     const prev = deals;
     setDeals((ds) => ds.map((d) => (d.id === id ? { ...d, stage } : d)));
-    const result = await setDealStage(id, stage);
+    const result = await setDealStage(id, stage, current.stage, lostReason).catch(() => ({
+      ok: false,
+      error: "Связь прервалась. Обновите страницу и проверьте стадию сделки.",
+    }));
     if (!result.ok) {
       setDeals(prev);
       toast.error(result.error ?? "Не удалось переместить сделку");
     } else {
-      toast.success(`Перемещено: ${dealStageMeta[stage].label}`);
+      toast.success(`Перемещено: ${stages.find((s) => s.stage === stage)?.label}`);
     }
-  }
-
-  function toEditRow(d: DealCard): DealRow {
-    return {
-      id: d.id,
-      title: d.title,
-      customerId: d.customerId,
-      stage: d.stage,
-      amountTenge: d.amountTenge ?? "",
-      probability: d.probability,
-      expectedAt: d.expectedAt ? d.expectedAt.slice(0, 10) : "",
-      ownerId: null,
-      lostReason: d.lostReason,
-    };
   }
 
   return (
@@ -98,10 +137,10 @@ export function DealsBoard({
       </div>
 
       <div className="flex gap-4 overflow-x-auto pb-4">
-        {dealStageOrder.map((stage) => {
+        {stages.map((meta) => {
+          const { stage, maxDays } = meta;
           const cards = byStage[stage] ?? [];
           const total = cards.reduce((s, c) => s + (c.amountTenge ?? 0), 0);
-          const meta = dealStageMeta[stage];
           return (
             <div
               key={stage}
@@ -171,6 +210,17 @@ export function DealsBoard({
                             <span className="text-xs text-muted-foreground">{d.probability}%</span>
                           )}
                         </div>
+                        {d.days !== null && !["WON", "LOST"].includes(stage) && (
+                          <p
+                            className={cn(
+                              "mt-1 flex items-center gap-1 text-xs text-muted-foreground",
+                              maxDays !== null && d.days > maxDays && "font-medium text-red-600"
+                            )}
+                          >
+                            <Clock className="size-3" /> На стадии дней: {d.days}
+                            {maxDays !== null && d.days > maxDays && ` (норма ${maxDays})`}
+                          </p>
+                        )}
                         {d.ownerName && (
                           <p className="mt-1 truncate text-xs text-steel-500">{d.ownerName}</p>
                         )}
@@ -191,15 +241,50 @@ export function DealsBoard({
 
       <FormDialog
         open={formOpen}
-        onOpenChange={setFormOpen}
+        onOpenChange={setForm}
         title={editing ? "Редактировать сделку" : "Новая сделка"}
       >
         <DealForm
           initial={editing}
           customers={customers}
           managers={managers}
-          onDone={() => setFormOpen(false)}
+          stages={stages}
+          onDone={() => setForm(false)}
         />
+      </FormDialog>
+
+      <FormDialog
+        open={losing !== null}
+        onOpenChange={(open) => !open && setLosing(null)}
+        title="Почему сделка проиграна?"
+      >
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const id = losing;
+            setLosing(null);
+            if (id) moveTo(id, "LOST", reason.trim());
+          }}
+        >
+          <Field label="Причина проигрыша" htmlFor="move-lost-reason">
+            <Textarea
+              id="move-lost-reason"
+              rows={3}
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setLosing(null)}>
+              Отмена
+            </Button>
+            <Button type="submit" variant="signal" disabled={reason.trim().length < 2}>
+              Сохранить
+            </Button>
+          </div>
+        </form>
       </FormDialog>
     </div>
   );

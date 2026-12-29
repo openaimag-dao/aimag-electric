@@ -14,15 +14,4 @@ export const activityAdminRepository = {
   toggleDone(id: string, done: boolean) {
     return prisma.activity.update({ where: { id }, data: { done } });
   },
-  upcomingTasks(take = 10) {
-    return prisma.activity.findMany({
-      where: { type: "TASK", done: false, dueAt: { not: null } },
-      orderBy: { dueAt: "asc" },
-      take,
-      include: {
-        customer: { select: { id: true, company: true } },
-        deal: { select: { id: true, title: true } },
-      },
-    });
-  },
 };

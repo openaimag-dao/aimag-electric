@@ -6,7 +6,8 @@ import { requireStaffPage } from "@/lib/security/rbac";
 import { customerAdminRepository, orderAdminRepository } from "@/server/repositories/admin";
 import { ActivityTimeline, type ActivityItem } from "@/components/admin/crm/activity-timeline";
 import { QuoteStatusBadge } from "@/components/admin/quote-status-badge";
-import { customerStatusMeta, dealStageMeta } from "@/config/crm-meta";
+import { customerStatusMeta } from "@/config/crm-meta";
+import { dealStages } from "@/server/services/crm-deadline-service";
 import { orderStatusMeta } from "@/config/order-meta";
 import { tiynToTenge, formatTenge } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -42,9 +43,10 @@ interface PageProps {
 export default async function CustomerDetailPage({ params }: PageProps) {
   await requireStaffPage();
   const { id } = await params;
-  const [customer, orders] = await Promise.all([
+  const [customer, orders, stages] = await Promise.all([
     customerAdminRepository.byId(id),
     orderAdminRepository.byCustomerId(id),
+    dealStages(),
   ]);
   if (!customer) notFound();
 
@@ -147,7 +149,7 @@ export default async function CustomerDetailPage({ params }: PageProps) {
             <h2 className="mb-3 font-display text-lg font-semibold text-primary">Сделки</h2>
             <div className="space-y-2">
               {customer.deals.map((d: DealRel) => {
-                const meta = dealStageMeta[d.stage] ?? dealStageMeta.NEW;
+                const meta = stages.find((s) => s.stage === d.stage) ?? stages[0];
                 return (
                   <div key={d.id} className="rounded-lg border border-border bg-card p-3">
                     <div className="flex items-center justify-between gap-2">

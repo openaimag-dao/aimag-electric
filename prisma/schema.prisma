@@ -439,6 +439,7 @@ model Quote {
   customerId    String?
   customer      Customer?       @relation(fields: [customerId], references: [id])
   deal          Deal?
+  reply         QuoteReply?
   items         QuoteItem[]
   /**
    * Unguessable public link token — lets a customer open, approve, or
@@ -633,26 +634,27 @@ model Customer {
  * A pipeline opportunity. May originate from a Quote.
  */
 model Deal {
-  id          String     @id @default(cuid())
-  title       String
-  stage       DealStage  @default(NEW)
+  id           String            @id @default(cuid())
+  title        String
+  stage        DealStage         @default(NEW)
   /**
    * Оценочная сумма сделки в тиынах (₸ ×100).
    */
-  amount      Int?
-  currency    String     @default("KZT")
-  probability Int        @default(0) // 0..100
-  expectedAt  DateTime?
-  customerId  String
-  customer    Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  quoteId     String?    @unique
-  quote       Quote?     @relation(fields: [quoteId], references: [id])
-  ownerId     String?
-  owner       User?      @relation("DealOwner", fields: [ownerId], references: [id])
-  activities  Activity[]
-  lostReason  String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  amount       Int?
+  currency     String            @default("KZT")
+  probability  Int               @default(0) // 0..100
+  expectedAt   DateTime?
+  customerId   String
+  customer     Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  quoteId      String?           @unique
+  quote        Quote?            @relation(fields: [quoteId], references: [id])
+  ownerId      String?
+  owner        User?             @relation("DealOwner", fields: [ownerId], references: [id])
+  activities   Activity[]
+  stageChanges DealStageChange[]
+  lostReason   String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
   @@index([stage])
   @@index([customerId])
@@ -1101,4 +1103,47 @@ model PriceApproval {
 
   @@index([status, createdAt])
   @@index([productId])
+}
+
+/// How the company runs its pipeline. A stage without a row works as before.
+model DealStageSetting {
+  stage       DealStage @id
+  label       String
+  /// Set on a deal that moves here, unless a manager chose another value.
+  probability Int?
+  /// A deal that stays longer is shown under "Задачи и сроки".
+  maxDays     Int?
+  updatedAt   DateTime  @updatedAt
+}
+
+/// When a deal changed its stage. The first row has no "from".
+model DealStageChange {
+  id         BigInt     @id @default(autoincrement())
+  dealId     String
+  deal       Deal       @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  from       DealStage?
+  to         DealStage
+  reason     String?
+  actorEmail String?
+  createdAt  DateTime   @default(now())
+
+  @@index([dealId, id])
+}
+
+/// The first time staff took a request out of "Новая".
+model QuoteReply {
+  quoteId    String   @id
+  quote      Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  actorEmail String?
+  repliedAt  DateTime @default(now())
+
+  @@index([repliedAt])
+}
+
+/// One row, id = "default".
+model CrmSetting {
+  id         String   @id
+  /// Working hours to answer a new request; without them, 24 hours by the clock.
+  replyHours Int?
+  updatedAt  DateTime @updatedAt
 }

@@ -15,7 +15,7 @@ function quotesWord(n: number): string {
 
 /**
  * The first thing staff see after signing in when a customer is left
- * waiting: new quotes nobody opened for more than a day, and notification
+ * waiting: new quotes nobody answered in time, and notification
  * channels that may never reach anyone.
  */
 export function DashboardAlerts({
@@ -23,6 +23,7 @@ export function DashboardAlerts({
   notify,
   security,
   approvalsPending,
+  overdueTasks,
 }: {
   quotesWaiting: number;
   notify: NotifyHealth;
@@ -30,9 +31,18 @@ export function DashboardAlerts({
   security: string[];
   /** Prices below cost or the lowest margin, waiting for an administrator. */
   approvalsPending: number;
+  /** Open CRM tasks past their time. */
+  overdueTasks: number;
 }) {
   const risk = notifyAtRisk(notify);
-  if (quotesWaiting === 0 && !risk && security.length === 0 && approvalsPending === 0) return null;
+  if (
+    quotesWaiting === 0 &&
+    !risk &&
+    security.length === 0 &&
+    approvalsPending === 0 &&
+    overdueTasks === 0
+  )
+    return null;
 
   return (
     <div className="grid gap-3" role="region" aria-label="Требует внимания">
@@ -44,12 +54,21 @@ export function DashboardAlerts({
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
           <span>
             <span className="font-semibold">
-              {quotesWaiting} {quotesWord(quotesWaiting)} ждут ответа больше суток
+              {quotesWaiting} {quotesWord(quotesWaiting)} ждут ответа дольше срока
             </span>
             <span className="block text-sm">
               Клиенты не получили КП. Открыть заявки и сменить статус →
             </span>
           </span>
+        </Link>
+      )}
+      {overdueTasks > 0 && (
+        <Link
+          href="/admin/crm/tasks"
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 transition-colors hover:bg-amber-100"
+        >
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="font-semibold">Просроченные задачи в CRM: {overdueTasks} →</span>
         </Link>
       )}
       {approvalsPending > 0 && (

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma, OrderStatus } from "@prisma/client";
 
+import { storedTotal } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { tableSelfHeal } from "@/lib/db-self-heal";
 import { withQuoteColumns } from "@/server/repositories/quote-self-heal";
@@ -178,7 +179,7 @@ export const orderAdminRepository = {
           quote: { connect: { id: quote.id } },
           ...(quote.customerId ? { customer: { connect: { id: quote.customerId } } } : {}),
           ...(quote.userId ? { user: { connect: { id: quote.userId } } } : {}),
-          totalTiyn: totalTiyn || null,
+          totalTiyn: storedTotal(totalTiyn),
           items: {
             create: quote.items.map((i, index) => ({
               productId: i.productId,

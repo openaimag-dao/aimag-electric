@@ -41,6 +41,7 @@ docker compose exec web npx prisma migrate deploy
       `20261228100000_import_journal_and_form_submission`.
 - [ ] История цен и запрет цены ниже себестоимости: применена миграция
       `20261229000000_price_history_and_costs` — см. [Pricing.md](./Pricing.md).
+- [ ] Сроки и стадии CRM: применена миграция `20261230000000_crm_deadlines` — см. [CRM.md](./CRM.md).
 - [ ] Резервные копии снимаются и восстанавливаются — см. [Backup.md](./Backup.md).
 - [ ] Turnstile: заданы оба ключа (без них — строгий лимит отправок и предупреждение в `/admin`).
 - [ ] `npm run accounts:check` не находит опубликованных паролей — см. [Security.md](./Security.md).

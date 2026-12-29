@@ -45,6 +45,7 @@ import { QuoteStatusBadge, quoteStatusMeta } from "@/components/admin/quote-stat
 import {
   setQuoteStatus,
   deleteQuote,
+  createDealFromQuote,
   createOrderFromQuote,
   updateQuoteItemPrice,
 } from "@/server/actions/admin";
@@ -88,6 +89,8 @@ export interface QuoteListRow {
   message: string;
   status: string;
   createdAt: string;
+  /** A new request must be answered by this time. */
+  replyBy: string;
   approvalToken: string | null;
   respondedAt: string | null;
   responseNote: string | null;
@@ -95,6 +98,8 @@ export interface QuoteListRow {
   items: QuoteItemRow[];
   /** CRM Customer this quote auto-linked to (exact phone/email match, or a newly created lead) — null only if the link itself failed. */
   customerId: string | null;
+  /** The deal made from this request, if any. */
+  dealId: string | null;
   /** The customer's assigned manager (round-robin on first link), if any. */
   ownerName: string | null;
 }
@@ -140,14 +145,13 @@ export function QuotesManager({
   const [editingPriceId, setEditingPriceId] = React.useState<string | null>(null);
   const [priceDraft, setPriceDraft] = React.useState("");
   const [savingPrice, setSavingPrice] = React.useState(false);
-  // ?waiting=1 — opened from the dashboard's "ждут ответа больше суток" alert.
+  // ?waiting=1 — opened from the dashboard's alert about late replies.
   const [waitingOnly, setWaitingOnly] = React.useState(() => searchParams.get("waiting") === "1");
   const [refreshing, startRefresh] = React.useTransition();
   const requestedStatus = searchParams.get("status") ?? "ALL";
   const statusFilter = Object.hasOwn(quoteStatusMeta, requestedStatus) ? requestedStatus : "ALL";
-  const waitingCutoff = Date.parse(snapshotTime) - 24 * 60 * 60 * 1000;
   const isWaiting = (row: QuoteListRow) =>
-    row.status === "NEW" && Date.parse(row.createdAt) <= waitingCutoff;
+    row.status === "NEW" && Date.parse(row.replyBy) <= Date.parse(snapshotTime);
   const newCount = rows.filter((row) => row.status === "NEW").length;
   const waitingCount = rows.filter(isWaiting).length;
 
@@ -226,6 +230,23 @@ export function QuotesManager({
     router.push(`/admin/orders/${result.data.id}`);
   }
 
+  async function handleCreateDeal(quoteId: string) {
+    setCreatingOrder(true);
+    try {
+      const result = await createDealFromQuote(quoteId);
+      if (!result.ok || !result.data) {
+        toast.error(result.error ?? "Не удалось создать сделку");
+        return;
+      }
+      toast.success("Сделка создана");
+      router.push(`/admin/crm/deals?deal=${result.data.id}`);
+    } catch {
+      toast.error("Связь прервалась. Обновите страницу и проверьте, появилась ли сделка.");
+    } finally {
+      setCreatingOrder(false);
+    }
+  }
+
   const reviewCount = rows.filter((r) => r.items.some((i) => i.note)).length;
   const dataCenterCount = rows.filter((r) => r.requestType === "DATA_CENTER_B2B").length;
 
@@ -301,7 +322,7 @@ export function QuotesManager({
           aria-pressed={waitingOnly}
           onClick={() => setWaitingOnly((value) => !value)}
         >
-          Новые больше суток ({waitingCount})
+          Срок ответа прошёл ({waitingCount})
         </Button>
         <label className="flex items-center gap-2 text-sm">
           Статус
@@ -327,7 +348,8 @@ export function QuotesManager({
           Обновить
         </Button>
         <p className="w-full text-xs text-muted-foreground">
-          Возраст считается с момента создания заявки. В списке новых первыми показаны самые ранние.
+          Срок ответа считается с момента создания заявки и задаётся в разделе «Задачи и сроки». В
+          списке новых первыми показаны самые ранние.
         </p>
       </div>
       <TableToolbar
@@ -431,7 +453,7 @@ export function QuotesManager({
                     </span>
                   )}
                   {isWaiting(row) && (
-                    <p className="mt-1 text-xs text-amber-700">Новая больше суток</p>
+                    <p className="mt-1 text-xs text-amber-700">Срок ответа прошёл</p>
                   )}
                 </TableCell>
                 <TableCell>
@@ -600,6 +622,28 @@ export function QuotesManager({
                 >
                   {viewing.ownerName ? `Ответственный: ${viewing.ownerName}` : "Открыть карточку"}
                 </Link>
+              </div>
+            )}
+            {viewing.customerId && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Сделка</span>
+                {viewing.dealId ? (
+                  <Link
+                    href={`/admin/crm/deals?deal=${viewing.dealId}`}
+                    className="text-signal-700 hover:underline"
+                  >
+                    Открыть сделку
+                  </Link>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={creatingOrder}
+                    onClick={() => handleCreateDeal(viewing.id)}
+                  >
+                    Создать сделку
+                  </Button>
+                )}
               </div>
             )}
             <div className="flex justify-between">

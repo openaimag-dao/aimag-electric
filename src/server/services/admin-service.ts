@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { qualityWhere } from "@/lib/admin/product-quality";
+import { overdueReplies } from "@/server/services/crm-deadline-service";
 import { withQuoteColumns } from "@/server/repositories/quote-self-heal";
 import { orderAdminRepository } from "@/server/repositories/admin/order-admin-repository";
 import { searchLogRepository } from "@/server/repositories/search-log-repository";
@@ -49,10 +50,7 @@ export const adminService = {
       }),
       withQuoteColumns(() => prisma.quote.count({ where: { order: { isNot: null } } })),
       withQuoteColumns(() => prisma.quote.count({ where: { status: "WON", order: { is: null } } })),
-      // Untouched for more than a day — a customer is waiting for an answer.
-      prisma.quote.count({
-        where: { status: "NEW", createdAt: { lte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
-      }),
+      overdueReplies(),
     ]);
 
     const quotesByStatus = await prisma.quote.groupBy({

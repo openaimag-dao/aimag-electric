@@ -8,11 +8,13 @@ import { ok, fail, prismaError, type ActionResult } from "@/server/actions/actio
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 import { tengeToTiyn } from "@/lib/money";
+import { recordReply } from "@/server/services/crm-deadline-service";
 import { guardPrice, lowQuoteItems } from "@/server/services/pricing-service";
 
 function revalidate() {
   revalidatePath("/admin/quotes");
   revalidatePath("/admin");
+  revalidatePath("/admin/crm/tasks");
 }
 
 export async function setQuoteStatus(id: string, status: string): Promise<ActionResult> {
@@ -27,7 +29,9 @@ export async function setQuoteStatus(id: string, status: string): Promise<Action
         `Цена ниже допустимой: ${low.join(", ")}. Измените её или укажите причину, чтобы отправить на согласование.`
       );
     }
+    const before = await quoteAdminRepository.byId(id);
     await quoteAdminRepository.updateStatus(id, parsed.data);
+    if (before?.status === "NEW" && parsed.data !== "NEW") await recordReply(id, actor);
     await audit({
       action: "UPDATE",
       entity: "Quote",
