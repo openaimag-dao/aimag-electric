@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { productRepository } from "@/server/repositories";
 import { toDetailDTO, toCatalogDTO } from "@/server/mappers/product";
@@ -22,7 +22,7 @@ const CACHE_OPTIONS = {
   revalidate: 600,
 };
 
-const loadProduct = unstable_cache(
+const loadProduct = cached(
   async (slug: string): Promise<ProductDetailDTO | null> => {
     const row = await productRepository.findBySlug(slug);
     return row ? toDetailDTO(row) : null;
@@ -33,7 +33,7 @@ const loadProduct = unstable_cache(
 
 /** Popular items of a category — the pool for related, analogs and cross-sell. */
 const loadCategoryPool = cache(
-  unstable_cache(
+  cached(
     async (categorySlug: string): Promise<CatalogProductDTO[]> =>
       // Wide enough to hold the close matches, not only the most popular items.
       (await productRepository.findByCategory(categorySlug, 400)).map(toCatalogDTO),

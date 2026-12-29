@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { cached } from "@/lib/cached";
 
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import {
@@ -41,7 +41,7 @@ async function loadMatching(
   return rows.map(toCatalogDTO).sort(byUsefulness);
 }
 
-const loadLandingProducts = unstable_cache(
+const loadLandingProducts = cached(
   async (slug: string): Promise<CatalogProductDTO[]> => {
     const landing = productLandings.find((item) => item.slug === slug);
     if (!landing) return [];
@@ -51,7 +51,7 @@ const loadLandingProducts = unstable_cache(
   CACHE_OPTIONS
 );
 
-const loadIndustrialCableProducts = unstable_cache(
+const loadIndustrialCableProducts = cached(
   async (slug: string): Promise<CatalogProductDTO[]> => {
     const match = industrialCableMatch[slug];
     if (!match) return [];
@@ -61,13 +61,13 @@ const loadIndustrialCableProducts = unstable_cache(
   CACHE_OPTIONS
 );
 
-const loadVvgProducts = unstable_cache(
+const loadVvgProducts = cached(
   () => loadMatching(["kabel-provod"], (title) => vvgCableMatch.test(foldName(title))),
   ["vvg-products-v1"],
   CACHE_OPTIONS
 );
 
-const loadCounts = unstable_cache(
+const loadCounts = cached(
   async (): Promise<Record<string, number>> => {
     const slugs = [...new Set(productLandings.flatMap((landing) => landing.categories))];
     const rows = await productRepository.titlesByCategories(slugs);
