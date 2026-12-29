@@ -16,6 +16,8 @@ export interface ImportContext {
   productSkus: Set<string>;
   warehouseCodes: Set<string>;
   warehouseNameToCode: Map<string, string>;
+  /** Names of active suppliers, lowercased. */
+  supplierNames: Set<string>;
   /** Attribute.key lowercased → { key, type } — resolves "attr:*" import columns case-insensitively. */
   attributesByLowerKey: Map<string, { key: string; type: "STRING" | "NUMBER" | "BOOLEAN" }>;
 }
@@ -361,12 +363,49 @@ function validateStock(
   };
 }
 
+function validateCost(
+  data: Record<string, string>,
+  rowNo: number,
+  ctx: ImportContext
+): PreparedRow {
+  const issues = checkRequired("costs", data, rowNo);
+  const sku = (data.sku || "").trim();
+  if (sku && !ctx.productSkus.has(sku)) {
+    issues.push(err(rowNo, `Товар с артикулом «${sku}» не найден`, "sku"));
+  }
+  const supplier = (data.supplier || "").trim();
+  if (supplier && !ctx.supplierNames.has(supplier.toLowerCase())) {
+    issues.push(
+      err(rowNo, `Поставщик «${supplier}» не найден — добавьте его в «Закупке»`, "supplier")
+    );
+  }
+  const cost = parseNumber(data.cost || "");
+  if (data.cost && (cost === null || cost <= 0)) {
+    issues.push(err(rowNo, "Закупочная цена должна быть числом больше нуля", "cost"));
+  }
+  const extra = parseNumber(data.extra || "") ?? 0;
+  if (data.extra && (parseNumber(data.extra) === null || extra < 0)) {
+    issues.push(err(rowNo, "Доставка должна быть числом не меньше нуля", "extra"));
+  }
+  const vatIncluded = data.vat?.trim() ? parseBool(data.vat) : true;
+
+  const action: RowAction = issues.some((i) => i.level === "error") ? "skip" : "update";
+  return {
+    row: rowNo,
+    action,
+    data: { sku, supplier, cost, extra, vatIncluded },
+    issues,
+    summary: summarize(action, `${sku} · ${supplier} → ${cost ?? "?"} ₸`),
+  };
+}
+
 /** What a row is about: two rows with the same key change the same record. */
 export function rowKey(kind: ImportKind, row: PreparedRow): string {
   const d = row.data as Record<string, unknown>;
   if (kind === "categories" || kind === "brands") return String(d.slug ?? "").trim();
   const sku = String(d.sku ?? "").trim();
   if (kind === "stock") return `${sku}|${d.warehouseCode}`;
+  if (kind === "costs") return `${sku}|${String(d.supplier).toLowerCase()}`;
   return kind === "prices" ? `${sku}|${d.kind}` : sku;
 }
 
@@ -379,6 +418,7 @@ const VALIDATORS: Record<
   products: validateProduct,
   prices: validatePrice,
   stock: validateStock,
+  costs: validateCost,
 };
 
 /**
@@ -404,9 +444,9 @@ export function buildPreview(
 
     // Duplicate key detection within the file.
     const key =
-      kind === "products" || kind === "prices" || kind === "stock"
-        ? String(data.sku || "").trim()
-        : String(data.slug || "").trim();
+      kind === "categories" || kind === "brands"
+        ? String(data.slug || "").trim()
+        : String(data.sku || "").trim();
     const dupKey = rowKey(kind, p);
     if (key) {
       if (seenKeys.has(dupKey)) {

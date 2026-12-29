@@ -4,7 +4,7 @@
  */
 
 /** Which entity a sheet/import targets. */
-export type ImportKind = "products" | "categories" | "brands" | "prices" | "stock";
+export type ImportKind = "products" | "categories" | "brands" | "prices" | "stock" | "costs";
 
 export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   products: "Товары",
@@ -12,6 +12,7 @@ export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   brands: "Производители",
   prices: "Цены",
   stock: "Остатки",
+  costs: "Закупочные цены",
 };
 
 export type IssueLevel = "error" | "warning";

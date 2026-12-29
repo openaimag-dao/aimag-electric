@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { requireStaff, AuthenticationError, AuthorizationError } from "@/lib/security/rbac";
 import { quoteAdminRepository } from "@/server/repositories/admin";
 import { renderQuotePdf } from "@/lib/pdf/render-pdf";
+import { vatOn } from "@/lib/pricing/vat";
+import { vatRules } from "@/server/services/pricing-service";
 
 // Headless Chromium rendering needs Node's process/filesystem APIs — not available on Edge.
 export const runtime = "nodejs";
@@ -32,6 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     email: quote.email,
     message: quote.message,
     createdAt: quote.createdAt,
+    vat: vatOn(await vatRules(), quote.createdAt),
     items: quote.items.map((i) => ({
       title: i.title,
       sku: i.sku,

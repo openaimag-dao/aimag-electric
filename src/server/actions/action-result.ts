@@ -5,6 +5,10 @@ export interface ActionResult<T = void> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** The price needs a reason (see services/pricing-service.ts): ask and send again. */
+  lowPrice?: { message: string; needsApproval: boolean };
+  /** Not written yet: an administrator has to agree first. */
+  sentForApproval?: boolean;
 }
 
 export function ok<T>(data?: T): ActionResult<T> {

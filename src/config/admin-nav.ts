@@ -19,6 +19,9 @@ import {
   Truck,
   History,
   SearchCheck,
+  Handshake,
+  Percent,
+  LineChart,
 } from "lucide-react";
 
 export interface AdminNavItem {
@@ -38,6 +41,9 @@ export const adminNav: AdminNavItem[] = [
   { label: "Характеристики", href: "/admin/attributes", icon: SlidersHorizontal },
   { label: "Значения характеристик", href: "/admin/attribute-values", icon: ListChecks },
   { label: "Цены", href: "/admin/prices", icon: Tag },
+  { label: "История цен и остатков", href: "/admin/history", icon: LineChart },
+  { label: "Закупка", href: "/admin/procurement", icon: Handshake },
+  { label: "Маржа и согласование", href: "/admin/margin", icon: Percent },
   { label: "Склады", href: "/admin/warehouses", icon: Warehouse },
   { label: "Документы", href: "/admin/documents", icon: FileText },
   { label: "Пользователи", href: "/admin/users", icon: Users },

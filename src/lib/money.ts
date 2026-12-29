@@ -27,6 +27,11 @@ export function formatTiyn(tiyn: number): string {
   return formatTenge(tiynToTenge(tiyn));
 }
 
+/** The same without rounding: "1 159,99 ₸". For costs and price limits. */
+export function formatTiynExact(tiyn: number): string {
+  return `${KZT.format(tiyn / 100)} ₸`;
+}
+
 /** Format a тенге amount with a per-unit suffix: "12 345 ₸/м". */
 export function formatTengePerUnit(tenge: number, unit: string): string {
   return `${formatTenge(tenge)}/${unit}`;

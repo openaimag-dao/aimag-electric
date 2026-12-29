@@ -1,18 +1,21 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { pricingTablesReady } from "@/server/services/price-history";
 
 /** Loads the reference snapshot the validator needs to resolve relations. */
 export const importRepository = {
   async loadContext() {
-    const [categories, brands, products, warehouses, attributes] = await Promise.all([
+    const ready = await pricingTablesReady();
+    const [categories, brands, products, warehouses, attributes, suppliers] = await Promise.all([
       prisma.category.findMany({ select: { slug: true, title: true } }),
       prisma.brand.findMany({ select: { slug: true, name: true } }),
       prisma.product.findMany({ select: { sku: true } }),
       prisma.warehouse.findMany({ select: { code: true, name: true } }),
       prisma.attribute.findMany({ select: { key: true, type: true } }),
+      ready ? prisma.supplier.findMany({ where: { active: true }, select: { name: true } }) : [],
     ]);
-    return { categories, brands, products, warehouses, attributes };
+    return { categories, brands, products, warehouses, attributes, suppliers };
   },
 
   categoryIdBySlug() {

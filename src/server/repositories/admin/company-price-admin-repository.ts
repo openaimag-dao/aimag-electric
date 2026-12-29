@@ -36,6 +36,9 @@ export const companyPriceAdminRepository = {
       })
     );
   },
+  byId(id: string) {
+    return withTable(() => prisma.companyPrice.findUnique({ where: { id }, include }));
+  },
   create(data: Prisma.CompanyPriceCreateInput) {
     return withTable(() => prisma.companyPrice.create({ data }));
   },

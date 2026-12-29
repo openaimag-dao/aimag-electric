@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { openHistory } from "@/server/services/price-history";
 
 export const warehouseAdminRepository = {
   list() {
@@ -45,7 +46,16 @@ export const warehouseAdminRepository = {
   remove(id: string) {
     return prisma.warehouse.delete({ where: { id } });
   },
-  updateStockQuantity(stockId: string, quantity: number) {
-    return prisma.stock.update({ where: { id: stockId }, data: { quantity } });
+  async updateStockQuantity(stockId: string, quantity: number, actorEmail: string) {
+    const history = await openHistory({ source: "MANUAL", actorEmail });
+    return prisma.$transaction(async (tx) => {
+      const before = await tx.stock.findUniqueOrThrow({ where: { id: stockId } });
+      const after = await tx.stock.update({ where: { id: stockId }, data: { quantity } });
+      const { productId, warehouseId } = after;
+      await history.stock(tx, [
+        { productId, warehouseId, oldQuantity: before.quantity, newQuantity: quantity },
+      ]);
+      return after;
+    });
   },
 };

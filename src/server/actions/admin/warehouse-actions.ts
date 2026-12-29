@@ -74,11 +74,11 @@ export async function updateStockQuantity(
   stockId: string,
   input: unknown
 ): Promise<ActionResult> {
-  await requireStaff();
+  const actor = await requireStaff();
   const v = validate(stockQuantityFormSchema, input);
   if (!v.success) return v.result;
   try {
-    await warehouseAdminRepository.updateStockQuantity(stockId, v.data.quantity);
+    await warehouseAdminRepository.updateStockQuantity(stockId, v.data.quantity, actor.email);
     await audit({
       action: "UPDATE",
       entity: "Stock",

@@ -185,6 +185,35 @@ export const IMPORT_COLUMNS: Record<ImportKind, ColumnSpec[]> = {
       aliases: ["quantity", "количество", "кол-во", "остаток"],
     },
   ],
+  costs: [
+    { key: "sku", label: "Артикул", required: true, aliases: ["sku", "артикул", "код"] },
+    {
+      key: "supplier",
+      label: "Поставщик",
+      required: true,
+      hint: "название из раздела «Закупка»",
+      aliases: ["supplier", "поставщик"],
+    },
+    {
+      key: "cost",
+      label: "Закупочная цена, ₸",
+      required: true,
+      aliases: ["cost", "закупочная цена", "закупка", "цена", "price"],
+    },
+    {
+      key: "vat",
+      label: "С НДС",
+      required: false,
+      hint: "да/нет; пусто = да",
+      aliases: ["vat", "ндс", "с ндс", "включая ндс"],
+    },
+    {
+      key: "extra",
+      label: "Доставка на единицу, ₸",
+      required: false,
+      aliases: ["extra", "доставка", "доставка на единицу", "доп. расходы"],
+    },
+  ],
 };
 
 export function importTemplate(kind: ImportKind): {
@@ -215,6 +244,14 @@ export function importTemplate(kind: ImportKind): {
         return 1500;
       case "quantity":
         return 1500;
+      case "supplier":
+        return "ТОО Поставщик";
+      case "cost":
+        return 350;
+      case "vat":
+        return "да";
+      case "extra":
+        return 5;
       case "warehouse":
         return "SHY";
       case "kind":

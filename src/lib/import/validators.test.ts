@@ -10,6 +10,7 @@ function ctx(partial?: Partial<ImportContext>): ImportContext {
     productSkus: new Set(["EXISTING-1"]),
     warehouseCodes: new Set(["SHY"]),
     warehouseNameToCode: new Map([["шымкент", "SHY"]]),
+    supplierNames: new Set(["тоо кабель"]),
     attributesByLowerKey: new Map([["voltage", { key: "voltage", type: "NUMBER" }]]),
     ...partial,
   };
@@ -142,5 +143,37 @@ describe("buildPreview · чего нет в файле, то не меняет�
   });
   it("номера строк учитывают предыдущие части файла", () => {
     expect(buildPreview("products", [row], [], "t.xlsx", ctx(), 200).rows[0].row).toBe(202);
+  });
+});
+
+describe("buildPreview · costs", () => {
+  const row = (r: Record<string, string>) =>
+    buildPreview(
+      "costs",
+      [{ sku: "EXISTING-1", supplier: "ТОО Кабель", cost: "350,5", ...r }],
+      [],
+      "",
+      ctx()
+    ).rows[0];
+
+  it("reads a price; an empty VAT cell means included", () => {
+    expect(row({})).toMatchObject({
+      action: "update",
+      data: { cost: 350.5, extra: 0, vatIncluded: true },
+    });
+    expect(row({ vat: "нет", extra: "5" }).data).toMatchObject({ extra: 5, vatIncluded: false });
+  });
+
+  it("skips unknown suppliers, products and bad numbers", () => {
+    const wrong: Record<string, string>[] = [
+      { supplier: "Кто-то" },
+      { sku: "NOPE" },
+      { cost: "0" },
+      { cost: "дорого" },
+      { extra: "-1" },
+    ];
+    for (const bad of wrong) {
+      expect(row(bad).action).toBe("skip");
+    }
   });
 });

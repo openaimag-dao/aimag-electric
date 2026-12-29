@@ -227,14 +227,15 @@ model Product {
   brandId    String
   brand      Brand    @relation(fields: [brandId], references: [id], onDelete: Restrict)
 
-  images        ProductImage[]
-  documents     ProductDocument[]
-  values        AttributeValue[]
-  stock         Stock[]
-  prices        Price[]
-  reviews       Review[]
-  companyPrices CompanyPrice[]
-  reviewFlags   ProductReviewFlag[]
+  images         ProductImage[]
+  documents      ProductDocument[]
+  values         AttributeValue[]
+  stock          Stock[]
+  prices         Price[]
+  reviews        Review[]
+  companyPrices  CompanyPrice[]
+  reviewFlags    ProductReviewFlag[]
+  supplierPrices SupplierPrice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -952,4 +953,152 @@ model FormSubmission {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Prices and stock over time, purchase costs, margin (P2)
+//
+// History rows keep plain ids, not relations: they must outlive the product.
+// ---------------------------------------------------------------------------
+
+/**
+ * One change of a selling price. Null amount = "по запросу" or no price at all.
+ */
+model PriceHistory {
+  id         BigInt   @id @default(autoincrement())
+  productId  String
+  kind       String
+  oldAmount  Int?
+  newAmount  Int?
+  /**
+   * MANUAL | BULK | IMPORT | APPROVAL | UNDO
+   */
+  source     String
+  /**
+   * Groups the rows of one bulk change or import (ImportRun.id).
+   */
+  batchId    String?
+  actorEmail String?
+  createdAt  DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+  @@index([batchId])
+}
+
+model StockHistory {
+  id          BigInt   @id @default(autoincrement())
+  productId   String
+  warehouseId String
+  oldQuantity Float?
+  newQuantity Float?
+  source      String
+  batchId     String?
+  actorEmail  String?
+  createdAt   DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}
+
+model Supplier {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  bin       String?
+  /**
+   * Whether the supplier is a registered VAT payer: only then is there VAT to reclaim.
+   */
+  vatPayer  Boolean         @default(true)
+  contact   String?
+  phone     String?
+  email     String?
+  note      String?
+  active    Boolean         @default(true)
+  prices    SupplierPrice[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+/**
+ * What a supplier charges us per product unit. Rows are only added, so the
+ * newest one that is already in force is the current price and the rest are
+ * its history.
+ */
+model SupplierPrice {
+  id          String   @id @default(cuid())
+  supplierId  String
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  amountTiyn  Int
+  vatIncluded Boolean  @default(true)
+  /**
+   * Delivery and other costs per unit, without VAT that we reclaim.
+   */
+  extraTiyn   Int      @default(0)
+  validFrom   DateTime @default(now())
+  actorEmail  String?
+  createdAt   DateTime @default(now())
+
+  @@index([productId, supplierId, validFrom])
+  @@index([supplierId])
+}
+
+/**
+ * VAT from a date on. Without rows the rates in lib/pricing/vat.ts apply.
+ */
+model VatRate {
+  effectiveFrom DateTime @id @db.Date
+  percent       Float
+  /**
+   * Whether we are a registered VAT payer from that date.
+   */
+  weArePayer    Boolean  @default(true)
+  actorEmail    String?
+  createdAt     DateTime @default(now())
+}
+
+/**
+ * Lowest allowed margin: the row "default", or one per category id.
+ */
+model MarginRule {
+  id         String   @id
+  minPercent Float
+  actorEmail String?
+  updatedAt  DateTime @updatedAt
+}
+
+/**
+ * A price below cost or below the lowest margin. Written only once an
+ * administrator agrees; one set by an administrator is recorded as approved.
+ */
+model PriceApproval {
+  id             String    @id @default(cuid())
+  /**
+   * PRICE | COMPANY_PRICE | QUOTE_ITEM
+   */
+  target         String
+  /**
+   * What to write on approval (see lib/pricing/approval.ts).
+   */
+  payload        Json
+  productId      String
+  label          String
+  amountTiyn     Int
+  /**
+   * The lowest price without permission at the time of asking.
+   */
+  floorTiyn      Int
+  belowCost      Boolean
+  marginPercent  Float
+  reason         String
+  status         String    @default("PENDING")
+  requestedById  String
+  requestedEmail String?
+  decidedEmail   String?
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([productId])
 }

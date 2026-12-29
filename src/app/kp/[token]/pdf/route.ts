@@ -4,6 +4,8 @@ import { quoteRepository } from "@/server/repositories";
 import { clientIp } from "@/lib/security/client-ip";
 import { sharedRateLimit } from "@/lib/security/shared-rate-limit";
 import { renderQuotePdf } from "@/lib/pdf/render-pdf";
+import { vatOn } from "@/lib/pricing/vat";
+import { vatRules } from "@/server/services/pricing-service";
 
 // Headless Chromium rendering needs Node's process/filesystem APIs — not available on Edge.
 export const runtime = "nodejs";
@@ -42,6 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     email: quote.email,
     message: quote.message,
     createdAt: quote.createdAt,
+    vat: vatOn(await vatRules(), quote.createdAt),
     items: quote.items.map((i) => ({
       title: i.title,
       sku: i.sku,

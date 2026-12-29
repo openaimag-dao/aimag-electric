@@ -16,7 +16,7 @@ import { logger } from "@/lib/logger";
 
 /** Build the reference context (also exposed for client-side preview). */
 async function loadContext(): Promise<ImportContext> {
-  const { categories, brands, products, warehouses, attributes } =
+  const { categories, brands, products, warehouses, attributes, suppliers } =
     await importRepository.loadContext();
   return {
     categorySlugs: new Set(categories.map((c) => c.slug)),
@@ -26,6 +26,7 @@ async function loadContext(): Promise<ImportContext> {
     productSkus: new Set(products.map((p) => p.sku)),
     warehouseCodes: new Set(warehouses.map((w) => w.code)),
     warehouseNameToCode: new Map(warehouses.map((w) => [w.name.toLowerCase(), w.code])),
+    supplierNames: new Set(suppliers.map((s) => s.name.toLowerCase())),
     attributesByLowerKey: new Map(attributes.map((a) => [a.key.toLowerCase(), a])),
   };
 }
@@ -33,19 +34,35 @@ async function loadContext(): Promise<ImportContext> {
 /** Serialize the context Sets/Maps so the client can validate without a DB. */
 export async function getImportContext() {
   await requireStaff();
-  const { categories, brands, products, warehouses, attributes } =
+  const { categories, brands, products, warehouses, attributes, suppliers } =
     await importRepository.loadContext();
-  return { categories, brands, products, warehouses, attributes };
+  return { categories, brands, products, warehouses, attributes, suppliers };
 }
 
 function isKind(kind: unknown): kind is ImportKind {
   return typeof kind === "string" && Object.hasOwn(IMPORT_COLUMNS, kind);
 }
 
+/** Costs decide which prices are allowed, so only an administrator sets them. */
+function mayImport(kind: ImportKind, role: string): boolean {
+  return kind !== "costs" || role === "ADMIN";
+}
+const COSTS_REFUSED = "Закупочные цены загружает только администратор";
+
 /** Refresh public + admin views affected by an import. */
 function revalidateCatalog() {
   for (const path of ["/", "/catalog", "/admin"]) revalidatePath(path);
-  for (const section of ["products", "categories", "brands", "prices", "warehouses", "import"]) {
+  for (const section of [
+    "products",
+    "categories",
+    "brands",
+    "prices",
+    "warehouses",
+    "import",
+    "procurement",
+    "margin",
+    "history",
+  ]) {
     revalidatePath(`/admin/${section}`);
   }
   revalidateTag(CACHE_TAGS.products);
@@ -65,6 +82,7 @@ export async function startImport(
 ): Promise<ActionResult<{ runId: string | null }>> {
   const actor = await requireStaff();
   if (!isKind(kind)) return fail("Неизвестный тип импорта");
+  if (!mayImport(kind, actor.role)) return fail(COSTS_REFUSED);
   if (!Number.isInteger(totalRows) || totalRows < 1 || totalRows > MAX_IMPORT_ROWS) {
     return fail(`За один импорт — от 1 до ${MAX_IMPORT_ROWS} строк`);
   }
@@ -102,6 +120,7 @@ export async function applyImport(
     message,
   });
   if (!isKind(kind)) return refused("Неизвестный тип импорта");
+  if (!mayImport(kind, actor.role)) return refused(COSTS_REFUSED);
   if (!Array.isArray(rawRows) || rawRows.length > IMPORT_BATCH_ROWS) {
     return refused("Слишком большая часть файла");
   }
@@ -113,7 +132,8 @@ export async function applyImport(
   const written = await importService.writeRows(
     kind,
     preview.rows.filter((r) => r.action !== "skip"),
-    runId
+    runId,
+    actor.email
   );
   const { skip } = preview.counts;
   if (runId) await importService.noteProblems(runId, skip, written.failed);
@@ -158,11 +178,12 @@ export async function undoImport(
   const actor = await requireStaff();
   const run = await importService.find(runId);
   if (!run) return fail("Импорт не найден");
+  if (!mayImport(run.kind as ImportKind, actor.role)) return fail(COSTS_REFUSED);
   if (run.status === "UNDONE") return fail("Этот импорт уже отменён");
   if (cursor !== null && !/^\d{1,18}$/.test(cursor)) return fail("Некорректный запрос");
 
   try {
-    const page = await importService.undoPage(runId, cursor);
+    const page = await importService.undoPage(runId, cursor, actor.email);
     if (page.nextCursor === null) {
       await importService.markUndone(runId, actor.email);
       await audit({
