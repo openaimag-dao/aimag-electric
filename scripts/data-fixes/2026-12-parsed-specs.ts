@@ -10,13 +10,9 @@
  * Nothing is invented: a wrong value is replaced only when the name states the
  * right one, otherwise it is removed and the field stays empty.
  */
-import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
+import { runFixes, type Fix } from "./apply-fixes";
 
-type Value = string | number | null;
-
-/** [sku, attribute key, wrong value, right value or null] */
-const fixes: [string, string, Value, Value][] = [
+const fixes: Fix[] = [
   // «Кабель-канал 105*50» was read as a cable with 5 cores of 50 mm².
   ["ALG-1259", "catalogType", "Кабель силовой", "Кабельный канал и лоток"],
   ["ALG-1259", "crossSection", 50, null],
@@ -25,7 +21,7 @@ const fixes: [string, string, Value, Value][] = [
   ["ALG-1263", "crossSection", 30, null],
   ["ALG-1263", "cores", 50, null],
   // UTP 4x2xAWG24: eight wires of 0,48 mm, not four of 2 mm².
-  ...["ALG-1253", "ALG-1256", "ALG-1257"].flatMap((sku): [string, string, Value, Value][] => [
+  ...["ALG-1253", "ALG-1256", "ALG-1257"].flatMap((sku): Fix[] => [
     [sku, "crossSection", 2, null],
     [sku, "cores", 4, 8],
   ]),
@@ -66,7 +62,7 @@ const fixes: [string, string, Value, Value][] = [
   ["ALG-0817", "catalogType", "Выключатель концевой", "Замок"],
   ["ALG-0818", "catalogType", "Выключатель концевой", "Замок"],
   ["ALG-1170", "catalogType", "Наконечник", "Лента и трубка изоляционная"],
-  ...["ALG-1572", "ALG-1573", "ALG-1574"].map((sku): [string, string, Value, Value] => [
+  ...["ALG-1572", "ALG-1573", "ALG-1574"].map((sku): Fix => [
     sku,
     "catalogType",
     "Лента и изолента",
@@ -81,7 +77,7 @@ const fixes: [string, string, Value, Value][] = [
     "AEK-0233",
     "AEK-0234",
     "AEK-0235",
-  ].map((sku): [string, string, Value, Value] => [
+  ].map((sku): Fix => [
     sku,
     "catalogType",
     "Контактор / магнитный пускатель",
@@ -89,66 +85,4 @@ const fixes: [string, string, Value, Value][] = [
   ]),
 ];
 
-const apply = process.argv.includes("--apply");
-const revert = process.argv.includes("--revert");
-const prisma = new PrismaClient();
-
-async function main() {
-  const count = { changed: 0, done: 0, skipped: 0 };
-  // One transaction: either the whole list is applied or none of it.
-  await prisma.$transaction(
-    async (tx) => {
-      for (const [sku, key, wrong, right] of fixes) {
-        const [from, to] = revert ? [right, wrong] : [wrong, right];
-        const product = await tx.product.findUnique({ where: { sku }, select: { id: true } });
-        const attribute = await tx.attribute.findUnique({ where: { key }, select: { id: true } });
-        const say = (text: string) =>
-          console.log(`${apply ? "APPLY" : "DRY  "} ${sku} ${key}: ${text}`);
-        if (!product || !attribute) {
-          count.skipped++;
-          say("not found — skipped");
-          continue;
-        }
-        const id = { productId: product.id, attributeId: attribute.id };
-        const row = await tx.attributeValue.findUnique({ where: { productId_attributeId: id } });
-        const current = row?.valueNumber ?? row?.valueString ?? null;
-        if (current === to) {
-          count.done++;
-          continue;
-        }
-        if (current !== from) {
-          count.skipped++;
-          say(`is ${current}, expected ${from} — left as is`);
-          continue;
-        }
-        count.changed++;
-        say(`${from ?? "∅"} → ${to ?? "∅"}`);
-        if (!apply) continue;
-        if (to === null) {
-          await tx.attributeValue.delete({ where: { productId_attributeId: id } });
-          continue;
-        }
-        const data =
-          typeof to === "number"
-            ? { valueNumber: to, valueString: null }
-            : { valueString: to, valueNumber: null };
-        await tx.attributeValue.upsert({
-          where: { productId_attributeId: id },
-          update: data,
-          create: { ...id, ...data },
-        });
-      }
-    },
-    { timeout: 60_000 }
-  );
-  console.log(
-    `${apply ? "Changed" : "Would change"}: ${count.changed}; already right: ${count.done}; skipped: ${count.skipped}`
-  );
-}
-
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+runFixes(fixes);
