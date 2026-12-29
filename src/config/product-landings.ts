@@ -63,11 +63,14 @@ export function foldName(value: string): string {
     .trim();
 }
 
-const re = (source: string) =>
+/** A pattern for names passed through foldName(). */
+export const foldedPattern = (source: string) =>
   new RegExp(
     source.replace(/[ABCEHKMOPTXY]/g, (letter) => LOOKALIKES[letter]),
     "u"
   );
+
+const re = foldedPattern;
 
 /** Broad pages («силовые трансформаторы») go last, so a product belongs to its exact family.
  * Ordered by Google impressions of the family's items and queries (Sep–Dec 2026): the most searched come first. */

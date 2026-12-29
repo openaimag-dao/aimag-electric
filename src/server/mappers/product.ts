@@ -6,7 +6,7 @@ import { publicPriceRow, publicPriceTiyn, type PublicPriceRow } from "@/lib/publ
 import { tiynToTenge } from "@/lib/money";
 import { productSpecRows } from "@/lib/product-specs";
 import { productSummary } from "@/lib/product-summary";
-import { landingForProduct } from "@/config/product-landings";
+import { hasDoubtfulSpecs, productNote } from "@/config/product-notes";
 import { NO_BRAND } from "@/config/category-filters";
 import { deriveAvailabilityFromStock, isLowStock } from "@/lib/availability";
 import {
@@ -210,8 +210,8 @@ export function productDescription(p: ProductForDescription): string[] {
   const title = normalizeProductTitle(p.title);
   return productSummary({
     title,
-    note: landingForProduct(title, p.category.slug)?.note,
-    specs: productSpecRows(p.values),
+    note: productNote(title, p.category.slug),
+    specs: hasDoubtfulSpecs(title, p.category.slug) ? [] : productSpecRows(p.values),
   });
 }
 
