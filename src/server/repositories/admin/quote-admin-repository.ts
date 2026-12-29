@@ -13,6 +13,7 @@ export const quoteAdminRepository = {
         include: {
           items: true,
           documents: true,
+          deal: { select: { id: true } },
           _count: { select: { items: true } },
           customer: {
             select: { id: true, owner: { select: { id: true, name: true, email: true } } },

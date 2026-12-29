@@ -8,14 +8,13 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 
-function revalidate(customerId?: string, dealId?: string) {
-  revalidatePath("/admin/crm");
-  if (customerId) revalidatePath(`/admin/crm/customers/${customerId}`);
-  if (dealId) revalidatePath(`/admin/crm/deals/${dealId}`);
+function revalidate() {
+  revalidatePath("/admin/crm/tasks");
+  revalidatePath("/admin/crm/customers/[id]", "page");
 }
 
 export async function createActivity(input: unknown): Promise<ActionResult> {
-  await requireStaff();
+  const actor = await requireStaff();
   const v = validate(activityFormSchema, input);
   if (!v.success) return v.result;
   const d = v.data;
@@ -28,6 +27,7 @@ export async function createActivity(input: unknown): Promise<ActionResult> {
       subject: d.subject,
       body: d.body || null,
       dueAt: d.dueAt ? new Date(d.dueAt) : null,
+      author: { connect: { id: actor.id } },
       ...(d.customerId ? { customer: { connect: { id: d.customerId } } } : {}),
       ...(d.dealId ? { deal: { connect: { id: d.dealId } } } : {}),
     });
@@ -38,7 +38,7 @@ export async function createActivity(input: unknown): Promise<ActionResult> {
       summary: `Активность добавлена: ${d.subject}`,
       meta: { customerId: d.customerId, dealId: d.dealId, type: d.type },
     });
-    revalidate(d.customerId || undefined, d.dealId || undefined);
+    revalidate();
     return ok();
   } catch (e) {
     return fail(prismaError(e));

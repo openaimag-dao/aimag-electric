@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { tengeToTiyn, tiynToTenge, formatTenge, formatTiyn, formatTengePerUnit } from "./money";
+import {
+  tengeToTiyn,
+  tiynToTenge,
+  formatTenge,
+  formatTiyn,
+  formatTengePerUnit,
+  storedTotal,
+} from "./money";
 
 describe("money", () => {
   it("converts тенге to тиын as integer", () => {
@@ -24,5 +31,16 @@ describe("money", () => {
   });
   it("appends the unit", () => {
     expect(formatTengePerUnit(420, "м")).toMatch(/420 ₸\/м/);
+  });
+});
+
+describe("storedTotal", () => {
+  it("округляет доли тиына", () => {
+    expect(storedTotal(2500.333 * 1_200)).toBe(3_000_400);
+  });
+  it("не хранит сумму, которая не помещается в базу", () => {
+    expect(storedTotal(2_147_483_600)).toBe(2_147_483_600);
+    expect(storedTotal(2_147_483_648)).toBeNull();
+    expect(storedTotal(0)).toBeNull();
   });
 });

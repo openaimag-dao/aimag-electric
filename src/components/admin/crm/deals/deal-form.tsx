@@ -10,7 +10,6 @@ import { Field, Input, Textarea, NativeSelect } from "@/components/admin/form-fi
 import { dealFormSchema, type DealFormInput } from "@/lib/validations/crm";
 import { createDeal, updateDeal } from "@/server/actions/admin";
 import { handleFormResult } from "@/lib/admin/form-submit";
-import { dealStageMeta, dealStageOrder } from "@/config/crm-meta";
 
 export interface DealRow {
   id: string;
@@ -33,12 +32,14 @@ export function DealForm({
   initial,
   customers,
   managers,
+  stages,
   defaultCustomerId,
   onDone,
 }: {
   initial?: DealRow;
   customers: Ref[];
   managers: Ref[];
+  stages: { stage: string; label: string }[];
   defaultCustomerId?: string;
   onDone: () => void;
 }) {
@@ -66,7 +67,9 @@ export function DealForm({
   const stage = watch("stage");
 
   async function onSubmit(values: DealFormInput) {
-    const result = isEdit ? await updateDeal(initial!.id, values) : await createDeal(values);
+    const result = isEdit
+      ? await updateDeal(initial!.id, values, initial!.stage)
+      : await createDeal(values);
     handleFormResult<DealFormInput>(result, {
       setError,
       onDone,
@@ -99,9 +102,9 @@ export function DealForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Стадия" htmlFor="stage" error={errors.stage}>
           <NativeSelect id="stage" {...register("stage")}>
-            {dealStageOrder.map((s) => (
-              <option key={s} value={s}>
-                {dealStageMeta[s].label}
+            {stages.map((s) => (
+              <option key={s.stage} value={s.stage}>
+                {s.label}
               </option>
             ))}
           </NativeSelect>

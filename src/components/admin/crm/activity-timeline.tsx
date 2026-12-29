@@ -75,7 +75,8 @@ export function ActivityTimeline({
       type,
       subject,
       body,
-      dueAt: type === "TASK" ? dueAt : "",
+      // The field gives local time without a zone; the server runs in UTC.
+      dueAt: type === "TASK" && dueAt ? new Date(dueAt).toISOString() : "",
       customerId: customerId ?? "",
       dealId: dealId ?? "",
     });

@@ -21,6 +21,7 @@ import { importService } from "@/server/services/import-service";
 import { DashboardAlerts } from "@/components/admin/dashboard-alerts";
 import { notifyHealth } from "@/lib/notify/health";
 
+import { overdueTasks } from "@/server/services/crm-deadline-service";
 import { adminService } from "@/server/services/admin-service";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { StatCard } from "@/components/admin/stat-card";
@@ -54,12 +55,14 @@ export default async function AdminDashboardPage() {
     journalReady,
     pricingReady,
     approvalsPending,
+    tasksLate,
   ] = await Promise.all([
     adminService.dashboard(),
     sharedRateLimitReady(),
     importService.tablesReady(),
     pricingTablesReady(),
     approvalService.pendingCount(),
+    overdueTasks(),
   ]);
 
   const statusMap = Object.fromEntries(quotesByStatus.map((q) => [q.status, q.count]));
@@ -78,6 +81,7 @@ export default async function AdminDashboardPage() {
           securityHealth(process.env, limitsShared, journalReady, pricingReady)
         )}
         approvalsPending={approvalsPending}
+        overdueTasks={tasksLate}
       />
 
       {/* Primary counters */}

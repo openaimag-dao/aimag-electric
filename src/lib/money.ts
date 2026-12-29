@@ -12,6 +12,18 @@ export function tengeToTiyn(tenge: number): number {
   return Math.round(tenge * 100);
 }
 
+/** The largest amount an integer column holds: 21 474 836 ₸. */
+export const MAX_STORED_TENGE = 21_474_836;
+
+/**
+ * A total for an integer column: whole тиын, or null when it does not fit.
+ * Pages add up the lines themselves when there is no stored total.
+ */
+export function storedTotal(tiyn: number): number | null {
+  const total = Math.round(tiyn);
+  return total > 0 && total <= MAX_STORED_TENGE * 100 ? total : null;
+}
+
 /** Тиын → тенге (rounded to whole тенге). */
 export function tiynToTenge(tiyn: number): number {
   return Math.round(tiyn / 100);
