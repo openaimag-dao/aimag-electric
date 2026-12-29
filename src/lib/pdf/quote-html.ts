@@ -21,6 +21,8 @@ export interface QuotePdfData {
   email: string | null;
   message: string;
   createdAt: Date;
+  /** The rate on the day of the quote (lib/pricing/vat.ts). */
+  vat: { percent: number; weArePayer: boolean };
   items: QuotePdfItem[];
 }
 
@@ -52,6 +54,9 @@ export function renderQuoteHtml(quote: QuotePdfData): string {
   const hasUnpriced = quote.items.some((i) => i.amountTiyn === null);
   const docNumber = quote.id.slice(-8).toUpperCase();
   const r = siteConfig.requisites;
+  const vat = quote.vat.weArePayer
+    ? `с НДС ${String(quote.vat.percent).replace(".", ",")}%`
+    : "без НДС";
 
   const itemsRows = quote.items
     .map(
@@ -153,7 +158,7 @@ export function renderQuoteHtml(quote: QuotePdfData): string {
       <tbody>${itemsRows}</tbody>
     </table>
     <div class="total-row">
-      <span class="total-label">Итого${hasUnpriced ? " (по позициям с ценой)" : ""}, с НДС 16%</span>
+      <span class="total-label">Итого${hasUnpriced ? " (по позициям с ценой)" : ""}, ${vat}</span>
       <span class="total-value">${esc(formatTiyn(totalTiyn))}</span>
     </div>
   </div>`
@@ -183,7 +188,7 @@ export function renderQuoteHtml(quote: QuotePdfData): string {
   }
 
   <div class="footer">
-    Цены указаны с НДС 16% и подлежат уточнению менеджером с учётом объёма и условий поставки.
+    Цены указаны ${vat} и подлежат уточнению менеджером с учётом объёма и условий поставки.
     Настоящий документ носит информационный характер и не является публичной офертой. По
     вопросам — ${esc(siteConfig.contacts.phone)}, ${esc(siteConfig.contacts.email)}.
   </div>

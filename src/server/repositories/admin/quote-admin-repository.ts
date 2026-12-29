@@ -41,6 +41,9 @@ export const quoteAdminRepository = {
       prisma.quoteItem.update({ where: { id: itemId }, data: { amountTiyn } })
     );
   },
+  itemById(itemId: string) {
+    return withQuoteColumns(() => prisma.quoteItem.findUnique({ where: { id: itemId } }));
+  },
   countByStatus() {
     return withQuoteColumns(() => prisma.quote.groupBy({ by: ["status"], _count: true }));
   },

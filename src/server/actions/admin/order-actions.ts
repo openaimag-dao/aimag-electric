@@ -12,6 +12,7 @@ import { ok, fail, validate, prismaError, type ActionResult } from "@/server/act
 import { requireStaff } from "@/lib/security/rbac";
 import { audit } from "@/server/audit";
 import { storeUpload, type StoredFile } from "@/server/services/upload-service";
+import { lowQuoteItems } from "@/server/services/pricing-service";
 
 function revalidate(id?: string) {
   revalidatePath("/admin/orders");
@@ -21,15 +22,21 @@ function revalidate(id?: string) {
 
 /** Phase 16: Quote → Order. Only succeeds for a WON quote that doesn't already have an order. */
 export async function createOrderFromQuote(quoteId: string): Promise<ActionResult<{ id: string }>> {
-  await requireStaff();
+  const actor = await requireStaff();
   try {
+    const low = await lowQuoteItems(quoteId);
+    if (low.length > 0 && actor.role !== "ADMIN") {
+      return fail(
+        `Цена ниже допустимой: ${low.join(", ")}. Согласуйте её в КП или попросите администратора создать заказ.`
+      );
+    }
     const order = await orderAdminRepository.createFromQuote(quoteId);
     await audit({
       action: "CREATE",
       entity: "Order",
       entityId: order.id,
       summary: `Заказ создан из КП ${quoteId}`,
-      meta: { quoteId },
+      meta: { quoteId, ...(low.length > 0 ? { belowFloor: low } : {}) },
     });
     revalidate();
     return ok({ id: order.id });

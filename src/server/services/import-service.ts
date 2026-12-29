@@ -7,6 +7,9 @@ import { rowKey } from "@/lib/import/validators";
 import { logger } from "@/lib/logger";
 import { tengeToTiyn } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
+import { openHistory, pricingTablesReady } from "@/server/services/price-history";
+import type { PriceChange, StockChange } from "@/server/services/price-history";
+import { loadPricing, lowPriceMessage, type Pricing } from "@/server/services/pricing-service";
 import type {
   ImportIssue,
   ImportKind,
@@ -33,6 +36,7 @@ type Entity =
   | "Price"
   | "Stock"
   | "AttributeValue"
+  | "SupplierPrice"
   /** The product's whole photo list; recordId is the product. */
   | "ProductImages";
 
@@ -63,6 +67,7 @@ function delegate(tx: Tx, entity: Exclude<Entity, "ProductImages">): Delegate {
     Price: tx.price,
     Stock: tx.stock,
     AttributeValue: tx.attributeValue,
+    SupplierPrice: tx.supplierPrice,
   };
   return map[entity] as unknown as Delegate;
 }
@@ -91,13 +96,47 @@ function given(fields: Record<string, unknown>): Fields {
   ) as Fields;
 }
 
+/** The history line of a change to a price or to stock. */
+function historyOf(entity: Entity, before: Fields | null, after: Fields | null, place: Fields) {
+  const productId = String(place.productId);
+  const value = (f: Fields | null, key: string) => (f?.[key] ?? null) as number | null;
+  const price: PriceChange[] = [];
+  const stock: StockChange[] = [];
+  if (entity === "Price" && (before ?? after)!.amount !== undefined) {
+    const [oldAmount, newAmount] = [value(before, "amount"), value(after, "amount")];
+    price.push({ productId, kind: String(place.kind), oldAmount, newAmount });
+  }
+  if (entity === "Stock" && (before ?? after)!.quantity !== undefined) {
+    const [oldQuantity, newQuantity] = [value(before, "quantity"), value(after, "quantity")];
+    stock.push({ productId, warehouseId: String(place.warehouseId), oldQuantity, newQuantity });
+  }
+  return { price, stock };
+}
+
 /** Collects the changes of one row while making them. */
 class RowWriter {
   readonly changes: Change[] = [];
+  readonly prices: PriceChange[] = [];
+  readonly stock: StockChange[] = [];
   constructor(
     private tx: Tx,
-    private label: string
+    private label: string,
+    private pricing: Pricing | null
   ) {}
+
+  private async note(change: Change, place: Fields) {
+    const { price, stock } = historyOf(change.entity, change.before, change.after, place);
+    for (const p of price) {
+      if (p.newAmount === null || p.newAmount === p.oldAmount || !this.pricing) continue;
+      const { productId } = p;
+      const target = { target: "PRICE" as const, productId, kind: p.kind as PriceKind, minQty: 1 };
+      const problem = await lowPriceMessage(this.tx, this.pricing, target, p.newAmount);
+      if (problem) throw new RowError(problem); // rolls the row back
+    }
+    this.changes.push(change);
+    this.prices.push(...price);
+    this.stock.push(...stock);
+  }
 
   /** Updates only the fields that differ; creates when there is no record. */
   async save(
@@ -109,7 +148,7 @@ class RowWriter {
     if (!current) {
       const data = { ...onCreate, ...wanted };
       const { id } = await delegate(this.tx, entity).create({ data });
-      this.changes.push({ entity, recordId: id, label: this.label, before: null, after: data });
+      await this.note({ entity, recordId: id, label: this.label, before: null, after: data }, data);
       return id;
     }
     const record = current as unknown as Record<string, unknown>;
@@ -117,13 +156,14 @@ class RowWriter {
     if (changed.length > 0) {
       const after = pick(wanted, changed);
       await delegate(this.tx, entity).update({ where: { id: current.id }, data: after });
-      this.changes.push({
+      const change = {
         entity,
         recordId: current.id,
         label: this.label,
         before: pick(record, changed),
         after,
-      });
+      };
+      await this.note(change, record as Fields);
     }
     return current.id;
   }
@@ -301,17 +341,70 @@ const writers: Record<ImportKind, Writer> = {
       await w.save("Stock", current, { quantity: Number(row.data.quantity) }, onCreate);
     };
   },
+
+  async costs(tx, rows) {
+    const [products, suppliers] = [
+      await tx.product.findMany({
+        where: { sku: { in: texts(rows, "sku") } },
+        select: {
+          id: true,
+          sku: true,
+          supplierPrices: {
+            where: { validFrom: { lte: new Date() } },
+            orderBy: [{ validFrom: "desc" }, { createdAt: "desc" }],
+          },
+        },
+      }),
+      await tx.supplier.findMany({ where: { active: true }, select: { id: true, name: true } }),
+    ];
+    const bySku = new Map(products.map((p) => [p.sku, p]));
+    const byName = new Map(suppliers.map((s) => [s.name.toLowerCase(), s.id]));
+    return async (row, w) => {
+      const product = bySku.get(text(row, "sku"));
+      const supplierId = byName.get(text(row, "supplier").toLowerCase());
+      if (!product || !supplierId) throw new RowError("Товар или поставщик не найден");
+      const wanted = {
+        amountTiyn: tengeToTiyn(Number(row.data.cost)),
+        extraTiyn: tengeToTiyn(Number(row.data.extra)),
+        vatIncluded: Boolean(row.data.vatIncluded),
+      };
+      const current = product.supplierPrices.find((p) => p.supplierId === supplierId);
+      if (current && same(pick({ ...current }, Object.keys(wanted)), wanted)) return;
+      // Always a new row: the old price stays as history.
+      await w.save("SupplierPrice", null, wanted, { productId: product.id, supplierId });
+    };
+  },
 };
 
 /** Writes a group of rows as one transaction: all of them or none. */
-function writeGroup(kind: ImportKind, rows: PreparedRow[], runId: string | null) {
+async function writeGroup(
+  kind: ImportKind,
+  rows: PreparedRow[],
+  runId: string | null,
+  actorEmail: string
+) {
+  const history = await openHistory({ source: "IMPORT", actorEmail, batchId: runId });
+  const guarded = (kind === "products" || kind === "prices") && (await pricingTablesReady());
   return prisma.$transaction(async (tx) => {
+    let pricing: Pricing | null = null;
+    if (guarded) {
+      const where = { sku: { in: texts(rows, "sku") } };
+      const products = await tx.product.findMany({ where, select: { id: true } });
+      pricing = await loadPricing(
+        products.map((p) => p.id),
+        tx
+      );
+    }
+    const prices: PriceChange[] = [];
+    const stock: StockChange[] = [];
     const writeRow = await writers[kind](tx, rows);
     const journal: Prisma.ImportChangeCreateManyInput[] = [];
     const done = { created: 0, updated: 0, unchanged: 0 };
     for (const row of rows) {
-      const w = new RowWriter(tx, String(row.data.sku ?? row.data.slug ?? ""));
+      const w = new RowWriter(tx, String(row.data.sku ?? row.data.slug ?? ""), pricing);
       await writeRow(row, w);
+      prices.push(...w.prices);
+      stock.push(...w.stock);
       const [first] = w.changes;
       const isNew =
         first?.before === null && ["Product", "Category", "Brand"].includes(first.entity);
@@ -321,6 +414,8 @@ function writeGroup(kind: ImportKind, rows: PreparedRow[], runId: string | null)
         journal.push({ ...c, runId, row: row.row, before: c.before ?? Prisma.DbNull });
       }
     }
+    await history.prices(tx, prices);
+    await history.stock(tx, stock);
     if (runId) {
       if (journal.length > 0) await tx.importChange.createMany({ data: journal });
       // Fails, rolling the group back, if the import has been undone meanwhile.
@@ -379,7 +474,8 @@ export const importService = {
   async writeRows(
     kind: ImportKind,
     rows: PreparedRow[],
-    runId: string | null
+    runId: string | null,
+    actorEmail: string
   ): Promise<BatchResult> {
     // The last row about a record wins, as the preview says.
     const unique = [...new Map(rows.map((r) => [rowKey(kind, r), r])).values()];
@@ -393,12 +489,12 @@ export const importService = {
     for (let i = 0; i < unique.length; i += CHUNK) {
       const group = unique.slice(i, i + CHUNK);
       try {
-        add(await writeGroup(kind, group, runId));
+        add(await writeGroup(kind, group, runId, actorEmail));
       } catch {
         // One bad row rolled the group back: write them one by one to keep the rest.
         for (const row of group) {
           try {
-            add(await writeGroup(kind, [row], runId));
+            add(await writeGroup(kind, [row], runId, actorEmail));
           } catch (e) {
             const message = e instanceof RowError ? e.message : "Не удалось записать строку";
             logger.error("import.row_failed", { kind, row: row.row, error: String(e) });
@@ -453,7 +549,8 @@ export const importService = {
    * what is already back is skipped. A record that someone changed after the
    * import is left alone and reported.
    */
-  async undoPage(runId: string, cursor: string | null): Promise<UndoResult> {
+  async undoPage(runId: string, cursor: string | null, actorEmail: string): Promise<UndoResult> {
+    const history = await openHistory({ source: "UNDO", actorEmail, batchId: runId });
     return prisma.$transaction(async (tx) => {
       // Stops batches that would arrive while the import is being undone.
       await tx.importRun.updateMany({
@@ -483,6 +580,10 @@ export const importService = {
         if (outcome === "restored") result.restored++;
         // The same record can appear again further down (a repeated SKU).
         if (outcome === "restored") {
+          const place = { ...change.after, ...current } as Fields;
+          const back = historyOf(change.entity, change.after, change.before, place);
+          await history.prices(tx, back.price);
+          await history.stock(tx, back.stock);
           if (change.before) state.set(key, { ...current, ...change.before });
           else state.delete(key);
         }

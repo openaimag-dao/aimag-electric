@@ -194,3 +194,58 @@ export const orderDocumentFormSchema = z.object({
   size: z.string().optional().or(z.literal("")),
 });
 export type OrderDocumentFormInput = z.infer<typeof orderDocumentFormSchema>;
+
+const optionalText = z.string().trim().max(500, "Слишком длинно").optional().or(z.literal(""));
+/** Empty number inputs arrive as "": don't read them as 0. */
+const requiredNumber = z
+  .union([z.string().trim().min(1, "Укажите число"), z.number()])
+  .pipe(z.coerce.number({ invalid_type_error: "Нужно число" }).finite());
+/** A calendar date from <input type="date">. */
+const day = z
+  .string()
+  .regex(/^20\d{2}-\d{2}-\d{2}$/, "Укажите дату")
+  .refine((d) => !Number.isNaN(Date.parse(d)), "Укажите дату");
+
+export const supplierFormSchema = z.object({
+  name: z.string().trim().min(2, "Укажите название").max(200, "Слишком длинно"),
+  bin: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, "БИН/ИИН — 12 цифр")
+    .optional()
+    .or(z.literal("")),
+  vatPayer: z.boolean().default(true),
+  contact: optionalText,
+  phone: optionalText,
+  email: z.string().trim().email("Некорректный email").optional().or(z.literal("")),
+  note: optionalText,
+  active: z.boolean().default(true),
+});
+export type SupplierFormInput = z.input<typeof supplierFormSchema>;
+
+export const supplierPriceFormSchema = z.object({
+  supplierId: z.string().min(1, "Выберите поставщика"),
+  productId: z.string().min(1, "Выберите товар"),
+  amountTenge: requiredNumber.pipe(
+    z.number().positive("Больше нуля").max(20_000_000, "Слишком большая цена")
+  ),
+  vatIncluded: z.boolean().default(true),
+  extraTenge: z.coerce.number().min(0, "Не меньше нуля").max(20_000_000).default(0),
+  /** Empty = from now on. */
+  validFrom: day.optional().or(z.literal("")),
+});
+export type SupplierPriceFormInput = z.input<typeof supplierPriceFormSchema>;
+
+export const marginRuleSchema = z.object({
+  /** "default" or a category id. */
+  id: z.string().min(1).max(100),
+  minPercent: requiredNumber.pipe(
+    z.number().min(0, "Не меньше 0").max(95, "Не больше 95").multipleOf(0.01)
+  ),
+});
+
+export const vatRateSchema = z.object({
+  effectiveFrom: day,
+  percent: requiredNumber.pipe(z.number().min(0, "Не меньше 0").max(50, "Не больше 50")),
+  weArePayer: z.boolean(),
+});

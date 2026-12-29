@@ -15,6 +15,8 @@ import {
 import { securityHealth, securityWarnings } from "@/lib/security/config-health";
 import { requireStaffPage } from "@/lib/security/rbac";
 import { sharedRateLimitReady } from "@/lib/security/shared-rate-limit";
+import { pricingTablesReady } from "@/server/services/price-history";
+import { approvalService } from "@/server/services/pricing-service";
 import { importService } from "@/server/services/import-service";
 import { DashboardAlerts } from "@/components/admin/dashboard-alerts";
 import { notifyHealth } from "@/lib/notify/health";
@@ -46,12 +48,19 @@ function formatDate(iso: string) {
 
 export default async function AdminDashboardPage() {
   await requireStaffPage();
-  const [{ counters, quotesByStatus, recentQuotes, topProducts }, limitsShared, journalReady] =
-    await Promise.all([
-      adminService.dashboard(),
-      sharedRateLimitReady(),
-      importService.tablesReady(),
-    ]);
+  const [
+    { counters, quotesByStatus, recentQuotes, topProducts },
+    limitsShared,
+    journalReady,
+    pricingReady,
+    approvalsPending,
+  ] = await Promise.all([
+    adminService.dashboard(),
+    sharedRateLimitReady(),
+    importService.tablesReady(),
+    pricingTablesReady(),
+    approvalService.pendingCount(),
+  ]);
 
   const statusMap = Object.fromEntries(quotesByStatus.map((q) => [q.status, q.count]));
 
@@ -65,7 +74,10 @@ export default async function AdminDashboardPage() {
       <DashboardAlerts
         quotesWaiting={counters.quotesWaiting}
         notify={notifyHealth(process.env)}
-        security={securityWarnings(securityHealth(process.env, limitsShared, journalReady))}
+        security={securityWarnings(
+          securityHealth(process.env, limitsShared, journalReady, pricingReady)
+        )}
+        approvalsPending={approvalsPending}
       />
 
       {/* Primary counters */}

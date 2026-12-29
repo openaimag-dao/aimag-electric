@@ -1,6 +1,14 @@
 "use client";
 
-import { Package, FolderTree, Factory, Tag, Warehouse, type LucideIcon } from "lucide-react";
+import {
+  Package,
+  FolderTree,
+  Factory,
+  Handshake,
+  Tag,
+  Warehouse,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { ImportKind } from "@/types/import";
 
@@ -40,12 +48,24 @@ const CARDS: {
     description: "Обновление количества на складах по артикулу.",
     icon: Warehouse,
   },
+  {
+    kind: "costs",
+    title: "Закупочные цены",
+    description: "Цены поставщиков по артикулу — для себестоимости и маржи.",
+    icon: Handshake,
+  },
 ];
 
-export function ImportKindPicker({ onPick }: { onPick: (k: ImportKind) => void }) {
+export function ImportKindPicker({
+  kinds,
+  onPick,
+}: {
+  kinds: ImportKind[];
+  onPick: (k: ImportKind) => void;
+}) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {CARDS.map((c) => {
+      {CARDS.filter((c) => kinds.includes(c.kind)).map((c) => {
         const Icon = c.icon;
         return (
           <button

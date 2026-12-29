@@ -6,14 +6,17 @@ export interface SecurityHealth {
   sharedRateLimit: boolean;
   /** Tables behind "undo import" and duplicate-request protection. */
   journalTables: boolean;
+  /** Tables of price history, costs and approvals. */
+  pricingTables: boolean;
 }
 
 export function securityHealth(
   env: Record<string, string | undefined>,
   sharedRateLimit: boolean,
-  journalTables: boolean
+  journalTables: boolean,
+  pricingTables: boolean
 ): SecurityHealth {
-  return { turnstile: turnstileMode(env), sharedRateLimit, journalTables };
+  return { turnstile: turnstileMode(env), sharedRateLimit, journalTables, pricingTables };
 }
 
 /** One plain sentence per problem, for the dashboard. */
@@ -37,6 +40,11 @@ export function securityWarnings(h: SecurityHealth): string[] {
   if (!h.journalTables) {
     warnings.push(
       "Импорт нельзя отменить, а повторно отправленная заявка создаст дубль: в базе нет нужных таблиц. Примените миграцию 20261228100000_import_journal_and_form_submission."
+    );
+  }
+  if (!h.pricingTables) {
+    warnings.push(
+      "История цен не ведётся, а цена ниже себестоимости не блокируется: в базе нет нужных таблиц. Примените миграцию 20261229000000_price_history_and_costs."
     );
   }
   return warnings;

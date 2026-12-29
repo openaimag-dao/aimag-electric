@@ -43,6 +43,7 @@ function toContext(raw: RawCtx): ImportContext {
     productSkus: new Set(raw.products.map((p) => p.sku)),
     warehouseCodes: new Set(raw.warehouses.map((w) => w.code)),
     warehouseNameToCode: new Map(raw.warehouses.map((w) => [w.name.toLowerCase(), w.code])),
+    supplierNames: new Set(raw.suppliers.map((s) => s.name.toLowerCase())),
     attributesByLowerKey: new Map(raw.attributes.map((a) => [a.key.toLowerCase(), a])),
   };
 }
@@ -62,9 +63,11 @@ function downloadBuffer(buffer: ArrayBuffer, filename: string) {
 interface ImportClientProps {
   /** False while the journal table is missing: the import can't be undone. */
   undoAvailable: boolean;
+  /** What this person may import. */
+  kinds: ImportKind[];
 }
 
-export function ImportClient({ undoAvailable }: ImportClientProps) {
+export function ImportClient({ undoAvailable, kinds }: ImportClientProps) {
   const router = useRouter();
   const [progress, setProgress] = React.useState(0);
   const [kind, setKind] = React.useState<ImportKind | null>(null);
@@ -218,7 +221,7 @@ export function ImportClient({ undoAvailable }: ImportClientProps) {
 
   // Step 1: pick kind
   if (!kind) {
-    return <ImportKindPicker onPick={setKind} />;
+    return <ImportKindPicker kinds={kinds} onPick={setKind} />;
   }
 
   const specs = IMPORT_COLUMNS[kind];

@@ -66,9 +66,9 @@ describe("настройки", () => {
     );
   });
   it("о неполной защите сотрудники видят предупреждение без значений ключей", () => {
-    expect(securityWarnings(securityHealth({}, false, false))).toHaveLength(3);
+    expect(securityWarnings(securityHealth({}, false, false, false))).toHaveLength(4);
     const partial = securityWarnings(
-      securityHealth({ TURNSTILE_SECRET_KEY: "s3cret" }, true, true)
+      securityHealth({ TURNSTILE_SECRET_KEY: "s3cret" }, true, true, true)
     );
     expect(partial).toHaveLength(1);
     expect(partial.join()).not.toContain("s3cret");
