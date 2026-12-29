@@ -41,9 +41,16 @@ function store<Args extends unknown[], T>(
   keyParts: string[],
   options: { tags?: string[]; revalidate: number }
 ): (...args: Args) => Promise<T> {
+  const running = new Map<string, Promise<T>>();
   return unstable_cache(
     (...args: Args) => {
-      const loading = load(...args);
+      // Pages asking at the same moment share one load. Without it every page
+      // of a build read the same list from the database on its own.
+      const key = JSON.stringify(args);
+      const shared = running.get(key);
+      if (shared) return shared;
+      const loading = load(...args).finally(() => running.delete(key));
+      running.set(key, loading);
       waitUntil(
         loading.then(
           () => new Promise<void>((resolve) => setTimeout(resolve, STORE_MS)),

@@ -110,6 +110,20 @@ describe("cached", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("одновременные запросы загружают данные один раз, после ошибки — заново", async () => {
+    const load = vi.fn(async (n: number) => {
+      await tick();
+      if (load.mock.calls.length === 1) throw new Error("сбой");
+      return n;
+    });
+    const read = cached(load, ["k"], {});
+    const failed = await Promise.allSettled([read(1), read(1), read(1)]);
+    expect(failed.every((r) => r.status === "rejected")).toBe(true);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(await Promise.all([read(1), read(1), read(2)])).toEqual([1, 1, 2]);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
   it("у каждого кеша свой ключ, и все идут через cached", () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((f) => /\.tsx?$/.test(f) && !f.includes("lib/cached"))
