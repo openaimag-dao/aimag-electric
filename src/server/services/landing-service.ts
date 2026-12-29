@@ -17,7 +17,7 @@ import { productRepository } from "@/server/repositories";
 import { toCatalogDTO } from "@/server/mappers/product";
 import type { CatalogProductDTO } from "@/server/dto";
 
-const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 600 };
+const CACHE_OPTIONS = { tags: [CACHE_TAGS.products, CACHE_TAGS.categories] };
 
 const AVAILABILITY_ORDER = { in_stock: 0, on_order: 1, out: 2 } as const;
 
@@ -31,41 +31,45 @@ function byUsefulness(a: CatalogProductDTO, b: CatalogProductDTO): number {
   );
 }
 
+/** Names of one category's products — shared by every page that picks from it. */
+const loadTitles = cached(
+  async (categorySlug: string): Promise<{ id: string; title: string }[]> =>
+    (await productRepository.titlesByCategories([categorySlug])).map(({ id, title }) => ({
+      id,
+      title,
+    })),
+  ["landing-titles-v1"],
+  CACHE_OPTIONS
+);
+
+const loadProducts = cached(
+  async (ids: string[]): Promise<CatalogProductDTO[]> =>
+    (await productRepository.findByIds(ids)).map(toCatalogDTO).sort(byUsefulness),
+  ["landing-products-v1"],
+  CACHE_OPTIONS
+);
+
 async function loadMatching(
   categorySlugs: string[],
   matches: (title: string) => boolean
 ): Promise<CatalogProductDTO[]> {
-  const titles = await productRepository.titlesByCategories(categorySlugs);
+  const titles = (await Promise.all(categorySlugs.map((slug) => loadTitles(slug)))).flat();
   const ids = titles.filter((row) => matches(row.title)).map((row) => row.id);
-  const rows = await productRepository.findByIds(ids);
-  return rows.map(toCatalogDTO).sort(byUsefulness);
+  // Sorted, so the same set of products is the same cache entry.
+  return ids.length ? loadProducts(ids.sort()) : [];
 }
 
-const loadLandingProducts = cached(
-  async (slug: string): Promise<CatalogProductDTO[]> => {
-    const landing = productLandings.find((item) => item.slug === slug);
-    if (!landing) return [];
-    return loadMatching(landing.categories, (title) => matchesLanding(landing, title));
-  },
-  ["product-landing-v2"],
-  CACHE_OPTIONS
-);
+async function loadLandingProducts(slug: string): Promise<CatalogProductDTO[]> {
+  const landing = productLandings.find((item) => item.slug === slug);
+  if (!landing) return [];
+  return loadMatching(landing.categories, (title) => matchesLanding(landing, title));
+}
 
-const loadIndustrialCableProducts = cached(
-  async (slug: string): Promise<CatalogProductDTO[]> => {
-    const match = industrialCableMatch[slug];
-    if (!match) return [];
-    return loadMatching(["kabel-provod"], (title) => match.test(foldName(title)));
-  },
-  ["industrial-cable-products-v1"],
-  CACHE_OPTIONS
-);
-
-const loadVvgProducts = cached(
-  () => loadMatching(["kabel-provod"], (title) => vvgCableMatch.test(foldName(title))),
-  ["vvg-products-v1"],
-  CACHE_OPTIONS
-);
+async function loadIndustrialCableProducts(slug: string): Promise<CatalogProductDTO[]> {
+  const match = industrialCableMatch[slug];
+  if (!match) return [];
+  return loadMatching(["kabel-provod"], (title) => match.test(foldName(title)));
+}
 
 const loadCounts = cached(
   async (): Promise<Record<string, number>> => {
@@ -91,7 +95,9 @@ export const landingService = {
   industrialCableProducts: cache((slug: string) => loadIndustrialCableProducts(slug)),
 
   /** All ВВГ and АВВГ cables, for /kabeli-vvg-avvg. */
-  vvgProducts: cache(() => loadVvgProducts()),
+  vvgProducts: cache(() =>
+    loadMatching(["kabel-provod"], (title) => vvgCableMatch.test(foldName(title)))
+  ),
 
   /** Families with enough real products to have a page, with their item counts. */
   live: cache(async (): Promise<(ProductLanding & { count: number })[]> => {

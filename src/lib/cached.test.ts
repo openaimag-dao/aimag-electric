@@ -1,18 +1,32 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-// Runs the loader directly, as a background refresh does.
-vi.mock("next/cache", () => ({ unstable_cache: (load: unknown) => load }));
+const queryRaw = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: queryRaw } }));
+vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 
-import { cached } from "./cached";
+type Cached = typeof import("./cached").cached;
+let cached: Cached;
+
+/** Lets the version check before the load finish. */
+const tick = () => new Promise((r) => setTimeout(r, 5));
 
 const CONTEXT = Symbol.for("@vercel/request-context");
 const holder = globalThis as unknown as Record<symbol, unknown>;
 
 describe("cached", () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    // Runs the loader directly, as a background refresh does.
+    vi.doMock("next/cache", () => ({ unstable_cache: (load: unknown) => load }));
+    queryRaw.mockReset().mockResolvedValue([{ version: "1-1-0" }]);
+    ({ cached } = await import("./cached"));
+  });
+
   afterEach(() => {
     delete holder[CONTEXT];
+    vi.useRealTimers();
   });
 
   it("Vercel ждёт конца обновления, а не только ответа", async () => {
@@ -21,14 +35,15 @@ describe("cached", () => {
     let finish = (_: string) => {};
     const load = cached(() => new Promise<string>((r) => (finish = r)), ["k"], {});
     const result = load();
-    expect(waits).toHaveLength(1);
+    await tick();
+    expect(waits).toHaveLength(2); // the version, then the data
     let over = false;
-    void waits[0].then(() => (over = true));
+    void waits[1].then(() => (over = true));
     await new Promise((r) => setTimeout(r, 20));
     expect(over).toBe(false);
     finish("готово");
     expect(await result).toBe("готово");
-    await waits[0];
+    await waits[1];
     expect(over).toBe(true);
   });
 
@@ -37,11 +52,62 @@ describe("cached", () => {
     holder[CONTEXT] = { get: () => ({ waitUntil: (p: Promise<unknown>) => waits.push(p) }) };
     const load = cached(() => Promise.reject(new Error("нет базы")), ["k"], {});
     await expect(load()).rejects.toThrow("нет базы");
-    await expect(waits[0]).resolves.toBeUndefined();
+    await expect(waits[1]).resolves.toBeUndefined();
   });
 
   it("вне Vercel работает как обычно", async () => {
     expect(await cached(async (n: number) => n + 1, ["k"], {})(1)).toBe(2);
+  });
+
+  /** A cache that keeps values by key, like the real one. */
+  async function withStore(): Promise<Cached> {
+    const values = new Map<string, unknown>();
+    vi.resetModules();
+    vi.doMock("next/cache", () => ({
+      unstable_cache:
+        (load: (...a: unknown[]) => Promise<unknown>, key: string[]) =>
+        async (...args: unknown[]) => {
+          const k = JSON.stringify([key, args]);
+          // The version is asked again each time here: its 10 minutes are over.
+          if (key[0] === "catalog-version-v1") return load(...args);
+          if (!values.has(k)) values.set(k, await load(...args));
+          return values.get(k);
+        },
+    }));
+    return (await import("./cached")).cached;
+  }
+
+  it("пока каталог не менялся, база не читается; после изменения — один раз", async () => {
+    const cachedStore = await withStore();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const load = vi.fn(async (slug: string) => slug);
+    const read = cachedStore(load, ["k"], {});
+    await read("a");
+    vi.setSystemTime(Date.now() + 5 * 3600_000);
+    await read("a");
+    expect(load).toHaveBeenCalledTimes(1);
+    queryRaw.mockResolvedValue([{ version: "2-1-0" }]);
+    vi.setSystemTime(Date.now() + 3600_000);
+    await read("a");
+    await read("a");
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenLastCalledWith("a");
+  });
+
+  it("версию не удалось узнать — данные обновляются каждые 10 минут", async () => {
+    const cachedStore = await withStore();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-30T00:00:00Z"));
+    queryRaw.mockRejectedValue(new Error("нет прав"));
+    const load = vi.fn(async () => 1);
+    const read = cachedStore(load, ["k"], {});
+    await read();
+    vi.setSystemTime(new Date("2026-12-30T00:09:00Z"));
+    await read();
+    expect(load).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date("2026-12-30T00:11:00Z"));
+    await read();
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("у каждого кеша свой ключ, и все идут через cached", () => {
