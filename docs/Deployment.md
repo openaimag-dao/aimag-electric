@@ -39,6 +39,8 @@ docker compose exec web npx prisma migrate deploy
       (до неё лимиты считает каждый сервер отдельно, `/admin` об этом предупреждает).
 - [ ] Журнал импорта и защита от дублей: применена миграция
       `20261228100000_import_journal_and_form_submission`.
+- [ ] История цен и запрет цены ниже себестоимости: применена миграция
+      `20261229000000_price_history_and_costs` — см. [Pricing.md](./Pricing.md).
 - [ ] Резервные копии снимаются и восстанавливаются — см. [Backup.md](./Backup.md).
 - [ ] Turnstile: заданы оба ключа (без них — строгий лимит отправок и предупреждение в `/admin`).
 - [ ] `npm run accounts:check` не находит опубликованных паролей — см. [Security.md](./Security.md).

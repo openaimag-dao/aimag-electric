@@ -9,6 +9,9 @@ PostgreSQL + Prisma. Миграции — в `prisma/migrations`, схема —
 Продажи: `Quote`/`QuoteItem`. CRM: `Customer`, `Deal`, `Activity`. Аудит: `AuditLog`.
 Auth: `User`, `Account`, `Session`.
 
+Закупка и цены: `Supplier`, `SupplierPrice`, `MarginRule`, `VatRate`, `PriceApproval`,
+`PriceHistory`, `StockHistory` — см. [Pricing.md](./Pricing.md).
+
 ## Денежные значения
 
 Цены хранятся в **тиынах** (Int, ₸ ×100) для точности. Конвертация только через `src/lib/money.ts`.
