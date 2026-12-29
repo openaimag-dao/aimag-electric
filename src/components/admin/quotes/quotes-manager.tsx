@@ -38,6 +38,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { TableToolbar } from "@/components/admin/table-toolbar";
+import { useLowPrice } from "@/components/admin/prices/use-low-price";
 import { FormDialog } from "@/components/admin/form-dialog";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { QuoteStatusBadge, quoteStatusMeta } from "@/components/admin/quote-status-badge";
@@ -128,6 +129,7 @@ export function QuotesManager({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const lowPrice = useLowPrice();
   const [query, setQuery] = React.useState("");
   const [viewing, setViewing] = React.useState<QuoteListRow | undefined>();
   const [deleting, setDeleting] = React.useState<QuoteListRow | undefined>();
@@ -192,8 +194,11 @@ export function QuotesManager({
       priceTenge = n;
     }
     setSavingPrice(true);
-    const result = await updateQuoteItemPrice(itemId, priceTenge);
+    const result = await lowPrice.submit((reason) =>
+      updateQuoteItemPrice(itemId, priceTenge, reason)
+    );
     setSavingPrice(false);
+    if (!result || result.sentForApproval) return setEditingPriceId(null);
     if (!result.ok) {
       toast.error(result.error ?? "Не удалось изменить цену");
       return;
@@ -829,6 +834,7 @@ export function QuotesManager({
         description={deleting ? `Заявка от «${deleting.company}» будет удалена.` : ""}
         action={() => deleteQuote(deleting!.id)}
       />
+      {lowPrice.dialog}
     </div>
   );
 }

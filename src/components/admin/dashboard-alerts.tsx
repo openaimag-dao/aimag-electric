@@ -22,14 +22,17 @@ export function DashboardAlerts({
   quotesWaiting,
   notify,
   security,
+  approvalsPending,
 }: {
   quotesWaiting: number;
   notify: NotifyHealth;
   /** Ready-made sentences from lib/security/config-health.ts. */
   security: string[];
+  /** Prices below cost or the lowest margin, waiting for an administrator. */
+  approvalsPending: number;
 }) {
   const risk = notifyAtRisk(notify);
-  if (quotesWaiting === 0 && !risk && security.length === 0) return null;
+  if (quotesWaiting === 0 && !risk && security.length === 0 && approvalsPending === 0) return null;
 
   return (
     <div className="grid gap-3" role="region" aria-label="Требует внимания">
@@ -46,6 +49,17 @@ export function DashboardAlerts({
             <span className="block text-sm">
               Клиенты не получили КП. Открыть заявки и сменить статус →
             </span>
+          </span>
+        </Link>
+      )}
+      {approvalsPending > 0 && (
+        <Link
+          href="/admin/margin"
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 transition-colors hover:bg-amber-100"
+        >
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="font-semibold">
+            Низкие цены ждут решения администратора: {approvalsPending} →
           </span>
         </Link>
       )}

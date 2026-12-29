@@ -21,10 +21,15 @@ export function useAdminTableUrl() {
 
   const go = React.useCallback(
     (q: string, page: number) => {
-      const qs = adminTableQueryToParams({ q: q.trim(), page }).toString();
+      // Other parameters of the page (a tab, say) stay.
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("q");
+      params.delete("page");
+      adminTableQueryToParams({ q: q.trim(), page }).forEach((v, k) => params.set(k, v));
+      const qs = params.toString();
       router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [router, pathname]
+    [router, pathname, searchParams]
   );
 
   const [searchInput, setSearchInput] = React.useState(query.q);

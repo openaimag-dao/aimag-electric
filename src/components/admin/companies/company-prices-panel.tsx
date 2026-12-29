@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/admin/form-fields";
 import { createCompanyPrice, updateCompanyPrice, deleteCompanyPrice } from "@/server/actions/admin";
 import { formatTenge } from "@/lib/money";
+import { useLowPrice } from "@/components/admin/prices/use-low-price";
 
 export interface CompanyPriceRow {
   id: string;
@@ -31,6 +32,7 @@ export function CompanyPricesPanel({
   /** Products without a reference price yet for this company — candidates for "add price". */
   products: ProductOption[];
 }) {
+  const lowPrice = useLowPrice();
   const [prices, setPrices] = React.useState(initialPrices);
   const [selectedProductId, setSelectedProductId] = React.useState("");
   const [newPriceDraft, setNewPriceDraft] = React.useState("");
@@ -56,8 +58,11 @@ export function CompanyPricesPanel({
       return;
     }
     setAdding(true);
-    const result = await createCompanyPrice(companyId, selectedProductId, priceTenge);
+    const result = await lowPrice.submit((reason) =>
+      createCompanyPrice(companyId, selectedProductId, priceTenge, reason)
+    );
     setAdding(false);
+    if (!result || result.sentForApproval) return;
     if (!result.ok) {
       toast.error(result.error ?? "Не удалось добавить цену");
       return;
@@ -90,8 +95,11 @@ export function CompanyPricesPanel({
       return;
     }
     setSavingId(id);
-    const result = await updateCompanyPrice(id, companyId, priceTenge);
+    const result = await lowPrice.submit((reason) =>
+      updateCompanyPrice(id, companyId, priceTenge, reason)
+    );
     setSavingId(null);
+    if (!result || result.sentForApproval) return setEditingId(null);
     if (!result.ok) {
       toast.error(result.error ?? "Не удалось изменить цену");
       return;
@@ -115,6 +123,7 @@ export function CompanyPricesPanel({
 
   return (
     <div className="space-y-4">
+      {lowPrice.dialog}
       <div className="rounded-xl border border-border bg-card">
         {prices.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">

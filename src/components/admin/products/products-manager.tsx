@@ -195,6 +195,14 @@ export function ProductsManager({
     }
     const count = fieldsResult?.data?.count ?? priceResult?.data?.count ?? 0;
     toast.success(`Изменено товаров: ${count}`);
+    const skipped = priceResult?.data?.skipped ?? [];
+    if (skipped.length > 0) {
+      const more = skipped.length > 10 ? ` и ещё ${skipped.length - 10}` : "";
+      toast.warning(
+        `Цена не снижена — стала бы ниже допустимой: ${skipped.slice(0, 10).join(", ")}${more}`,
+        { duration: 20_000 }
+      );
+    }
     setSelected(new Set());
     setBulkCategoryId("");
     setBulkBrandId("");
