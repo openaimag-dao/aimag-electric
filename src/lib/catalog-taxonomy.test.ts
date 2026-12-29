@@ -184,3 +184,75 @@ describe("арматура СИП", () => {
     expect(classifyType(title, "armatura-sip").type).toBe(type);
   });
 });
+
+describe("names that used to be parsed wrongly", () => {
+  const type = (title: string, slug: string) => classifyType(title, slug).type;
+
+  it("does not read a duct, a gland or a tie as a cable", () => {
+    for (const title of [
+      "Кабель-канал 100х60",
+      "Кабельный канал перфорированный пластмас. 40х80х2000",
+      "Кабельный ввод М 25*1,5",
+      "Стяжка кабельная 3,6х200 UNIT (100)",
+    ])
+      expect(extractParams(title, "kabel-provod")).toEqual({});
+    expect(type("Кабель-канал 100х60", "kabel-provod")).toBe("Кабельный канал и лоток");
+    expect(type("Коробка распаячная TYCO, 67020", "kabel-provod")).toBe("Коробка распаячная");
+  });
+
+  it("counts the smaller neutral core and the wires of a pair", () => {
+    expect(extractParams("Кабель АВБбШв 3х35+1х16", "kabel-provod")).toMatchObject({
+      cores: 4,
+      crossSection: 35,
+    });
+    const pair = extractParams("Кабель связи МПМПЭ 1х2х1,2", "kabel-provod");
+    expect(pair.cores).toBe(2);
+    expect(pair.crossSection).toBeUndefined();
+  });
+
+  it("does not take ПВ1-6 for a 6 кВ wire, nor steel ПТПЖ for copper", () => {
+    expect(extractParams("Провод ПВ1-6", "kabel-provod")).toEqual({
+      cableMark: "ПВ1",
+      material: "Медь",
+    });
+    expect(extractParams("Кабель ПТПЖ 2х1,2", "kabel-provod").material).toBe("Сталь");
+  });
+
+  it("gives the higher side of a power transformer in every spelling", () => {
+    const kv = (title: string) => extractParams(title, "transformatory").voltage;
+    expect(kv("Трансформатор ТМГ 100/10/0,4кВ-У1, У/Ун-0")).toBe(10);
+    expect(kv("Трансформатор ТМГ 100/6-0,4кВ-У1, У/Ун-0")).toBe(6);
+    expect(kv("Трансформатор ТМГ 100/6(10)-0,4 У1, Д/Ун-11")).toBe(10);
+    expect(kv("Трансформатор ТМН-1600/35-10.5кВ, У1")).toBe(35);
+    expect(kv("Трансформатор тока ТЗЛМ-1-1 У2")).toBeUndefined();
+  });
+
+  it("reads no material or voltage out of a clamp's name", () => {
+    expect(extractParams("Зажим плашечный ПС-1-1", "izolyatory-armatura")).toEqual({});
+    expect(extractParams("Зажим заземляющий ЗПС-35-3В", "izolyatory-armatura")).toEqual({});
+    expect(extractParams("Изолятор стеклянный ПС-70Е 212W", "izolyatory-armatura").material).toBe(
+      "Стекло"
+    );
+  });
+
+  it("gives no section to a joint that fits a range", () => {
+    expect(extractParams("Муфта 3КНТп 10х70-120", "kabelnaya-armatura").crossSection).toBe(
+      undefined
+    );
+    expect(extractParams("Муфта 3КВТп 10х150х240-Б", "kabelnaya-armatura").crossSection).toBe(
+      undefined
+    );
+  });
+
+  it("does not read codes of switchgear as ratings", () => {
+    const k = (title: string) => extractParams(title, "kommutatsiya");
+    expect(k("Рубильник  ВР 32-37 В71250 400А на 2 напр (6 камер)")).toEqual({ ratedCurrent: 400 });
+    expect(k("Контакты дополнительные НО+НЗ GZ1AN11")).toEqual({});
+    expect(k("Катушка контактора 380В 4Р-25А")).toEqual({ coilVoltage: 380 });
+    expect(k("Контактор ANDELI CJX2-D95 AC 220V 1HO 1H3")).toEqual({
+      ratedCurrent: 95,
+      coilVoltage: 220,
+    });
+    expect(type("Штанга оперативная ШО-1,3 (до 1кВ)", "kommutatsiya")).toBe("Штанга оперативная");
+  });
+});

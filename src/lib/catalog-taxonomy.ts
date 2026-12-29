@@ -28,17 +28,20 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
   avtomaty: [
     {
       type: "Дифавтомат",
-      re: /(авт[а-я.]*\s*)?узо\s*ад|ад\s?1[24]|авдт|dz47le|wsb2le|блок узо|с узо|автомат узо|авт\.?\s*узо|авт[а-я.]*\s*выкл[а-я.]*\s*узо|rcbo|дифавтомат|pfl/,
+      re: /(авт[а-я.]*\s*)?узо\s*ад|ад\s?1[24]|авдт|dz47le|wsb2le|блок узо|с узо|автомат узо|авт\.?\s*узо|авт[а-я.]*\s*выкл[а-я.]*\s*узо|rcbo|vigi|дифавтомат|pfl/,
     },
     { type: "УЗО", re: /узо|вд\s?1|вд-|rcd|дифференциальн/ },
-    { type: "Автомат защиты двигателя", re: /двигат|ms-?\d|z-ms|gv2|пкм/ },
-    { type: "Воздушный автоматический выключатель", re: /воздушн|ва1[\s-]\d|aw-?45|выкатн/ },
-    { type: "Расцепитель и аксессуары", re: /расцепител|привод|шинк|аксессуар|контакт доп|тяга/ },
-    { type: "Устройство защиты и автоматики", re: /микропроцессор|устройство защиты|рс83/ },
+    { type: "Автомат защиты двигателя", re: /двигат|ms-?\d|z-ms|gv2|gz1e|пкм/ },
+    { type: "Воздушный автоматический выключатель", re: /воздушн|ва1[\s-]\d|[aа]w-?45|выкатн/ },
+    { type: "Расцепитель и аксессуары", re: /расцепител|привод|^шинк|аксессуар|контакт доп|тяга/ },
+    {
+      type: "Устройство защиты и автоматики",
+      re: /микропроцессор|устройство (релейной )?защиты|рс83/,
+    },
     { type: "Выключатель нагрузки", re: /выключатель нагрузки/ },
     {
       type: "Автоматический выключатель силовой",
-      re: /ва[\s-]?98|ва[\s-]?57|ва[\s-]?55|ва[\s-]?88|ва[\s-]?303|lzm|nzm|ва[\s-]?5[0-9]|а\s?37\d\d|ам1|adm3|в98|силов|литой/,
+      re: /ва[\s-]?98|ва[\s-]?57|ва[\s-]?55|ва[\s-]?88|ва[\s-]?303|lzm|nzm|ва[\s-]?5[0-9]|а\s?37\d\d|[аa][мm]1-|dp[xх]\s?\d|adm3|в98|силов|литой/,
     },
     {
       type: "Автоматический выключатель модульный",
@@ -46,12 +49,16 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
     },
   ],
   "kabel-provod": [
-    { type: "Витая пара (UTP, FTP)", re: /utp|ftp|ксвпп/ },
+    // Before the cables: «Кабель-канал 100х60» and «Кабельный ввод» are not cables.
+    { type: "Кабельный канал и лоток", re: /кабельный канал|короб(?!к)|лоток|кабель-канал|^труба/ },
+    { type: "Сальник / кабельный ввод", re: /^кабельный ввод|^сальник/ },
+    { type: "Витая пара (UTP, FTP)", re: /utp|ftp|ксвпп|netlan/ },
+    { type: "Кабель связи и слаботочный", re: /кабель связи|акустич|птпж/ },
     { type: "Провод самонесущий (СИП)", re: /сип/ },
     { type: "Кабель огнестойкий", re: /frls|frhf|fe180|огнестойк/ },
     { type: "Кабель контрольный", re: /квв|квб|кврг|контрольн/ },
     { type: "Кабель бронированный", re: /б[бш]ш|бшв|бббшв|асбл|сбл|ббшп|броне|бронир/ },
-    { type: "Кабель гибкий", re: /кабель\s+кг|\bкг[\s-]|кгн|гибк|рпш/ },
+    { type: "Кабель гибкий", re: /(^|\s)кг[\s-]|кгн|кгтп|кгвг|кпгс|(кабель|провод).*гибк|рпш/ },
     { type: "Провод автомобильный (ПГВА)", re: /пгва/ },
     { type: "Канат и трос", re: /^канат|^трос/ },
     { type: "Провод соединительный (ПВС, ШВВП)", re: /пвс|шввп|пугвв/ },
@@ -63,9 +70,8 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
       type: "Провод неизолированный (А, АС, М)",
       re: /провод\s+(ас|а|м)[\s-]?\d|неизолированн|^ас\s?\d/,
     },
-    { type: "Кабель нагревательный", re: /нагреват|пнсв/ },
+    { type: "Кабель нагревательный", re: /нагреват|греющ|пнсв/ },
     { type: "Кабель силовой", re: /^кабель|ввг|аввг|пвбб|апвб|n2xy|nym|кабель медный/ },
-    { type: "Кабельный канал и лоток", re: /кабельный канал|короб|лоток|кабель-канал|труба гофр/ },
     {
       type: "Кабельные конструкции",
       re: /полка кабельн|стойка кабельн|скоба|подвес|кабельное креплен/,
@@ -73,7 +79,7 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
     { type: "Вязка спиральная", re: /^вязк/ },
     { type: "Клемма и наконечник", re: /клемм|наконечн/ },
     { type: "Коробка распаячная", re: /коробк/ },
-    { type: "Стяжка и крепёж кабеля", re: /стяжк|хомут|кабельный ввод|сальник/ },
+    { type: "Стяжка и крепёж кабеля", re: /стяжк|хомут/ },
     { type: "Проволока", re: /проволок/ },
     { type: "Муфта кабельная", re: /муфт/ },
   ],
@@ -82,9 +88,12 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
       type: "Устройство АВР",
       re: /автоматического ввода|(^|[^а-я])авр([^а-я]|$)|^система автоматической комм/,
     },
+    // Parts named after the contactor they fit are not contactors.
+    { type: "Блокировки и аксессуары", re: /^катушка|^блокировк|^механи[а-я]* блокировк/ },
+    { type: "Автомат защиты двигателя", re: /автомат пуска двигат/ },
     {
       type: "Контактор / магнитный пускатель",
-      re: /пускател|контактор|cjx2|пмл|кми|пме|lc1|автомат пуска двигат|для км[нэ]/,
+      re: /пускател|контактор|cjx2|пмл|кми|пме|lc1/,
     },
     {
       type: "Выключатель-разъединитель / рубильник",
@@ -97,21 +106,31 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
     { type: "Разъединитель", re: /разъ?ед[еи]нител/ },
     { type: "Выключатель заземления", re: /выключатель заземлен/ },
     { type: "Выключатель вакуумный", re: /вакуумн|вв\/ае/ },
-    { type: "Выключатель нагрузки", re: /выключатель нагрузки|вна/ },
+    { type: "Выключатель нагрузки", re: /выключатель нагрузки|(^|[^а-я])вна/ },
     { type: "Переключатель кулачковый", re: /кулачков|lw26|lw112|переключатель/ },
     { type: "Кнопка и пост управления", re: /кнопк|кнопочн|пост упр|пку|xb2|хв2|xb-2|арвв/ },
     { type: "Реле", re: /реле/ },
-    { type: "Выключатель концевой", re: /концев|ме81|ms\d{3}/ },
+    { type: "Выключатель концевой", re: /концев|ме81/ },
+    { type: "Замок", re: /^ms\s?\d{3}/ },
     { type: "Привод", re: /привод/ },
+    { type: "Держатель и основание предохранителя", re: /^основани.*ппн/ },
     { type: "Контакты и блоки контактов", re: /контакт|доп конт/ },
     { type: "Шина медная гибкая (MD5)", re: /^md5/ },
     {
       type: "Блокировки и аксессуары",
-      re: /блокировк|вывод|присоедин|рукоятк|дугогасительн|^катушка/,
+      re: /блокировк|вывод|присоедин|рукоятк|дугогасительн/,
     },
-    { type: "Штанга и оснастка", re: /штанг/ },
+    { type: "Штанга оперативная", re: /штанг/ },
   ],
   "izolyatory-armatura": [
+    // Goods that only mention an insulator, a clamp or DIN in the name.
+    { type: "Выключатель нагрузки", re: /^выключатель нагрузки/ },
+    { type: "Талреп и крепёж", re: /^талреп/ },
+    { type: "Шина", re: /^шина/ },
+    { type: "Коробка", re: /^коробка/ },
+    { type: "Контактный бокс", re: /^контактный бокс/ },
+    { type: "Реле", re: /^основание для реле/ },
+    { type: "Колпачок / СИЗ", re: /^колпач/ },
     {
       type: "Изолятор подвесной",
       re: /изолятор[а-я]*\s.*(пс|псд|пф|пс-|подвесн)|^изолятор[а-я]* п[сф]/,
@@ -120,7 +139,6 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
     { type: "Изолятор опорный", re: /опорн|ио[\s-]|оф[п]?[\s-]|zj-|иос/ },
     { type: "Изолятор шинный", re: /sm-?\d|sm\d|шинн|din|ts-/ },
     { type: "Разрядник / ОПН", re: /разрядник|опн|ограничитель/ },
-    { type: "Контактный бокс", re: /контактный бокс/ },
     { type: "Наконечник", re: /наконечн/ },
     { type: "Изолятор", re: /изолятор/ },
     { type: "Зажим", re: /зажим|сжим|плашечн|соас|а2а|а4а/ },
@@ -132,29 +150,34 @@ export const TYPE_RULES: Record<string, TypeRule[]> = {
     { type: "Гаситель вибрации, ролик", re: /гасител|ролик/ },
     { type: "Узел крепления", re: /узел|крепление/ },
     { type: "Штанга оперативная", re: /штанг/ },
-    { type: "Талреп и крепёж", re: /талреп|болт|гайк/ },
+    { type: "Талреп и крепёж", re: /болт|гайк/ },
   ],
   transformatory: [
+    { type: "Трансформаторная подстанция (КТП)", re: /ктп|подстанц/ },
     {
       type: "Трансформатор тока",
       re: /трансф[а-я.]*\s*тока|т-0[,.]66|тол-|тшп|тшл|тло|тпол|тпл|тзлм|тфзм|тта/,
     },
     { type: "Трансформатор специальный", re: /прогрев|ж\/д|тмто|омж/ },
     { type: "Трансформатор понижающий / разделительный", re: /осм|bk-|понижающ|разделит|ящик/ },
-    { type: "Трансформатор напряжения", re: /трансформатор[а-я]* напряж|нами|знол|нол|ном|омп/ },
-    { type: "Трансформатор силовой масляный", re: /тм[гзфн]?[\s-]*\d|тдн|масл/ },
+    { type: "Трансформатор напряжения", re: /трансформатор[а-я]* напряж|нами|знол|нол|ном/ },
+    { type: "Трансформатор силовой масляный", re: /тм[гзфн]?[\s-]*\d|тдн|омп|масл/ },
     { type: "Трансформатор силовой сухой", re: /тсл|тсз|сух/ },
-    { type: "Трансформаторная подстанция (КТП)", re: /ктп|подстанц/ },
   ],
   "kabelnaya-armatura": [
-    { type: "Муфта концевая", re: /муфт[а-я]* конц|конц[а-я]* муфт|пкв|пкн|пк\w*тп|квт/ },
+    // Couplings that do not join cables: pipe, duct and rope ones.
+    { type: OTHER_TYPE, re: /муфта (пп|асбест|натяжн)/ },
+    { type: "Муфта концевая", re: /муфт[а-я]* конц|конц[а-я]* муфт|пкв|пкн|пк\w*тп|квтп/ },
     { type: "Муфта соединительная", re: /муфт[а-я]* соед|ст[пн]|сттп|муфта/ },
-    { type: "Термоусадочная трубка", re: /термоусад|тут|drs|термоусаж/ },
-    { type: "Наконечник", re: /наконечн|тмл|тм-|тм\s|та\s|sc-|нши|гильз/ },
+    { type: "Термоусадочная трубка", re: /термоусад|тут|ттш|drs|термоусаж/ },
+    {
+      type: "Наконечник",
+      re: /наконечн|тмл|тм-|тм\s|(^|[^а-я])та[\s-]|sc-|нши|гильз|о[кн][а-я]*ватель е\s?\d/,
+    },
     { type: "Сальник / кабельный ввод", re: /сальник|кабельный ввод|оконцеват|pg-/ },
     { type: "Гофротруба / металлорукав", re: /гофр|металлорукав|мет\.?\s?рукав|труба/ },
     { type: "Кабельный канал", re: /канал|короб/ },
-    { type: "Маркировка", re: /маркиров|бирк|держатель klm/ },
+    { type: "Маркировка", re: /маркиров|бирк|держатель klm|^кассета/ },
     { type: "Хомут и стяжка", re: /хомут|стяжк|полоска пряжка|липучка|скреп[ак]/ },
     { type: "Втулка", re: /втулк/ },
     { type: "Клемма", re: /клемм/ },
@@ -195,6 +218,7 @@ export const REFINE_RULES: Record<string, TypeRule[]> = {
       type: "Краски, кисти, клей, пена",
       re: /^краск|^кист|^эмаль|^грунтовк|^растворител|^разбавител|^отвердител|^клей|^пена/,
     },
+    { type: "Рулетка", re: /^лента (метрическ|измерительн)/ },
     { type: "Лента и изолента", re: /^лента|^изолент/ },
   ],
   zashchita: [
@@ -411,6 +435,8 @@ function currentRatio(t: string): string | undefined {
 /** Cable/wire mark as written after "Кабель"/"Провод": "ВВГнг(А)-LS" → mark "ВВГ", execution "нг(А)-LS". */
 export function parseCableMark(title: string): { mark: string; execution: string | null } | null {
   const m = title
+    .replace(/КВВГ\s+Э/, "КВВГЭ")
+    .replace(/NETLAN\s+/i, "")
     .replace(
       /^(кабель|провод)\s+((силовой|контрольный|медный|гибкий|бронированный|самонесущий)\s+)*/i,
       ""
@@ -420,7 +446,7 @@ export function parseCableMark(title: string): { mark: string; execution: string
     );
   if (!m) return null;
   const raw = m[1].replace(/\s+/g, "");
-  if ((raw.match(/[А-ЯЁA-Z]/g) ?? []).length < 2 || /^\d/.test(raw)) return null;
+  if ((raw.match(/[А-ЯЁA-Z]/g) ?? []).length < 2 || /^(\d|PVC)/.test(raw)) return null;
   const upper = raw.toUpperCase();
   let execution: string | null = null;
   if (/FRHF/.test(upper)) execution = "нг-FRHF";
@@ -432,6 +458,7 @@ export function parseCableMark(title: string): { mark: string; execution: string
     .replace(/нг.*$/i, "")
     .replace(/\(.*$/, "")
     .replace(/-(LS|FRLS|HF|FRHF).*$/i, "")
+    .replace(/^(ПВ\d)-\d+$/, "$1")
     .replace(/-?\d+$/, (d) => (/^СИП|^ПВ/i.test(raw) ? d : ""));
   if (mark.length < 2) return null;
   return { mark: mark.replace(/^сип/i, "СИП").replace(/(?<=[А-Я])-(?=\d)/, "-"), execution };
@@ -446,6 +473,7 @@ export function parseCableMark(title: string): { mark: string; execution: string
 export function materialFromMark(mark: string): string | null {
   const m = mark.toUpperCase();
   if (/^АС(-|$)/.test(m)) return "Сталеалюминий";
+  if (/^(ПНСВ|ПТПЖ)/.test(m)) return "Сталь";
   if (/^СИП|^А[А-Я]/.test(m)) return "Алюминий";
   if (/^(А|М)(-|$)/.test(m)) return m.startsWith("А") ? "Алюминий" : "Медь";
   if (/^[БВГКНППРШ][А-Я]/.test(m) || /^(NYM|N2XY|NYY)/.test(m)) return "Медь";
@@ -457,25 +485,38 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
   const t = title.replace(/ё/g, "е");
   const p: ExtractedParams = {};
 
-  const kv = t.match(/(\d+(?:[.,]\d+)?)\s*к[ВB](?![АAаaтТ])/i);
+  const kv = t.match(/(\d+(?:[.,]\d+)?)\s*к[ВB](?![АAаaтТ]|\.?\s*мм)/i);
   if (kv) p.voltage = num(kv[1]);
 
+  // «100х60» of a duct and «3,6х200» of a cable tie are sizes, not cores × section.
+  if (categorySlug === "kabel-provod" && /канал|короб|лоток|ввод|стяжк|хомут|^труба/i.test(t))
+    return p;
   if (categorySlug === "kabel-provod" && /^(кабель|провод)|^[А-ЯA-Z]{2,}[\s\d]/i.test(t)) {
     const mark = parseCableMark(t);
-    if (mark && !/канал|короб|ввод/i.test(t)) {
+    if (mark) {
       p.cableMark = mark.mark;
       if (mark.execution) p.execution = mark.execution;
       const mat = materialFromMark(mark.mark);
       if (mat) p.material = mat;
     }
     const cs = t.match(/(\d{1,2})\s*[×xх*]\s*(\d+(?:[.,]\d+)?)/i);
-    if (cs) {
+    // «4x2xAWG24» and «1х2х1,2» are pairs × 2 × wire diameter in mm, not a section.
+    const pairs = t.match(/(\d{1,2})\s*[×xх*]\s*2\s*[×xх*]\s*(?:\d|AWG)/i);
+    if (pairs) p.cores = Number(pairs[1]) * 2;
+    else if (cs) {
       p.cores = Number(cs[1]);
-      p.crossSection = num(cs[2]);
+      // ПТПЖ is also sized by the wire diameter.
+      if (!/^ПТПЖ/.test(p.cableMark ?? "")) p.crossSection = num(cs[2]);
+      // «3х16+1х10» has four cores.
+      const extra = t
+        .slice(cs.index! + cs[0].length)
+        .match(/^\s*[а-я]{0,2}\s*\+\s*(\d)\s*[×xх*]\s*\d/i);
+      if (extra) p.cores += Number(extra[1]);
     }
     if (p.voltage === undefined) {
       const tail = t.match(/-\s?(0[,.]66|1|6|10|35)\s*(кв)?\s*$/i);
-      if (tail && p.cableMark) p.voltage = num(tail[1]);
+      // «ПВ1-6» is a section of 6 мм², not 6 кВ.
+      if (tail && p.cableMark && !/^ПВ\d?$/.test(p.cableMark)) p.voltage = num(tail[1]);
     }
     return p;
   }
@@ -483,8 +524,12 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
   if (categorySlug === "avtomaty" && /микропроцессор|устройство защиты|расцепител/i.test(t))
     return {};
   if (categorySlug === "avtomaty" || categorySlug === "kommutatsiya") {
-    const curve = t.match(/(?:^|[\s(,-])([BCDСВ])\s?(\d{1,3})(?![\d.,]|\s*к?[AА])/);
-    const amps = [...t.matchAll(/(\d+(?:[.,]\d+)?)\s*[AАaа](?![a-zа-яр])/g)].map((m) => num(m[1]));
+    const curve = t.match(
+      /(?:^|[\s(,-])([BCDСВ])\s?(?!98)(\d{1,3})(?![\d.,L]|\s*к?[AА](?!C(?!\/)))/
+    );
+    const amps = [...t.matchAll(/(\d+(?:[.,]\d+)?)\s*[AАaа](?=C\/DC|(?![A-Za-zА-Яа-я]))/g)].map(
+      (m) => num(m[1])
+    );
     const ampsFromIh = t.match(/I[hпn]\s*-?\s*(\d+)\s*[AА]/i);
     if (curve) {
       p.curve = curve[1].replace("С", "C").replace("В", "B");
@@ -494,7 +539,7 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
     else if (ampsFromIh) p.ratedCurrent = Number(ampsFromIh[1]);
     const poles = t.match(/(?:^|[\s(,.])([1-4])\s?[PРрpпП](?![a-zа-я])/);
     if (poles) p.poles = Number(poles[1]);
-    const ka = t.match(/(\d+(?:[.,]\d+)?)\s*к[AА]/i);
+    const ka = t.match(/(\d+(?:[.,]\d+)?)\s*к[AА](?![A-Za-zА-Яа-я])/i);
     if (ka) p.breakingCapacity = num(ka[1]);
     const ma = t.match(/(\d+)\s*м[AА]/i);
     if (ma) p.leakageCurrent = Number(ma[1]);
@@ -502,26 +547,38 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
       const coil = t.match(
         /(?:AC|DC|~|=)?\s*(12|24|36|48|110|127|220|230|380|400)\s*[VВB](?![a-zа-я])/i
       );
-      if (coil && /пускат|контактор|реле|cjx|пмл|кми/i.test(t)) p.coilVoltage = Number(coil[1]);
+      if (coil && /пускат|контактор|катушк|реле|cjx|пмл|кми/i.test(t) && !/ел-11/i.test(t))
+        p.coilVoltage = Number(coil[1]);
     }
+    // «D50» in «LC2 D50» and «С11» in «YOM С11-20А» are sizes: only breakers have a curve.
+    if (categorySlug === "kommutatsiya") delete p.curve;
+    // A coil or an interlock is named after the contactors it fits; a series has no one current.
+    const part = /^(катушк|блокировк|механи[а-я]* блокировк)/i.test(t);
+    if (part) delete p.poles;
+    if (part || /от\s*\d+\s*[AА]?\s*(по|до)\s*\d/i.test(t)) delete p.ratedCurrent;
     delete p.voltage;
     return p;
   }
 
   if (categorySlug === "transformatory") {
     const kva =
-      t.match(/(?:ТМ[ГЗФ]?|ТСЛ|ТСЗ|ТМЗ)[\s-]*(\d+)\s*\//i) ?? t.match(/(\d+)\s*кВ[АA](?!р)/i);
-    if (kva) p.power = Number(kva[1]);
-    const hv =
-      t.match(/\/\s*(\d+)\s*\(\s*(\d+)\s*\)/) ??
-      t.match(/(?:ТОЛ|ТПОЛ|ТЗЛМ|ТФЗМ|НАМИ|ЗНОЛ|НОЛ)[\s-]*(\d+)/i);
-    if (hv) p.voltage = Number(hv[2] ?? hv[1]);
+      t.match(/(?:ТМ[ГЗФН]?|ТСЛ|ТСЗ|ТМЗ)[\s-]*(\d+)\s*\//i) ?? t.match(/(\d+)\s*кВ[АA](?!р)/i);
+    // «25–2500 кВА» is a series: no one power.
+    if (kva && !/\d\s*(?:[–—-]|до)\s*\d+\s*кВ[АA]/i.test(t)) p.power = Number(kva[1]);
+    // The higher side, in every spelling: «100/6(10)-0,4», «250/10(6)», «100/10/0,4кВ», «1600/35-10.5кВ».
+    const dual = t.match(/\/\s*(\d+)\s*\(\s*(\d+)\s*\)/);
+    const sides = t.match(/ТМ[ГЗФН]?[\s-]*\d+\s*\/\s*(\d+)\s*[-/]\s*\d/i);
+    const hv = sides ?? t.match(/(?:ТОЛ|ТПОЛ|ТФЗМ|НАМИ|ЗНОЛ|НОЛ)[\s-]*(\d+)/i);
+    if (dual) p.voltage = Math.max(Number(dual[1]), Number(dual[2]));
+    else if (hv) p.voltage = Number(hv[1]);
     else if (/Т-0[,.]66|ТТА-0[,.]66|ТШП\s*0[,.]66/i.test(t)) p.voltage = 0.66;
     if (/тока|^Т[ОПЛ]/i.test(t)) p.currentRatio = currentRatio(t);
     return p;
   }
 
   if (categorySlug === "izolyatory-armatura") {
+    // The «ПС» of «Зажим ПС-1-1» is a clamp, not a glass insulator.
+    if (!/^(проходной |опорный )?изолятор|разрядник|опн|ограничитель/i.test(t)) return p;
     if (p.voltage === undefined) {
       const cls = t.match(/(?:ШФ|ШС|ИОС|ИПУ|РВО|ПС|ОФП|ИО)[\s-]*(\d+)/i);
       if (cls && [6, 10, 20, 35, 110].includes(Number(cls[1]))) p.voltage = Number(cls[1]);
@@ -533,7 +590,8 @@ export function extractParams(title: string, rawCategorySlug: string): Extracted
   }
 
   if (categorySlug === "kabelnaya-armatura") {
-    const cs = t.match(/(\d)\s*[×xх*]\s*(\d+(?:[.,]\d+)?)/i);
+    // «10х70-120» is the range a joint fits, not one section.
+    const cs = t.match(/(?<!\d)([1-5])\s*[×xх*]\s*(\d+(?:[.,]\d+)?)(?![\d.,]|\s*[-/хx×*]\s*\d)/i);
     if (cs && /муфт/i.test(t)) p.crossSection = num(cs[2]);
     const dash = t.match(/(?:ПКВ|КВТп|СТп|ПКНТп|ЗПКВТО|КВТ|СТП)\w*\s*[(-]?\s*(\d+)[-хx×]/i);
     if (dash && p.voltage === undefined && [1, 6, 10, 20, 35].includes(Number(dash[1])))
