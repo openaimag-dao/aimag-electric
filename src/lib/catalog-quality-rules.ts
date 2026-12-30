@@ -1,4 +1,4 @@
-import { materialFromMark, parseCableMark } from "@/lib/catalog-taxonomy";
+import { extractParams, materialFromMark, parseCableMark } from "@/lib/catalog-taxonomy";
 
 /**
  * Catalog data-quality rules. Pure: used by scripts/check-catalog.ts (CSV
@@ -79,22 +79,24 @@ export function checkProduct(p: QualityInput, brandDirectory?: Set<string>): Qua
     });
   }
   if (isCable) {
-    const cs = p.title.match(/(\d{1,2})\s*[×xх*]\s*(\d+(?:[.,]\d+)?)/i);
-    if (cs) {
-      const cores = Number(cs[1]);
-      const section = Number(cs[2].replace(",", "."));
-      if (p.cores != null && p.cores !== cores) {
-        issues.push({
-          rule: "title-cores",
-          message: `В названии ${cores} жил, в поле «Количество жил» — ${p.cores}`,
-        });
-      }
-      if (p.crossSection != null && Math.abs(p.crossSection - section) > 1e-6) {
-        issues.push({
-          rule: "title-section",
-          message: `В названии ${section} мм², в поле «Сечение» — ${p.crossSection}`,
-        });
-      }
+    // Read by the same rules that fill the fields: «3х35+1х16» has four cores,
+    // and the size of a cable duct is not a cross-section.
+    const named = extractParams(p.title, p.categorySlug);
+    if (p.cores != null && named.cores != null && p.cores !== named.cores) {
+      issues.push({
+        rule: "title-cores",
+        message: `В названии ${named.cores} жил, в поле «Количество жил» — ${p.cores}`,
+      });
+    }
+    if (
+      p.crossSection != null &&
+      named.crossSection != null &&
+      Math.abs(p.crossSection - named.crossSection) > 1e-6
+    ) {
+      issues.push({
+        rule: "title-section",
+        message: `В названии ${named.crossSection} мм², в поле «Сечение» — ${p.crossSection}`,
+      });
     }
   }
   if (p.brand && MIXED_SCRIPT.test(p.brand)) {
