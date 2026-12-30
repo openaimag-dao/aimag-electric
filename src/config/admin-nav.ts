@@ -23,6 +23,7 @@ import {
   Percent,
   LineChart,
   CalendarClock,
+  Activity,
 } from "lucide-react";
 
 export interface AdminNavItem {
@@ -56,5 +57,6 @@ export const adminNav: AdminNavItem[] = [
   { label: "CRM: сделки", href: "/admin/crm/deals", icon: KanbanSquare },
   { label: "Импорт", href: "/admin/import", icon: Upload },
   { label: "Поиск и качество", href: "/admin/search", icon: SearchCheck },
+  { label: "Контроль качества", href: "/admin/quality", icon: Activity },
   { label: "Журнал действий", href: "/admin/audit-log", icon: History },
 ];
