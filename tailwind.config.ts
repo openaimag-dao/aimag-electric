@@ -70,8 +70,14 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-tenge)", "var(--font-sans)", "system-ui", "sans-serif"],
+        display: [
+          "var(--font-tenge)",
+          "var(--font-display)",
+          "var(--font-sans)",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: ["var(--font-mono)", "monospace"],
       },
       borderRadius: {

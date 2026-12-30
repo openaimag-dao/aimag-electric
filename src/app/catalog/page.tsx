@@ -89,7 +89,7 @@ export default async function CatalogPage({ searchParams }: PageProps) {
     catalogService.query(filters),
     catalogService.facets(filters),
     catalogService.loadCategories(),
-    catalogService.count(),
+    homeService.productCount(),
     landingService.live(),
     showSectionTiles ? homeService.categoryCards() : Promise.resolve([]),
   ]);

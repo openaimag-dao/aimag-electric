@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Geist_Mono, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -26,6 +27,18 @@ const sans = Inter({
   display: "swap",
 });
 
+// Only the "₸" of Inter (1 KB, SIL Open Font License). Google keeps that sign in
+// the "latin-ext" files, so every price on a page cost 100 KB of fonts.
+const tenge = localFont({
+  src: "./fonts/inter-tenge.woff2",
+  weight: "100 900",
+  variable: "--font-tenge",
+  display: "swap",
+  // A fallback face would take over all other characters.
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+20B8" }],
+});
+
 const display = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
@@ -39,6 +52,8 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+  // Small secondary labels: not worth delaying the main photo.
+  preload: false,
 });
 
 // JetBrains Mono lacks Ә Ғ Қ Ң Ұ Һ; globals.css switches to this one on Kazakh pages.
@@ -113,7 +128,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html
       lang={locale}
-      className={`${sans.variable} ${display.variable} ${mono.variable} ${monoKk.variable}`}
+      className={`${sans.variable} ${tenge.variable} ${display.variable} ${mono.variable} ${monoKk.variable}`}
     >
       <body className="flex min-h-screen flex-col font-sans">
         <script
