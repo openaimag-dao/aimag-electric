@@ -361,8 +361,4 @@ export const catalogService = {
       layout,
     };
   },
-
-  async count(): Promise<number> {
-    return productRepository.countPublished();
-  },
 };

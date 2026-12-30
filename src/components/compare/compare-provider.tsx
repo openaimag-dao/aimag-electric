@@ -42,7 +42,9 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
   const hydrated = React.useRef(false);
 
   React.useEffect(() => {
-    setIds(readStorage());
+    // An empty store keeps the same array, so the page isn't drawn a second time.
+    const stored = readStorage();
+    if (stored.length > 0) setIds(stored);
     hydrated.current = true;
   }, []);
 

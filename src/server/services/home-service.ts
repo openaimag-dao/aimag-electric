@@ -74,15 +74,19 @@ const loadPopular = cached(
   { tags: [CACHE_TAGS.products] }
 );
 
+const loadProductCount = cached(
+  (): Promise<number> => productRepository.countPublished(),
+  ["published-count-v1"],
+  { tags: [CACHE_TAGS.products] }
+);
+
 export const homeService = {
   categoryCards: cache(loadCategoryCards),
   navCategories: cache(loadNavCategories),
   brands: cache(loadBrands),
   popularProducts: cache((limit = 8) => loadPopular(limit)),
   // Real published-product count for the hero's catalog-size stat — not a
-  // hardcoded marketing number. Deliberately uncached (unstable_cache here
-  // produced a stale/wrong count in production — a cheap COUNT query doesn't
-  // need the persistence, and catalogService.count() proves the same query
-  // is fast enough to run per-request): same pattern as that function.
-  productCount: cache((): Promise<number> => productRepository.countPublished()),
+  // hardcoded marketing number. The catalog version in cached() renews it
+  // after any product change, so the home page needs no database query.
+  productCount: cache(loadProductCount),
 };

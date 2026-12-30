@@ -40,7 +40,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = React.useState(false);
 
   React.useEffect(() => {
-    setItems(readStorage());
+    // An empty store keeps the same array, so the page isn't drawn a second time.
+    const stored = readStorage();
+    if (stored.length > 0) setItems(stored);
     setHydrated(true);
   }, []);
 

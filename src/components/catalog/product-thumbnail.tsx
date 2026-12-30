@@ -44,6 +44,7 @@ export function ProductThumbnail({
           className="object-contain p-2"
           sizes="(max-width: 768px) 50vw, 300px"
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           onError={() => setFailedUrl(imageUrl)}
           unoptimized={isPreOptimizedImage(imageUrl)}
         />
