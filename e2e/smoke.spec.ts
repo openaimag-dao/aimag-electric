@@ -328,7 +328,8 @@ test.describe("Публичные страницы", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/blog/avtomaticheskie-vyklyuchateli-b-c-d");
     const title = await page.getByRole("heading", { level: 1 }).innerText();
-    expect((await page.title()).match(/AIMAG ELECTRIC/g)).toHaveLength(1);
+    // Too long for a search result with the shop name added.
+    expect(await page.title()).toBe(title);
     const articleData = await page.locator('script[type="application/ld+json"]').allTextContents();
     const article = articleData
       .map((text) => JSON.parse(text))

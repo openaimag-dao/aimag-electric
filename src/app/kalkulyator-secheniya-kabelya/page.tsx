@@ -10,13 +10,14 @@ import { ContentBlocks } from "@/components/common/content-blocks";
 import { CableCalculator } from "@/components/tools/cable-calculator";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import type { ArticleBlock } from "@/config/articles";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const TITLE = "Калькулятор сечения кабеля по нагрузке — расчёт онлайн";
 const DESCRIPTION =
   "Рассчитайте сечение кабеля ВВГ или АВВГ по мощности или току нагрузки: однофазная и трёхфазная сеть, медь и алюминий. Ориентировочный расчёт со ссылкой на нужный кабель в каталоге.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: pageTitle(TITLE),
   description: DESCRIPTION,
   alternates: { canonical: "/kalkulyator-secheniya-kabelya" },
   openGraph: {

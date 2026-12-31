@@ -6,6 +6,7 @@ import { translatedAlternates } from "@/i18n/config";
 import { defaultOgImages } from "@/lib/og-image";
 import { catalogService, landingService } from "@/server/services";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
+import { pageTitle } from "@/lib/product-seo-title";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ const DESCRIPTION =
   "Изоляторы и зажимы ВЛ, разрядники и ОПН, трансформаторы ТОЛ и ТМГ, РС83, контакторы CJX2, автоматы ВА98: позиции каталога и расшифровка марок.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: pageTitle(TITLE),
   description: DESCRIPTION,
   alternates: translatedAlternates("/produkciya", "ru"),
   openGraph: {

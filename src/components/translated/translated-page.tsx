@@ -16,6 +16,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { catalogPrice } from "@/lib/starting-price";
 import { defaultOgImages } from "@/lib/og-image";
 import { catalogService, landingService } from "@/server/services";
+import { pageTitle } from "@/lib/product-seo-title";
 
 export interface TranslatedPageProps {
   params: Promise<{ slug: string[] }>;
@@ -43,7 +44,7 @@ export async function translatedPageMetadata(
   const page = await findPage(locale, (await params).slug.join("/"));
   if (!page) return { title: ui.notFoundTitle };
   return {
-    title: page.title,
+    title: pageTitle(page.title),
     description: page.description,
     alternates: translatedAlternates(page.path, locale),
     openGraph: {

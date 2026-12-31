@@ -16,13 +16,14 @@ import { QuoteDialog } from "@/components/common/quote-dialog";
 import type { CatalogProduct } from "@/types/catalog";
 import type { ArticleBlock } from "@/config/articles";
 import { sipCurrentRows } from "@/config/wire-tables";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const TITLE = "Провод СИП-2, СИП-3, СИП-4 — цена за метр, Шымкент";
 const DESCRIPTION =
   "Провод (кабель) СИП-2, СИП-3, СИП-4 для воздушных линий 0,4–20 кВ и арматура: цены за метр, таблица допустимых токов. Шымкент, доставка по Казахстану.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: pageTitle(TITLE),
   description: DESCRIPTION,
   alternates: translatedAlternates("/kabeli-sip", "ru"),
   openGraph: {

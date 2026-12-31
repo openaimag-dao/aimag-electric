@@ -16,13 +16,14 @@ import { ProductCard } from "@/components/catalog/product-card";
 import { Badge } from "@/components/ui/badge";
 import { QuoteDialog } from "@/components/common/quote-dialog";
 import type { ArticleBlock } from "@/config/articles";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const TITLE = "Кабель ВВГ и АВВГ — цена за метр, купить в Шымкенте";
 const DESCRIPTION =
   "Силовой кабель ВВГ, ВВГнг(А), ВВГнг-LS и АВВГ: цены за метр по сечениям, допустимый ток, разница между марками. Шымкент, доставка по Казахстану.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: pageTitle(TITLE),
   description: DESCRIPTION,
   alternates: translatedAlternates("/kabeli-vvg-avvg", "ru"),
   openGraph: {

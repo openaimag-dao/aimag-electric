@@ -13,12 +13,13 @@ import { translations } from "@/config/translations";
 import { localePath, translatedAlternates, type TranslatedLocale } from "@/i18n/config";
 import { defaultOgImages } from "@/lib/og-image";
 import { homeService } from "@/server/services";
+import { pageTitle } from "@/lib/product-seo-title";
 
 export function translatedHomeMetadata(locale: TranslatedLocale): Metadata {
   const { ui, ogLocale } = translations[locale];
   const { title, description } = ui.homepage;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: translatedAlternates("/", locale),
     openGraph: {

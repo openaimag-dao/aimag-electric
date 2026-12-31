@@ -6,10 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { articles } from "@/config/articles";
 import { blogTopics } from "@/config/blog-topics";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
+import { pageTitle } from "@/lib/product-seo-title";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
-  title: "Выбор кабеля, оборудования и электромонтажа — блог AIMAG",
+  title: pageTitle("Выбор кабеля, оборудования и электромонтажа — блог AIMAG"),
   description:
     "Руководства по закупке СИП, ВВГнг, промышленных кабелей, муфт, изоляторов, трансформаторов и КТП. Подготовка заявки на поставку и электромонтаж в Казахстане.",
 };
