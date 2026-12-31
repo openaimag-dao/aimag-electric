@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
+import { pageTitle } from "@/lib/product-seo-title";
 import { siteConfig } from "@/config/site";
 import { translations } from "@/config/translations";
 import { localePath, translatedAlternates, type TranslatedLocale } from "@/i18n/config";
@@ -12,7 +13,7 @@ export function translatedFamiliesMetadata(locale: TranslatedLocale): Metadata {
   const { ui, ogLocale } = translations[locale];
   const { title, description } = ui.families;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: translatedAlternates("/produkciya", locale),
     openGraph: {

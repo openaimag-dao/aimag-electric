@@ -10,6 +10,7 @@ import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
+import { pageTitle } from "@/lib/product-seo-title";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { content } = findPage((await params).slug);
   const path = `/promyshlennye-kabeli/${content.slug}`;
   return {
-    title: content.title,
+    title: pageTitle(content.title),
     description: content.description,
     alternates: { canonical: path },
     openGraph: {

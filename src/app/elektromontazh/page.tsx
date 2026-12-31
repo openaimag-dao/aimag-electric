@@ -7,11 +7,12 @@ import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const path = "/elektromontazh";
 
 export const metadata: Metadata = {
-  title: "Электромонтажные работы под ключ в Шымкенте и по Казахстану",
+  title: pageTitle("Электромонтажные работы под ключ в Шымкенте и по Казахстану"),
   description:
     "AIMAG ELECTRIC принимает заявки на электромонтажные работы под ключ в Шымкенте и по всему Казахстану: силовые линии, щиты, освещение, заземление. Обсудим состав работ, сроки и стоимость.",
   alternates: translatedAlternates("/elektromontazh", "ru"),

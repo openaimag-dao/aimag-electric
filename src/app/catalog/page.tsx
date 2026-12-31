@@ -27,6 +27,7 @@ import { sortCategories } from "@/lib/category-order";
 import { mergedCategorySlugs } from "@/config/category-merges";
 import { searchParamsToFilters } from "@/lib/catalog-url";
 import { catalogSeo } from "@/lib/catalog-seo";
+import { pageTitle } from "@/lib/product-seo-title";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -65,7 +66,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const { canonical, robots } = catalogSeo(filters, Boolean(category));
 
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical },
     robots,

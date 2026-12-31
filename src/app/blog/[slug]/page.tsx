@@ -15,6 +15,7 @@ import { findBlogTopic } from "@/config/blog-topics";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { buildHowToJsonLd } from "@/lib/howto-jsonld";
 import { landingService } from "@/server/services";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const relatedCatalog: Record<string, { href: string; label: string }> = {
   "kak-vybrat-sechenie-kabelya": {
@@ -76,7 +77,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const article = findArticle(slug);
   if (!article) return {};
   return {
-    title: article.title,
+    title: pageTitle(article.title),
     description: article.excerpt,
     alternates: { canonical: `/blog/${article.slug}` },
     openGraph: {

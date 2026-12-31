@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SEO_TITLE, productSeoTitle, brandSuffix } from "./product-seo-title";
+import { categorySeo } from "@/config/category-seo";
+import { industrialCablePages } from "@/config/industrial-cable-pages";
+import { MAX_SEO_TITLE, pageTitle, productSeoTitle, brandSuffix } from "./product-seo-title";
 
 describe("productSeoTitle", () => {
   it("keeps city, price intent and shop name for short names", () => {
@@ -27,5 +29,23 @@ describe("brandSuffix", () => {
     expect(brandSuffix("Изолятор ИПУ-10", "Без бренда")).toBe("");
     expect(brandSuffix("Изолятор ИПУ-10", null)).toBe("");
     expect(brandSuffix("автомат iek ва47-29", "IEK")).toBe("");
+  });
+});
+
+describe("pageTitle", () => {
+  it("leaves the shop name to the layout only when the whole title fits", () => {
+    const fits = "т".repeat(MAX_SEO_TITLE - " · AIMAG ELECTRIC".length);
+    expect(pageTitle(fits)).toBe(fits);
+    expect(pageTitle(`${fits}т`)).toEqual({ absolute: `${fits}т` });
+  });
+});
+
+describe("titles of sections and cable pages", () => {
+  it("fit into a search result", () => {
+    const titles = [
+      ...Object.values(categorySeo).map((section) => section.metaTitle),
+      ...industrialCablePages.map((page) => page.title),
+    ];
+    expect(titles.filter((title) => title.length > MAX_SEO_TITLE)).toEqual([]);
   });
 });

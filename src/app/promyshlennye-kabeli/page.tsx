@@ -7,12 +7,13 @@ import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { buildFaqJsonLd } from "@/lib/faq-jsonld";
+import { pageTitle } from "@/lib/product-seo-title";
 
 const title = "Промышленные кабели — АСБл, КВВГ, КГ, силовые и бронированные";
 const description =
   "Выберите марку и сечение промышленного кабеля для запроса цены в Казахстане: АСБл-10, АПвБШв, ВВГнг(А)-LS, АВВГ, ВБШв, АВБШв, АВБбШв, ВБбШв, КВВГ и КГ.";
 export const metadata: Metadata = {
-  title,
+  title: pageTitle(title),
   description,
   alternates: { canonical: "/promyshlennye-kabeli" },
   openGraph: {

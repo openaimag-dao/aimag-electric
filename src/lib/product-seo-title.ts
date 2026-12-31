@@ -4,6 +4,16 @@ import { siteConfig } from "@/config/site";
 export const MAX_SEO_TITLE = 65;
 
 /**
+ * <title> of any other page. The root layout adds " · AIMAG ELECTRIC"; a title
+ * that would be cut because of it goes without the shop name.
+ */
+export function pageTitle(title: string): string | { absolute: string } {
+  return title.length + ` · ${siteConfig.name}`.length <= MAX_SEO_TITLE
+    ? title
+    : { absolute: title };
+}
+
+/**
  * <title> of a product page. City + "цена" match how buyers search («купить ВВГ
  * 3х1,5 Шымкент цена»), but catalog names are often long, so the suffix shrinks
  * until the whole title fits — the model name always stays complete and first.

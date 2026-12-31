@@ -8,6 +8,7 @@ import Link from "next/link";
 import { focusGroups } from "@/config/focus-groups";
 import { SeoBreadcrumbs } from "@/components/common/seo-breadcrumbs";
 import { QuoteDialog } from "@/components/common/quote-dialog";
+import { pageTitle } from "@/lib/product-seo-title";
 
 interface PageProps {
   params: Promise<{ city: string }>;
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = `Доставляем кабель, провод, изоляторы и электротехническую продукцию в ${city.nameIn} транспортными компаниями со склада в Шымкенте. Цена, сроки и документы — по заявке.`;
   const path = `/dostavka/${city.slug}`;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: path },
     openGraph: {
