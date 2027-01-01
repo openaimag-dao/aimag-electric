@@ -160,6 +160,96 @@ export function scheduledCheck(
   };
 }
 
+/* ---------- UptimeRobot ---------- */
+
+export interface UptimeMonitor {
+  name: string;
+  /** 0 paused, 1 not checked yet, 2 up, 8 seems down, 9 down. */
+  state: number;
+  /** ISO time of the last answer; null = no answer recorded yet. */
+  lastAnswerAt: string | null;
+  createdAt: string;
+  /** Percent over 30 days, or since the monitor was created. */
+  ratio: number | null;
+  /** Outages of the last 30 days, newest first. */
+  outages: { startedAt: string; minutes: number; code: string | null }[];
+}
+
+const MONITOR_STATE: Record<number, string> = {
+  0: "проверка остановлена",
+  1: "ещё не проверялся",
+  2: "работает",
+  8: "похоже, не отвечает",
+  9: "не отвечает",
+};
+/** Every 5 minutes; half an hour of silence means that nobody checks. */
+const MONITOR_SILENCE_HOURS = 0.5;
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("ru-RU", {
+    timeZone: "Asia/Almaty",
+    day: "numeric",
+    month: "long",
+  });
+
+export function uptimeCheck(monitors: UptimeMonitor[] | null, now: Date): QualityCheck {
+  const base = {
+    id: "uptime",
+    title: "Доступность сайта",
+    source: "UptimeRobot, проверка снаружи каждые 5 минут",
+    owner: "Разработчик" as const,
+    links: [{ label: "UptimeRobot", href: "https://dashboard.uptimerobot.com/monitors" }],
+  };
+  if (!monitors || monitors.length === 0) {
+    return {
+      ...base,
+      status: "unknown",
+      value: [
+        monitors ? "В UptimeRobot нет проверок сайта" : "UptimeRobot не ответил или не принял ключ",
+      ],
+      checkedAt: null,
+    };
+  }
+  const silent = (m: UptimeMonitor) =>
+    !m.lastAnswerAt || hoursBetween(m.lastAnswerAt, now) > MONITOR_SILENCE_HOURS;
+  const down = monitors.some((m) => m.state === 8 || m.state === 9);
+  const unproven = monitors.filter((m) => m.state === 2 && silent(m));
+  const outages = monitors
+    .flatMap((m) => m.outages.map((outage) => ({ ...outage, name: m.name })))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const [last] = outages;
+
+  const value = monitors.map((m) => {
+    const month = hoursBetween(m.createdAt, now) >= 30 * 24;
+    const share =
+      m.ratio === null
+        ? ""
+        : `, ${m.ratio.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}% времени ${month ? "за 30 дней" : `с ${day(m.createdAt)}`}`;
+    return `${m.name}: ${MONITOR_STATE[m.state] ?? "состояние неизвестно"}${share}`;
+  });
+  value.push(
+    last
+      ? `Сбоев: ${outages.length}. Последний ${day(last.startedAt)}, ${last.name}, ${count(last.minutes, "минута", "минуты", "минут")}${last.code ? `, код ${last.code}` : ""}`
+      : "Сбоев не было"
+  );
+  if (!down && unproven.length > 0)
+    value.push(`Нет свежих ответов: ${unproven.map((m) => m.name).join(", ")}`);
+
+  const answers = monitors.flatMap((m) => m.lastAnswerAt ?? []).sort();
+  return {
+    ...base,
+    status: down
+      ? "fail"
+      : answers.length === 0
+        ? "unknown"
+        : unproven.length > 0 || monitors.some((m) => m.state !== 2)
+          ? "warn"
+          : "ok",
+    value,
+    checkedAt: answers.at(-1) ?? null,
+  };
+}
+
 /* ---------- The site itself ---------- */
 
 export function securityCheck(

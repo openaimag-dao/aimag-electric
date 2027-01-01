@@ -16,11 +16,13 @@ import {
   responseCheck,
   scheduledCheck,
   securityCheck,
+  uptimeCheck,
   type CatalogFacts,
   type ImportFacts,
   type OrderFacts,
   type PageTiming,
   type QualityCheck,
+  type UptimeMonitor,
   type WorkflowJob,
   type WorkflowRun,
 } from "@/lib/admin/quality-control";
@@ -51,14 +53,24 @@ async function attempt<T>(name: string, load: () => Promise<T>): Promise<T | nul
 
 /* ---------- GitHub ---------- */
 
-/** Anonymous GitHub answers 60 requests an hour per address: reuse an answer for a while. */
-const GITHUB_MEMO_MS = 5 * 60_000;
+/**
+ * Anonymous GitHub answers 60 requests an hour per address, free UptimeRobot
+ * 10 a minute: reuse an answer for a while.
+ */
+const MEMO_MS = 5 * 60_000;
 const memo = new Map<string, { until: number; data: Promise<unknown> }>();
 
-function github<T>(path: string, token?: string): Promise<T> {
-  const known = memo.get(path);
+function remembered<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const known = memo.get(key);
   if (known && known.until > Date.now()) return known.data as Promise<T>;
-  const data = (async () => {
+  const data = load();
+  memo.set(key, { until: Date.now() + MEMO_MS, data });
+  data.catch(() => memo.delete(key));
+  return data;
+}
+
+function github<T>(path: string, token?: string): Promise<T> {
+  return remembered(path, async () => {
     const res = await fetch(`https://api.github.com/repos/${path}`, {
       headers: {
         Accept: "application/vnd.github+json",
@@ -69,10 +81,7 @@ function github<T>(path: string, token?: string): Promise<T> {
     });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     return (await res.json()) as T;
-  })();
-  memo.set(path, { until: Date.now() + GITHUB_MEMO_MS, data });
-  data.catch(() => memo.delete(path));
-  return data;
+  });
 }
 
 interface RunsAnswer {
@@ -250,6 +259,79 @@ const failedLogins = (now: Date) =>
     },
   });
 
+/* ---------- UptimeRobot ---------- */
+
+interface MonitorsAnswer {
+  stat: string;
+  /** Minutes the account is ahead of UTC, "+300". */
+  timezone?: string;
+  monitors?: {
+    friendly_name: string;
+    url: string;
+    status: number;
+    create_datetime: number;
+    custom_uptime_ratio?: string;
+    /** type 1 = down */
+    logs?: {
+      type: number;
+      datetime: number;
+      duration: number;
+      reason?: { code?: string | number };
+    }[];
+    response_times?: { datetime: number }[];
+  }[];
+}
+
+const isoTime = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+async function uptimeMonitors(key: string): Promise<UptimeMonitor[]> {
+  const answer = await remembered("uptimerobot", async () => {
+    const res = await fetch("https://api.uptimerobot.com/v2/getMonitors", {
+      method: "POST",
+      body: new URLSearchParams({
+        api_key: key,
+        format: "json",
+        custom_uptime_ratios: "30",
+        logs: "1",
+        logs_limit: "50",
+        response_times: "1",
+        response_times_limit: "1",
+        timezone: "1",
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = res.ok ? ((await res.json()) as MonitorsAnswer) : null;
+    // The status only: the answer to a wrong key may repeat it.
+    if (data?.stat !== "ok") throw new Error(`UptimeRobot answered ${res.status}`);
+    return data;
+  });
+  const site = new URL(siteConfig.url).hostname.replace(/^www\./, "");
+  const monthAgo = new Date(Date.now() - 30 * DAY).toISOString();
+  // Creation and log times come in the account's time zone, answers in UTC.
+  const ahead = (Number(answer.timezone) || 0) * 60;
+  return (answer.monitors ?? [])
+    .filter((m) => URL.parse(m.url)?.hostname.replace(/^www\./, "") === site)
+    .map((m) => {
+      const ratio = Number.parseFloat(m.custom_uptime_ratio ?? "");
+      const answeredAt = m.response_times?.[0]?.datetime;
+      return {
+        name: m.friendly_name,
+        state: m.status,
+        createdAt: isoTime(m.create_datetime - ahead),
+        lastAnswerAt: answeredAt ? isoTime(answeredAt) : null,
+        ratio: Number.isFinite(ratio) ? ratio : null,
+        outages: (m.logs ?? [])
+          .filter((log) => log.type === 1 && isoTime(log.datetime - ahead) >= monthAgo)
+          .map((log) => ({
+            startedAt: isoTime(log.datetime - ahead),
+            minutes: Math.max(1, Math.round(log.duration / 60)),
+            code: log.reason?.code ? String(log.reason.code) : null,
+          })),
+      };
+    });
+}
+
 /* ---------- The site ---------- */
 
 async function pageTimings(): Promise<PageTiming[]> {
@@ -278,23 +360,36 @@ export async function qualityChecks(): Promise<QualityCheck[]> {
   const outside = <T>(name: string, load: () => Promise<T>) =>
     live ? attempt(name, load) : Promise.resolve(null);
   const backupToken = process.env.BACKUP_STATUS_TOKEN;
+  const uptimeKey = process.env.UPTIMEROBOT_API_KEY;
   // Alone and first, or it would measure the queue of the queries below.
   const database = await attempt("database", databaseFacts);
-  const [ci, uptime, indexnow, backups, pages, catalog, imports, orders, logins, health] =
-    await Promise.all([
-      outside("ci", lastCi),
-      outside("uptime", () => runs(REPO, "uptime.yml", "per_page=20")),
-      outside("indexnow", () => runs(REPO, "indexnow.yml", "per_page=20")),
-      backupToken
-        ? outside("backup", () => runs(BACKUP_REPO, "backup.yml", "per_page=20", backupToken))
-        : null,
-      outside("pages", pageTimings),
-      attempt("catalog", catalogFacts),
-      attempt("import", () => importFacts(now)),
-      attempt("orders", () => orderFacts(now)),
-      attempt("logins", () => failedLogins(now)),
-      Promise.all([sharedRateLimitReady(), importService.tablesReady(), pricingTablesReady()]),
-    ]);
+  const [
+    ci,
+    uptimeRuns,
+    monitors,
+    indexnow,
+    backups,
+    pages,
+    catalog,
+    imports,
+    orders,
+    logins,
+    health,
+  ] = await Promise.all([
+    outside("ci", lastCi),
+    uptimeKey ? null : outside("uptime", () => runs(REPO, "uptime.yml", "per_page=20")),
+    uptimeKey ? outside("uptimerobot", () => uptimeMonitors(uptimeKey)) : null,
+    outside("indexnow", () => runs(REPO, "indexnow.yml", "per_page=20")),
+    backupToken
+      ? outside("backup", () => runs(BACKUP_REPO, "backup.yml", "per_page=20", backupToken))
+      : null,
+    outside("pages", pageTimings),
+    attempt("catalog", catalogFacts),
+    attempt("import", () => importFacts(now)),
+    attempt("orders", () => orderFacts(now)),
+    attempt("logins", () => failedLogins(now)),
+    Promise.all([sharedRateLimitReady(), importService.tablesReady(), pricingTablesReady()]),
+  ]);
 
   const deployed = process.env.VERCEL_GIT_COMMIT_SHA;
   const [webVitals, oneC] = NOT_MEASURED;
@@ -322,17 +417,19 @@ export async function qualityChecks(): Promise<QualityCheck[]> {
         ? "GitHub не ответил или не принял ключ"
         : "Сайту не дан ключ для чтения aimag-backups"
     ),
-    scheduledCheck(
-      {
-        id: "uptime",
-        title: "Доступность сайта",
-        source: "GitHub Actions, проверка снаружи",
-        owner: "Разработчик",
-      },
-      uptime,
-      2,
-      now
-    ),
+    uptimeKey
+      ? uptimeCheck(monitors, now)
+      : scheduledCheck(
+          {
+            id: "uptime",
+            title: "Доступность сайта",
+            source: "GitHub Actions, проверка снаружи",
+            owner: "Разработчик",
+          },
+          uptimeRuns,
+          2,
+          now
+        ),
     responseCheck(pages, now),
     webVitals,
     catalogCheck(catalog, now),
