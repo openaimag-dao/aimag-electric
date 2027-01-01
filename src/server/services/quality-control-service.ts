@@ -17,6 +17,7 @@ import {
   scheduledCheck,
   securityCheck,
   uptimeCheck,
+  webVitalsCheck,
   type CatalogFacts,
   type ImportFacts,
   type OrderFacts,
@@ -36,6 +37,7 @@ import { securityHealth } from "@/lib/security/config-health";
 import { sharedRateLimitReady } from "@/lib/security/shared-rate-limit";
 import { importService } from "@/server/services/import-service";
 import { pricingTablesReady } from "@/server/services/price-history";
+import { VITALS_DAYS, webVitalsService } from "@/server/services/web-vitals-service";
 
 const REPO = "openaimag-dao/aimag-electric";
 const BACKUP_REPO = "openaimag-dao/aimag-backups";
@@ -374,6 +376,7 @@ export async function qualityChecks(): Promise<QualityCheck[]> {
     imports,
     orders,
     logins,
+    vitals,
     health,
   ] = await Promise.all([
     outside("ci", lastCi),
@@ -388,11 +391,12 @@ export async function qualityChecks(): Promise<QualityCheck[]> {
     attempt("import", () => importFacts(now)),
     attempt("orders", () => orderFacts(now)),
     attempt("logins", () => failedLogins(now)),
+    attempt("web-vitals", webVitalsService.lastWeeks),
     Promise.all([sharedRateLimitReady(), importService.tablesReady(), pricingTablesReady()]),
   ]);
 
   const deployed = process.env.VERCEL_GIT_COMMIT_SHA;
-  const [webVitals, oneC] = NOT_MEASURED;
+  const [oneC] = NOT_MEASURED;
   return [
     securityCheck(securityHealth(process.env, ...health), logins, now),
     ciCheck(
@@ -431,7 +435,7 @@ export async function qualityChecks(): Promise<QualityCheck[]> {
           now
         ),
     responseCheck(pages, now),
-    webVitals,
+    webVitalsCheck(vitals, VITALS_DAYS, now),
     catalogCheck(catalog, now),
     importCheck(imports),
     orderCheck(orders, now),

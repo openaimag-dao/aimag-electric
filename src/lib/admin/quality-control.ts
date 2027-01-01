@@ -1,4 +1,5 @@
 import { securityWarnings, type SecurityHealth } from "@/lib/security/config-health";
+import { PAGE_GROUPS, summarize, VITALS, type Vital, type VitalCount } from "@/lib/web-vitals";
 import { notifyAtRisk, type NotifyHealth } from "@/lib/notify/health";
 
 /**
@@ -475,18 +476,90 @@ export function responseCheck(pages: PageTiming[] | null, now: Date): QualityChe
   };
 }
 
-/** Rows nobody measures yet. They stay visible so that the gap is not forgotten. */
-export const NOT_MEASURED: QualityCheck[] = [
-  {
+/* ---------- Real visits ---------- */
+
+/** Fewer visits say more about one slow phone than about the site. */
+const ENOUGH_VISITS = 50;
+
+const seconds = (ms: number) =>
+  `${(ms / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} с`;
+const VITAL_TEXT: Record<Vital, (p75: number) => string> = {
+  LCP: (v) => `главное на экране за ${seconds(v)}`,
+  INP: (v) => `ответ на нажатие ${Math.round(v)} мс`,
+  CLS: (v) => `сдвиг ${(v / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })}`,
+  TTFB: (v) => `ответ сервера ${seconds(v)}`,
+};
+const JUDGED = ["LCP", "INP", "CLS"] as const;
+
+export function webVitalsCheck(
+  data: { rows: VitalCount[]; lastDay: string | null } | null,
+  days: number,
+  now: Date
+): QualityCheck {
+  const base = {
     id: "web-vitals",
     title: "Скорость у посетителей",
-    status: "unknown",
-    value: ["Core Web Vitals не собираются"],
-    checkedAt: null,
-    source: "Источника пока нет",
-    owner: "Разработчик",
+    source: `Браузеры посетителей за ${days} дней, три визита из четырёх не медленнее`,
+    owner: "Разработчик" as const,
     links: [],
-  },
+  };
+  if (!data || !data.lastDay) {
+    return {
+      ...base,
+      status: "unknown",
+      value: [data ? "Замеров ещё нет" : "Не удалось прочитать замеры"],
+      checkedAt: null,
+    };
+  }
+  const value: string[] = [];
+  let judged = 0;
+  let slow = false;
+  for (const [device, label] of [
+    ["phone", "Телефоны"],
+    ["desktop", "Компьютеры"],
+  ]) {
+    const rows = data.rows.filter((r) => r.device === device);
+    const visits = Math.max(0, ...JUDGED.map((m) => summarize(rows, m)?.visits ?? 0));
+    const parts = ([...JUDGED, "TTFB"] as const).flatMap((metric) => {
+      const sum = summarize(rows, metric);
+      if (!sum || sum.visits < ENOUGH_VISITS) return [];
+      if (metric !== "TTFB") {
+        judged++;
+        if (sum.p75 > VITALS[metric].good) slow = true;
+      }
+      return VITAL_TEXT[metric](sum.p75);
+    });
+    value.push(
+      `${label}, ${count(visits, "визит", "визита", "визитов")}: ${parts.join(", ") || "мало данных для вывода"}`
+    );
+  }
+  const slowPages = Object.entries(PAGE_GROUPS)
+    .flatMap(([page, label]) => {
+      const sum = summarize(
+        data.rows.filter((r) => r.page === page && r.device === "phone"),
+        "LCP"
+      );
+      return sum && sum.visits >= ENOUGH_VISITS && sum.p75 > VITALS.LCP.good
+        ? [{ label, p75: sum.p75 }]
+        : [];
+    })
+    .sort((a, b) => b.p75 - a.p75);
+  if (slowPages.length > 0)
+    value.push(
+      `Медленно на телефоне: ${slowPages.map((p) => `${p.label} ${seconds(p.p75)}`).join(", ")}`
+    );
+  const stopped = hoursBetween(data.lastDay, now) > 4 * 24;
+  if (stopped) value.push(`Новых замеров нет с ${day(data.lastDay)}`);
+  return {
+    ...base,
+    status: slow || slowPages.length > 0 || stopped ? "warn" : judged > 0 ? "ok" : "unknown",
+    value,
+    checkedAt: now.toISOString(),
+  };
+}
+
+/** Rows nobody measures yet. They stay visible so that the gap is not forgotten. */
+export const NOT_MEASURED: QualityCheck[] = [
   {
     id: "one-c",
     title: "Интеграция с 1С",
