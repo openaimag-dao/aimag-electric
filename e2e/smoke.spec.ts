@@ -328,8 +328,9 @@ test.describe("Публичные страницы", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/blog/avtomaticheskie-vyklyuchateli-b-c-d");
     const title = await page.getByRole("heading", { level: 1 }).innerText();
-    // Too long for a search result with the shop name added.
-    expect(await page.title()).toBe(title);
+    // A long heading has a shorter title, so that search results show all of it.
+    expect((await page.title()).length).toBeLessThanOrEqual(65);
+    expect(title.length).toBeGreaterThan(65);
     const articleData = await page.locator('script[type="application/ld+json"]').allTextContents();
     const article = articleData
       .map((text) => JSON.parse(text))

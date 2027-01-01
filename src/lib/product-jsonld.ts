@@ -16,6 +16,9 @@ export function productImageUrls(images: string[]): string[] {
   });
 }
 
+/** Units of goods cut for the order, which cannot be returned. */
+const SOLD_BY_LENGTH = new Set(["м", "м.", "метр", "пог.м", "км"]);
+
 /** ISO date ~90 days out — see the priceValidUntil comment below for why. */
 function priceValidUntilDate(): string {
   const d = new Date();
@@ -98,6 +101,19 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
                   },
                   availability,
                   areaServed: { "@type": "Country", name: "Казахстан" },
+                  // As on /vozvrat: 14 days, except cable cut to length.
+                  ...(SOLD_BY_LENGTH.has(product.unit.trim().toLowerCase())
+                    ? {}
+                    : {
+                        hasMerchantReturnPolicy: {
+                          "@type": "MerchantReturnPolicy",
+                          applicableCountry: "KZ",
+                          returnPolicyCategory:
+                            "https://schema.org/MerchantReturnFiniteReturnWindow",
+                          merchantReturnDays: 14,
+                          merchantReturnLink: `${siteConfig.url}/vozvrat`,
+                        },
+                      }),
                   seller: {
                     "@type": "Organization",
                     "@id": ORGANIZATION_ID,

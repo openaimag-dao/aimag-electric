@@ -93,6 +93,15 @@ export const productRepository = {
   },
 
   /** slug + updatedAt + primary image — the sitemap's one query for every published product's own URL entry. */
+  async repeatedTitles(): Promise<string[]> {
+    const rows = await prisma.product.groupBy({
+      by: ["title"],
+      where: { published: true },
+      having: { title: { _count: { gt: 1 } } },
+    });
+    return rows.map((row) => row.title);
+  },
+
   allSlugs() {
     return prisma.product.findMany({
       where: { published: true },

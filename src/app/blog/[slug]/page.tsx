@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const article = findArticle(slug);
   if (!article) return {};
   return {
-    title: pageTitle(article.title),
+    title: pageTitle(article.seoTitle ?? article.title),
     description: article.excerpt,
     alternates: { canonical: `/blog/${article.slug}` },
     openGraph: {

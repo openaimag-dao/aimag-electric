@@ -41,7 +41,16 @@ const loadCategoryPool = cache(
   )
 );
 
+/** Names that more than one published product has. */
+const loadRepeatedTitles = cached(
+  () => productRepository.repeatedTitles(),
+  ["product-repeated-titles-v1"],
+  CACHE_OPTIONS
+);
+
 export const productService = {
+  repeatedTitles: cache(loadRepeatedTitles),
+
   getBySlug: cache(async (slug: string) => withExamplePhoto(await loadProduct(slug))),
 
   async allSlugs(): Promise<string[]> {

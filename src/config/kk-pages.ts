@@ -1,5 +1,6 @@
 import { kkEquipmentPages } from "@/config/kk-equipment-pages";
 import { kkFeaturedPages } from "@/config/kk-product-pages";
+import { kkPanelPages } from "@/config/kk-panel-pages";
 import type { TranslatedPage } from "@/config/translated-page";
 import { sipCurrentRows } from "@/config/wire-tables";
 
@@ -391,4 +392,8 @@ export const kkMainPages: TranslatedPage[] = [
 ];
 
 /** One page per product family, i.e. per entry of `productLandings`. */
-export const kkProductPages: TranslatedPage[] = [...kkFeaturedPages, ...kkEquipmentPages];
+export const kkProductPages: TranslatedPage[] = [
+  ...kkFeaturedPages,
+  ...kkEquipmentPages,
+  ...kkPanelPages,
+];

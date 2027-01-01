@@ -1,5 +1,6 @@
 import { h2, list, note, ORDER, p, table } from "@/config/en-blocks";
 import { enEquipmentPages } from "@/config/en-equipment-pages";
+import { enPanelPages } from "@/config/en-panel-pages";
 import { enLinePages } from "@/config/en-line-pages";
 import type { TranslatedPage } from "@/config/translated-page";
 import { sipCurrentRows } from "@/config/wire-tables";
@@ -337,4 +338,8 @@ export const enMainPages: TranslatedPage[] = [
 ];
 
 /** One page per product family, i.e. per entry of `productLandings`. */
-export const enProductPages: TranslatedPage[] = [...enLinePages, ...enEquipmentPages];
+export const enProductPages: TranslatedPage[] = [
+  ...enLinePages,
+  ...enEquipmentPages,
+  ...enPanelPages,
+];

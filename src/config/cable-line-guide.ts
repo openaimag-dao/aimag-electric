@@ -3,6 +3,7 @@ import type { Article } from "@/config/articles";
 export const cableLineGuide: Article = {
   slug: "komplektaciya-bronirovannoy-kabelnoy-linii",
   title: "Комплектация бронированной кабельной линии: кабель, муфты и монтаж",
+  seoTitle: "Бронированная кабельная линия: кабель, муфты и монтаж",
   excerpt:
     "Как подготовить спецификацию для расчёта кабельной линии в Казахстане: метраж по участкам, муфты, наконечники, доставка и электромонтаж под ключ.",
   category: "Выбор и закупка",

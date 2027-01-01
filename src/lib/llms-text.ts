@@ -19,7 +19,7 @@ const line = ({ href, name, count, note }: Entry) => {
 /** Text of /llms.txt — a short, factual map of the site for AI assistants. */
 export function buildLlmsText(data: {
   focus: FocusGroup[];
-  landings: { slug: string; name: string; count: number; note: string }[];
+  landings: { slug: string; name: string; count: number; note?: string }[];
   categories: { slug: string; title: string; count?: number }[];
 }): string {
   const { contacts } = siteConfig;

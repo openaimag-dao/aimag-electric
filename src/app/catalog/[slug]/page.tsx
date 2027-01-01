@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import { brandSuffix, productSeoTitle } from "@/lib/product-seo-title";
+import { brandSuffix, productSeoDescription, productSeoTitle } from "@/lib/product-seo-title";
 import { brandLabel } from "@/lib/brand-label";
 import { siteConfig } from "@/config/site";
 import { defaultOgImages } from "@/lib/og-image";
@@ -52,13 +52,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await productService.getBySlug(slug);
   if (!product) return { title: "Товар не найден" };
 
-  const priceText =
-    product.price !== null ? `от ${formatTenge(product.price)} с НДС` : "цена по запросу";
-  const title = productSeoTitle(searchName(product.title));
-  const brand = brandSuffix(product.title, product.manufacturer);
-  const description = `${product.title}${brand}. ${priceText.charAt(0).toUpperCase()}${priceText.slice(1)}, ${availabilityLabels[
-    product.availability
-  ].toLowerCase()}. Склад в Шымкенте, доставка по Казахстану. Артикул ${product.sku}. Запросите КП онлайн.`;
+  const name = searchName(product.title);
+  // Two items with one name would be the same line in search results.
+  const sameName = (await productService.repeatedTitles()).includes(product.title);
+  const title = productSeoTitle(sameName ? `${name}, арт. ${product.sku}` : name);
+  const description = productSeoDescription({
+    name: `${product.title}${brandSuffix(product.title, product.manufacturer)}`,
+    price: product.price !== null ? `От ${formatTenge(product.price)} с НДС` : "Цена по запросу",
+    availability: availabilityLabels[product.availability].toLowerCase(),
+    sku: product.sku,
+  });
   const url = `${siteConfig.url}/catalog/${product.slug}`;
   const images = productImageUrls(product.images);
 

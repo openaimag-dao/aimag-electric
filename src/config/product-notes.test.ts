@@ -61,4 +61,10 @@ describe("hasDoubtfulSpecs", () => {
   ])("keeps the parameters of %s", (title, category) => {
     expect(hasDoubtfulSpecs(title, category)).toBe(false);
   });
+
+  it("does not say that a breaker with an RCD lacks overload protection", () => {
+    for (const title of ["Автомат WSB2LE-32 c УЗО 10А", "Авт УЗО АД12  2п 32А"])
+      expect(productNote(title, "avtomaty")).toContain("перегрузке и коротком замыкании");
+    expect(productNote("УЗО ВД63 2Р 16А 30мА", "avtomaty")).toContain("ставят автомат");
+  });
 });

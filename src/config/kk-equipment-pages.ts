@@ -4,10 +4,10 @@ import { asWireRows } from "@/config/wire-tables";
 
 /** More Kazakh product-family pages; see kk-product-pages.ts for the rules. */
 
-const ORDER = "Өтінімде не көрсету керек";
-const READ = "Таңбаны қалай оқу керек";
+export const ORDER = "Өтінімде не көрсету керек";
+export const READ = "Таңбаны қалай оқу керек";
 
-const cta = (subject: string, ...fields: string[]) => ({
+export const cta = (subject: string, ...fields: string[]) => ({
   title: "Бағасы мен мерзімін білу керек пе?",
   text: "Тауарлар тізімін немесе спецификацияны жіберіңіз — менеджер коммерциялық ұсыныс дайындайды.",
   message: [`${subject} керек.`, ...fields, "Саны", "Жеткізу қаласы"]
