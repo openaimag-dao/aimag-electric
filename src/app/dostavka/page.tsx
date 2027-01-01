@@ -7,7 +7,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
   alternates: translatedAlternates("/dostavka", "ru"),
-  title: "Доставка",
+  title: "Доставка электротехники по Казахстану",
   description:
     "Доставка электротехнической продукции по всему Казахстану транспортными компаниями. Отгрузка со склада в Шымкенте, самовывоз по договорённости.",
 };

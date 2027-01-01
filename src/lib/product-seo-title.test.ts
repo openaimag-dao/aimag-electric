@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { articles } from "@/config/articles";
 import { categorySeo } from "@/config/category-seo";
 import { industrialCablePages } from "@/config/industrial-cable-pages";
-import { MAX_SEO_TITLE, pageTitle, productSeoTitle, brandSuffix } from "./product-seo-title";
+import {
+  MAX_SEO_DESCRIPTION,
+  MAX_SEO_TITLE,
+  pageTitle,
+  productSeoDescription,
+  productSeoTitle,
+  brandSuffix,
+} from "./product-seo-title";
 
 describe("productSeoTitle", () => {
   it("keeps city, price intent and shop name for short names", () => {
@@ -40,12 +48,37 @@ describe("pageTitle", () => {
   });
 });
 
-describe("titles of sections and cable pages", () => {
+describe("titles of sections, cable pages and articles", () => {
   it("fit into a search result", () => {
     const titles = [
       ...Object.values(categorySeo).map((section) => section.metaTitle),
       ...industrialCablePages.map((page) => page.title),
+      ...articles.map((article) => article.seoTitle ?? article.title),
     ];
     expect(titles.filter((title) => title.length > MAX_SEO_TITLE)).toEqual([]);
+  });
+});
+
+describe("productSeoDescription", () => {
+  const describeItem = (name: string) =>
+    productSeoDescription({
+      name,
+      price: "От 1 200 ₸ с НДС",
+      availability: "в наличии",
+      sku: "310",
+    });
+
+  it("tells everything when the name is short", () => {
+    expect(describeItem("Гайка DIN 934 М36")).toBe(
+      "Гайка DIN 934 М36. От 1 200 ₸ с НДС, в наличии. Склад в Шымкенте, доставка по Казахстану. Артикул 310. Запросите КП онлайн."
+    );
+  });
+  it("drops the last facts instead of being cut, keeping name and price", () => {
+    for (let n = 1; n <= 120; n++) {
+      const text = describeItem("т".repeat(n));
+      expect(text.length).toBeLessThanOrEqual(MAX_SEO_DESCRIPTION);
+      expect(text).toContain("От 1 200 ₸ с НДС, в наличии.");
+      expect(text.endsWith(".")).toBe(true);
+    }
   });
 });

@@ -4,7 +4,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/vozvrat" },
-  title: "Возврат товара",
+  title: "Возврат и обмен электротехники",
   description:
     "Условия возврата и обмена электротехнической продукции: сроки, порядок оформления, особенности для юридических лиц и мерной продукции.",
 };

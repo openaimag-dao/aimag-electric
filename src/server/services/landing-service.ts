@@ -85,7 +85,7 @@ const loadCounts = cached(
       ])
     );
   },
-  ["product-landing-counts-v2"],
+  ["product-landing-counts-v3"],
   CACHE_OPTIONS
 );
 

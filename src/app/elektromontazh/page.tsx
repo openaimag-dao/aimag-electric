@@ -14,7 +14,7 @@ const path = "/elektromontazh";
 export const metadata: Metadata = {
   title: pageTitle("Электромонтажные работы под ключ в Шымкенте и по Казахстану"),
   description:
-    "AIMAG ELECTRIC принимает заявки на электромонтажные работы под ключ в Шымкенте и по всему Казахстану: силовые линии, щиты, освещение, заземление. Обсудим состав работ, сроки и стоимость.",
+    "Электромонтаж под ключ в Шымкенте и по Казахстану: силовые линии, щиты, освещение, заземление. Обсудим состав работ, сроки и стоимость.",
   alternates: translatedAlternates("/elektromontazh", "ru"),
   openGraph: {
     images: defaultOgImages,

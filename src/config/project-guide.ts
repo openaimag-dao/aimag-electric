@@ -3,6 +3,7 @@ import type { Article } from "@/config/articles";
 export const projectGuide: Article = {
   slug: "komplektaciya-obekta-elektromontazh-pod-klyuch",
   title: "Комплектация объекта и электромонтаж под ключ: как подготовить заявку",
+  seoTitle: "Комплектация объекта и электромонтаж под ключ: заявка",
   excerpt:
     "Как объединить кабели, СИП, изоляторы, трансформатор и КТП в одной заявке: исходные данные, границы поставки и работ, сравнение КП.",
   category: "Выбор и закупка",

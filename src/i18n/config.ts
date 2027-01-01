@@ -53,6 +53,16 @@ export const translatedPaths = [
   "/produkciya/provod-pv-pugv",
   "/produkciya/metallokonstrukcii-opor-vl",
   "/produkciya/transformatory-toka-tpol-tzlm",
+  "/produkciya/uzo-difavtomaty",
+  "/produkciya/avtomaty-va47",
+  "/produkciya/vozdushnye-avtomaty",
+  "/produkciya/avr",
+  "/produkciya/vyklyuchateli-nagruzki-vna",
+  "/produkciya/vyklyuchateli-nagruzki-vn32",
+  "/produkciya/kulachkovye-pereklyuchateli",
+  "/produkciya/ampermetry-voltmetry",
+  "/produkciya/bolty-gayki-shayby-din",
+  "/produkciya/khomuty-neylonovye",
 ] as const;
 export type TranslatedPath = (typeof translatedPaths)[number];
 

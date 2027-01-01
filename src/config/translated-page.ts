@@ -16,6 +16,8 @@ export interface TranslatedPage {
   content: ArticleBlock[];
   faq: { q: string; a: string }[];
   cta: { title: string; text: string; message: string };
+  /** Last change to the page, when later than the whole language's date. */
+  updated?: string;
 }
 
 /** Texts around the pages themselves: labels, the homepage and the product-group index. */

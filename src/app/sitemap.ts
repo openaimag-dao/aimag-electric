@@ -90,9 +90,9 @@ const loadCatalogRoutes = cached(
 /** Product-family pages that have enough real products to exist right now. */
 async function loadLandingRoutes(): Promise<MetadataRoute.Sitemap> {
   try {
-    return (await landingService.live()).map(({ slug }) => ({
+    return (await landingService.live()).map(({ slug, updated }) => ({
       url: `${siteConfig.url}/produkciya/${slug}`,
-      lastModified: new Date(PRODUCT_LANDINGS_UPDATED),
+      lastModified: new Date(updated ?? PRODUCT_LANDINGS_UPDATED),
       changeFrequency: "weekly" as const,
       priority: 0.75,
     }));
@@ -139,13 +139,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const livePaths = translatedPaths.filter(
     (path) => !path.startsWith("/produkciya/") || landingUrls.has(`${base}${path}`)
   );
-  const translatedRoutes: MetadataRoute.Sitemap = (["kk", "en"] as const).flatMap((locale) =>
-    livePaths.map((path) => ({
+  const translatedRoutes: MetadataRoute.Sitemap = (["kk", "en"] as const).flatMap((locale) => {
+    const { updated, productPages } = translations[locale];
+    const ownDates = new Map<string, string | undefined>(
+      productPages.map((page) => [page.path, page.updated])
+    );
+    return livePaths.map((path) => ({
       url: `${base}${localePath(path, locale)}`,
-      lastModified: new Date(translations[locale].updated),
+      lastModified: new Date(ownDates.get(path) ?? updated),
       changeFrequency: "weekly" as const,
       priority: 0.65,
-    }))
-  );
+    }));
+  });
   return [...staticRoutes, ...translatedRoutes, ...landingRoutes, ...blogRoutes, ...catalogRoutes];
 }

@@ -5,7 +5,7 @@ import { buildFaqJsonLd } from "@/lib/faq-jsonld";
 
 export const metadata: Metadata = {
   alternates: translatedAlternates("/oplata", "ru"),
-  title: "Оплата",
+  title: "Оплата: счёт для ТОО и ИП, Kaspi, карта",
   description:
     "Способы оплаты: безналичный расчёт для юридических лиц, Kaspi и банковские карты, наличные. Реквизиты для оплаты по счёту.",
 };

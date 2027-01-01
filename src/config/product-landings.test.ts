@@ -90,6 +90,37 @@ describe("product landings", () => {
     expect(cable("Кабель АСБл-10-3х120")).toBeUndefined();
   });
 
+  it("tells panel equipment and fasteners apart", () => {
+    const breaker = (title: string) => slugOf(title, "avtomaty");
+    expect(breaker("Автоматический выключатель ВА47-63 1Р-16А")).toBe("avtomaty-va47");
+    expect(breaker("Автоматический выключатель постоянного тока ВА47-63DC 2Р-10А")).toBe(
+      "avtomaty-va47"
+    );
+    expect(breaker("Вспомогательный контакт для автоматов ВА47-63")).toBeUndefined();
+    expect(breaker("УЗО ВД63 2Р 16А 30мА")).toBe("uzo-difavtomaty");
+    expect(breaker("Воздушный выключатель ВА1-1000А")).toBe("vozdushnye-avtomaty");
+    expect(breaker("Автоматический выключатель АW-45  стационарные  Iп-1250A")).toBe(
+      "vozdushnye-avtomaty"
+    );
+    expect(breaker("Выключатель автоматический ВА-98-225H 340010 250А")).toBe("avtomaty-va98");
+    const switchgear = (title: string) => slugOf(title, "kommutatsiya");
+    expect(switchgear("АВР 100A NZ7 125S CHINT")).toBe("avr");
+    expect(switchgear("Выключатель нагрузки ВНА левый 630 с ПТ")).toBe(
+      "vyklyuchateli-nagruzki-vna"
+    );
+    expect(switchgear("Выкл. нагрузки(рубильник)ВН32 2П 25А TDM")).toBe(
+      "vyklyuchateli-nagruzki-vn32"
+    );
+    expect(switchgear("Кулачковый переключатель LW26-20 0101")).toBe("kulachkovye-pereklyuchateli");
+    expect(slugOf("AM 75-A 10/5", "kip")).toBe("ampermetry-voltmetry");
+    expect(slugOf("Датчик движения 1200Вт,", "kip")).toBeUndefined();
+    expect(slugOf("Шайба/DIN125 M10", "krepezh")).toBe("bolty-gayki-shayby-din");
+    expect(slugOf("Стопор на DIN-рейку EW-35", "krepezh")).toBeUndefined();
+    expect(slugOf("Хомут  нейлоновый, Deluxe.СП 4,8*400 мм(Б), белый.", "kabelnaya-armatura")).toBe(
+      "khomuty-neylonovye"
+    );
+  });
+
   it("does not take neighbours of the family", () => {
     expect(slugOf("Механическая блокировка для CJX2", "kommutatsiya")).toBeUndefined();
     expect(slugOf("Датчик уровня поплавковый ДПЭ-1", "zashchita")).toBeUndefined();

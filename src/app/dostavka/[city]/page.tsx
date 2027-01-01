@@ -27,7 +27,7 @@ function findCity(slug: string) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const city = findCity((await params).city);
   const title = `Доставка кабеля и электротехники в ${city.name}`;
-  const description = `Доставляем кабель, провод, изоляторы и электротехническую продукцию в ${city.nameIn} транспортными компаниями со склада в Шымкенте. Цена, сроки и документы — по заявке.`;
+  const description = `Доставляем кабель, провод, изоляторы и другую электротехнику в ${city.nameIn} транспортными компаниями со склада в Шымкенте. Цена, сроки и документы — по заявке.`;
   const path = `/dostavka/${city.slug}`;
   return {
     title: pageTitle(title),

@@ -29,6 +29,30 @@ export function productSeoTitle(productTitle: string): string {
   return productTitle + suffix;
 }
 
+/** Search results show roughly this much of a description. */
+export const MAX_SEO_DESCRIPTION = 160;
+
+/** Meta description of a product: name, price and availability first, the rest while it fits. */
+export function productSeoDescription(product: {
+  /** Name with the brand. */
+  name: string;
+  /** «От 1 200 ₸ с НДС» or «Цена по запросу». */
+  price: string;
+  availability: string;
+  sku: string;
+}): string {
+  const facts = [
+    "Склад в Шымкенте, доставка по Казахстану.",
+    `Артикул ${product.sku}.`,
+    "Запросите КП онлайн.",
+  ];
+  return facts.reduce(
+    (text, fact) =>
+      text.length + 1 + fact.length <= MAX_SEO_DESCRIPTION ? `${text} ${fact}` : text,
+    `${product.name}. ${product.price}, ${product.availability}.`
+  );
+}
+
 /**
  * ", Moeller" after the product name for the meta description — unless the
  * name already says it ("… Z-MS-16/3 Moeller, Moeller." read as a typo in

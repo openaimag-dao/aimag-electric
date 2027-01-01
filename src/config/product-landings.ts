@@ -1,6 +1,10 @@
 import type { ArticleBlock } from "@/config/articles";
+import { panelLandings } from "@/config/panel-landings";
 import { pinInsulatorRows, svPoleRows } from "@/config/line-tables";
 import { asWireRows } from "@/config/wire-tables";
+import { foldedPattern, foldName } from "@/lib/fold-name";
+
+export { foldedPattern, foldName };
 
 /**
  * Landing pages for product families buyers search for by designation
@@ -27,8 +31,13 @@ export interface ProductLanding {
   exclude?: RegExp;
   /** Show the ТМГ / ТСЛ price table by rated power. */
   powerPrices?: true;
-  /** One factual sentence about the family — shown on product pages and in the product feed. */
-  note: string;
+  /**
+   * One factual sentence about the family — shown on product pages and in the
+   * product feed. Without it the product's own rule in product-notes.ts applies.
+   */
+  note?: string;
+  /** Last change to the texts, when later than PRODUCT_LANDINGS_UPDATED. */
+  updated?: string;
   content: ArticleBlock[];
   faq: { q: string; a: string }[];
   related: { href: string; label: string }[];
@@ -38,37 +47,6 @@ export const MIN_LANDING_PRODUCTS = 3;
 
 /** Last change to the texts below: goes to the sitemap, so IndexNow reports the pages as updated. */
 export const PRODUCT_LANDINGS_UPDATED = "2026-12-27";
-
-const LOOKALIKES: Record<string, string> = {
-  A: "А",
-  B: "В",
-  C: "С",
-  E: "Е",
-  H: "Н",
-  K: "К",
-  M: "М",
-  O: "О",
-  P: "Р",
-  T: "Т",
-  X: "Х",
-  Y: "У",
-};
-
-/** Catalog names mix Latin and Cyrillic look-alikes («PB3» and «РВЗ»), so both sides are folded to Cyrillic. */
-export function foldName(value: string): string {
-  return value
-    .toLocaleUpperCase("ru-RU")
-    .replace(/[ABCEHKMOPTXY]/g, (letter) => LOOKALIKES[letter])
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** A pattern for names passed through foldName(). */
-export const foldedPattern = (source: string) =>
-  new RegExp(
-    source.replace(/[ABCEHKMOPTXY]/g, (letter) => LOOKALIKES[letter]),
-    "u"
-  );
 
 const re = foldedPattern;
 
@@ -1075,6 +1053,7 @@ export const productLandings: ProductLanding[] = [
       "Рубильники и выключатели-разъединители отключают участок сети до 1 кВ и создают видимый разрыв. Их ставят на вводах щитов, в распределительных пунктах и на переключении питания.",
     categories: ["kommutatsiya"],
     match: re("ВР[- ]?32|РУБИЛЬНИК|(^|[^А-Я])РЕ[- ]?19|РПС-"),
+    exclude: re("ВН ?-?32"),
     note: "Рубильник (выключатель-разъединитель) для сетей до 1 кВ: отключает участок цепи и обеспечивает видимый разрыв.",
     content: [
       { kind: "h2", text: "На что смотреть при выборе" },
@@ -2062,6 +2041,7 @@ export const productLandings: ProductLanding[] = [
       { href: "/produkciya/silovye-transformatory", label: "Силовые трансформаторы" },
     ],
   },
+  ...panelLandings,
 ];
 
 /** Which real catalog items belong to an industrial cable page (config/industrial-cable-pages.ts), by its slug. */
