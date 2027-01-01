@@ -12,6 +12,8 @@ import {
   responseCheck,
   scheduledCheck,
   securityCheck,
+  uptimeCheck,
+  type UptimeMonitor,
   type WorkflowRun,
 } from "./quality-control";
 
@@ -41,6 +43,51 @@ describe("scheduledCheck", () => {
   });
   it("counts earlier failures", () => {
     expect(check([run(5), run(29, "failure")]).value[1]).toBe("Последние 2 запуска: 1 сбой");
+  });
+});
+
+describe("uptimeCheck", () => {
+  const monitor = (over: Partial<UptimeMonitor> = {}): UptimeMonitor => ({
+    name: "Каталог",
+    state: 2,
+    lastAnswerAt: "2026-12-30T11:56:00.000Z",
+    createdAt: "2026-10-01T00:00:00.000Z",
+    ratio: 99.987,
+    outages: [],
+    ...over,
+  });
+
+  it("is in order only with a fresh answer", () => {
+    expect(uptimeCheck([monitor()], now)).toMatchObject({
+      status: "ok",
+      value: ["Каталог: работает, 99,99% времени за 30 дней", "Сбоев не было"],
+      checkedAt: "2026-12-30T11:56:00.000Z",
+    });
+    expect(uptimeCheck([monitor({ lastAnswerAt: "2026-12-30T10:00:00.000Z" })], now).status).toBe(
+      "warn"
+    );
+  });
+  it("is not checked without an answer, monitors or a first check", () => {
+    expect(uptimeCheck(null, now)).toMatchObject({ status: "unknown", checkedAt: null });
+    expect(uptimeCheck([], now).status).toBe("unknown");
+    expect(uptimeCheck([monitor({ state: 1, lastAnswerAt: null })], now).status).toBe("unknown");
+  });
+  it("fails when one page is down and warns when a monitor is paused", () => {
+    expect(uptimeCheck([monitor(), monitor({ state: 9 })], now).status).toBe("fail");
+    expect(uptimeCheck([monitor(), monitor({ state: 0 })], now).status).toBe("warn");
+  });
+  it("tells the last outage and since when a new monitor watches", () => {
+    const { value } = uptimeCheck(
+      [
+        monitor({
+          createdAt: "2026-12-28T06:00:00.000Z",
+          outages: [{ startedAt: "2026-12-29T06:00:00.000Z", minutes: 5, code: "403" }],
+        }),
+      ],
+      now
+    );
+    expect(value[0]).toContain("с 28 декабря");
+    expect(value[1]).toBe("Сбоев: 1. Последний 29 декабря, Каталог, 5 минут, код 403");
   });
 });
 
