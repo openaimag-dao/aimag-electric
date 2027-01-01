@@ -33,7 +33,7 @@ test("quality control shows real values and names what is not measured", async (
   await expect(card("Каталог")).toContainText("Внимание");
   await expect(card("Каталог")).toContainText(/На ручной проверке: [1-9]/);
   // Nobody measures these here: never "в порядке".
-  for (const name of ["Тесты", "Резервная копия базы", "Скорость у посетителей", "Интеграция с 1С"])
+  for (const name of ["Тесты", "Резервная копия базы", "Интеграция с 1С"])
     await expect(card(name)).toContainText("Не проверено");
 });
 

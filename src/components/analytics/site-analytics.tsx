@@ -2,6 +2,7 @@ import Script from "next/script";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { ContactClickTracker } from "@/components/analytics/contact-click-tracker";
+import { WebVitals } from "@/components/analytics/web-vitals";
 import { CampaignTracker } from "@/components/analytics/campaign-tracker";
 
 /**
@@ -17,6 +18,7 @@ export function SiteAnalytics() {
     <>
       <Analytics />
       <ContactClickTracker />
+      <WebVitals />
       <Suspense fallback={null}>
         <CampaignTracker />
       </Suspense>

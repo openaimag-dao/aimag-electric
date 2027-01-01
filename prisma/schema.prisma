@@ -101,6 +101,21 @@ model RateLimitBucket {
 }
 
 /**
+ * Speed of real visits (lib/web-vitals.ts): how many visits of a day fell into
+ * the range that starts at `bucket`. No visitor, address or URL is stored.
+ */
+model WebVitalCount {
+  day    DateTime @db.Date
+  page   String
+  device String
+  metric String
+  bucket Int
+  count  Int
+
+  @@id([day, page, device, metric, bucket])
+}
+
+/**
  * Real, unfabricated search-demand log — every header-search query and every
  * suggestion click. Powers the admin "top queries" / "no-result queries"
  * insight; never fed back into ranking (see rank.ts, which stays pure

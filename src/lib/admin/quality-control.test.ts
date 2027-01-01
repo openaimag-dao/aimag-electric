@@ -13,6 +13,7 @@ import {
   scheduledCheck,
   securityCheck,
   uptimeCheck,
+  webVitalsCheck,
   type UptimeMonitor,
   type WorkflowRun,
 } from "./quality-control";
@@ -88,6 +89,40 @@ describe("uptimeCheck", () => {
     );
     expect(value[0]).toContain("с 28 декабря");
     expect(value[1]).toBe("Сбоев: 1. Последний 29 декабря, Каталог, 5 минут, код 403");
+  });
+});
+
+describe("webVitalsCheck", () => {
+  const row = (bucket: number, over = {}) => ({
+    page: "product",
+    device: "phone",
+    metric: "LCP",
+    bucket,
+    count: 60,
+    ...over,
+  });
+  const check = (rows: ReturnType<typeof row>[], lastDay: string | null = "2026-12-30") =>
+    webVitalsCheck({ rows, lastDay }, 28, now);
+
+  it("does not judge without visits or with a few", () => {
+    expect(webVitalsCheck(null, 28, now).status).toBe("unknown");
+    expect(check([], null)).toMatchObject({ status: "unknown", value: ["Замеров ещё нет"] });
+    expect(check([row(5000, { count: 49 })])).toMatchObject({
+      status: "unknown",
+      value: [
+        "Телефоны, 49 визитов: мало данных для вывода",
+        "Компьютеры, 0 визитов: мало данных для вывода",
+      ],
+    });
+  });
+  it("is in order within Google's limits and names slow pages", () => {
+    expect(check([row(1000)]).status).toBe("ok");
+    const slow = check([row(3000), row(1000, { page: "home" })]);
+    expect(slow.status).toBe("warn");
+    expect(slow.value.at(-1)).toBe("Медленно на телефоне: Карточка товара 3,4 с");
+  });
+  it("warns when measurements have stopped", () => {
+    expect(check([row(1000)], "2026-12-20").status).toBe("warn");
   });
 });
 
