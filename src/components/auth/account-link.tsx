@@ -16,10 +16,10 @@ export function AccountLink({ showLabel = true }: { showLabel?: boolean }) {
     <Link
       href={signedIn ? "/account" : "/login"}
       aria-label={showLabel ? undefined : label}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-steel-700 transition-colors hover:text-signal-700"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-steel-700 transition-colors hover:text-signal-700"
     >
       {signedIn ? <User className="size-4" /> : <LogIn className="size-4" />}
-      {showLabel && <span className="hidden sm:inline">{label}</span>}
+      {showLabel && <span>{label}</span>}
     </Link>
   );
 }

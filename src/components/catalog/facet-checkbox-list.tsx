@@ -57,7 +57,7 @@ export function FacetCheckboxList<T extends string | number>({
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Найти значение"
           aria-label="Найти значение фильтра"
-          className="mb-2 h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-primary placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-2 h-11 w-full rounded-md border border-input bg-background px-2.5 text-base text-primary placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
         />
       )}
       {visible.map((opt, index) => {

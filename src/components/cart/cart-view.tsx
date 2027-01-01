@@ -76,7 +76,7 @@ function CartContents() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
         <div className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center justify-between gap-3 sm:justify-start">
@@ -145,7 +145,7 @@ function CartContents() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center justify-between gap-4">
               <QuantityInput
                 value={item.qty}
                 onChange={(qty) => setQty(item.productId, qty)}
@@ -161,7 +161,7 @@ function CartContents() {
               <button
                 type="button"
                 aria-label="Удалить из корзины"
-                className="text-muted-foreground hover:text-red-600"
+                className="-m-3 inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-red-600 sm:m-0 sm:size-9"
                 onClick={() => removeItem(item.productId)}
               >
                 <Trash2 className="size-4" />
