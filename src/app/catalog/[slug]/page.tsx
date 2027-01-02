@@ -32,8 +32,7 @@ import { PhotoRequest } from "@/components/product/photo-request";
 import { RecordRecentlyViewed } from "@/components/recently-viewed/record-recently-viewed";
 import { RecentlyViewedSection } from "@/components/recently-viewed/recently-viewed-section";
 import { QuoteDialog } from "@/components/common/quote-dialog";
-import { productRepository } from "@/server/repositories";
-import { catalogSearchHref, slugSearchQuery } from "@/lib/slug-fallback";
+import { missingProductTarget } from "@/server/services/missing-product-service";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -90,11 +89,8 @@ export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
   const product = await productService.getBySlug(slug);
   if (!product) {
-    // Old links to a product that was unpublished or renamed: send them to a
-    // search for it (similar items, analogs) instead of a dead end.
-    const hidden = await productRepository.findTitleBySlug(slug);
-    const query = hidden ? hidden.title : slugSearchQuery(slug);
-    if (query) permanentRedirect(catalogSearchHref(query));
+    const target = await missingProductTarget(slug);
+    if (target) permanentRedirect(target);
     notFound();
   }
 
