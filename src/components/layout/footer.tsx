@@ -53,7 +53,7 @@ export function Footer() {
           <ul className="mt-6 space-y-2.5 text-sm">
             <li className="flex items-center gap-2.5">
               <Phone className="size-4 text-signal" />
-              <a href={`tel:${tel}`} className="hover:text-white">
+              <a href={`tel:${tel}`} className="py-1.5 hover:text-white sm:py-0">
                 {siteConfig.contacts.phone}
               </a>
             </li>
@@ -77,12 +77,12 @@ export function Footer() {
             <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-steel-400">
               {group.title}
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
+            <ul className="mt-4 space-y-0.5 text-sm sm:space-y-2.5">
               {group.items.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-steel-300 transition-colors hover:text-signal"
+                    className="inline-block py-1.5 text-steel-300 transition-colors hover:text-signal sm:py-0"
                   >
                     {item.label}
                   </Link>
@@ -100,7 +100,11 @@ export function Footer() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             {legalNav.map((item) => (
-              <Link key={item.href} href={item.href} className="hover:text-white">
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-block py-1.5 hover:text-white sm:py-0"
+              >
                 {t(item.label)}
               </Link>
             ))}

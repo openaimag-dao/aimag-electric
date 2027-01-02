@@ -30,7 +30,14 @@ interface SearchBarProps {
   /** Visual variant: the header's compact field or the homepage hero's large one. */
   variant?: "header" | "hero";
   placeholder?: string;
+  /**
+   * For the narrow field of the phone header: suggestions take the whole width
+   * of the screen under the header. Anywhere else they hang under the field.
+   */
+  underHeader?: boolean;
 }
+
+const UNDER_HEADER = "max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h,7.25rem)]";
 
 const DEBOUNCE_MS = 200;
 const MIN_QUERY_LENGTH = 2;
@@ -52,6 +59,7 @@ export function SearchBar({
   onSubmitted,
   variant = "header",
   placeholder,
+  underHeader = false,
 }: SearchBarProps) {
   const t = useT();
   const router = useRouter();
@@ -240,7 +248,7 @@ export function SearchBar({
         className={cn(
           hero
             ? "h-11 w-full min-w-0 bg-transparent text-base text-primary placeholder:text-steel-400 focus:outline-none sm:text-sm"
-            : "h-11 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-9 text-base text-primary shadow-sm placeholder:text-muted-foreground focus-visible:border-signal focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm xl:h-10"
+            : "h-11 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-9 text-base text-primary shadow-sm placeholder:text-muted-foreground placeholder-shown:pr-2 focus-visible:border-signal focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm xl:h-10"
         )}
       />
       {loading && !hero && (
@@ -259,7 +267,13 @@ export function SearchBar({
       )}
 
       {showStarters && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-input bg-card p-3 text-left shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h,7.25rem)] sm:min-w-72">
+        <div
+          className={cn(
+            // Half a phone screen: the keyboard covers the rest.
+            "absolute left-0 right-0 top-full z-50 mt-1 overflow-y-auto overscroll-contain rounded-md border border-input bg-card p-3 text-left shadow-lg max-sm:max-h-[45dvh] sm:min-w-72",
+            underHeader && UNDER_HEADER
+          )}
+        >
           {recent.length > 0 && (
             <div className="mb-3">
               <div className="mb-1.5 flex items-center justify-between">
@@ -318,7 +332,10 @@ export function SearchBar({
           id={listId}
           role="listbox"
           aria-label={t("Подсказки поиска")}
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto overflow-x-hidden rounded-md border border-input bg-card text-left shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:top-[var(--header-h,7.25rem)] sm:min-w-72"
+          className={cn(
+            "absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-md border border-input bg-card text-left shadow-lg max-sm:max-h-[45dvh] sm:min-w-72",
+            underHeader && UNDER_HEADER
+          )}
         >
           {data.correctedQuery && (
             <p className="border-b border-input/60 px-3 py-2 text-xs text-muted-foreground">

@@ -14,7 +14,8 @@ export function Toaster(props: ToasterProps) {
           toast:
             "group toast group-[.toaster]:bg-card group-[.toaster]:text-primary group-[.toaster]:border-border group-[.toaster]:shadow-lg",
           description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+          actionButton:
+            "max-sm:!h-10 group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton: "group-[.toast]:bg-secondary group-[.toast]:text-muted-foreground",
         },
       }}

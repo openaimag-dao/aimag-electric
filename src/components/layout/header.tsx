@@ -113,7 +113,7 @@ export function Header({ navCategories }: { navCategories: { slug: string; title
       </div>
       <div className="container flex items-center gap-2 pb-2 xl:hidden">
         <MobileCatalogNav categories={categories} />
-        <SearchBar className="min-w-0 flex-1" placeholder={t("Найти товар")} />
+        <SearchBar className="min-w-0 flex-1" placeholder={t("Найти товар")} underHeader />
       </div>
     </header>
   );

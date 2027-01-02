@@ -80,7 +80,7 @@ export function QuantityInput({
         }}
         aria-label={unit ? `Количество, ${unit}` : "Количество"}
         className={cn(
-          "min-w-11 flex-1 border-0 bg-transparent text-center text-sm tabular-nums outline-none",
+          "min-w-11 flex-1 border-0 bg-transparent text-center text-base tabular-nums outline-none sm:text-sm",
           inputHeight
         )}
         style={{ width: `${Math.max(2, text.length + 1)}ch` }}

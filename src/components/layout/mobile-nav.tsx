@@ -52,7 +52,7 @@ export function MobileNav() {
                     ? `${t("Сравнение")}: ${compareCount}`
                     : `Сравнение: ${compareCount} товаров`
                 }
-                className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
+                className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <Scale className="size-5" />
                 {compareCount > 0 && (
@@ -70,7 +70,7 @@ export function MobileNav() {
                     ? `${t("Избранное")}: ${favoritesCount}`
                     : `Избранное: ${favoritesCount} товаров`
                 }
-                className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
+                className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <Heart className="size-5" />
                 {favoritesCount > 0 && (
@@ -88,7 +88,7 @@ export function MobileNav() {
                     ? `${t("Корзина")}: ${cartCount}`
                     : `Корзина: ${cartCount} позиций`
                 }
-                className="relative inline-flex size-9 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
+                className="relative inline-flex size-11 items-center justify-center rounded-md text-steel-600 hover:bg-secondary hover:text-primary"
               >
                 <ShoppingCart className="size-5" />
                 {cartCount > 0 && (
