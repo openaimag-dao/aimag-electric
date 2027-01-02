@@ -36,8 +36,20 @@ export const productRepository = {
   },
 
   /** Title of a product that exists but is unpublished — for redirecting its old URL. */
-  findTitleBySlug(slug: string) {
-    return prisma.product.findFirst({ where: { slug }, select: { title: true, published: true } });
+  /** A product withdrawn from sale: enough to send its old address to similar goods. */
+  findHiddenBySlug(slug: string) {
+    return prisma.product.findFirst({
+      where: { slug, published: false },
+      select: { title: true, category: { select: { slug: true } } },
+    });
+  },
+
+  async hasPublishedIn(categorySlug: string): Promise<boolean> {
+    const row = await prisma.product.findFirst({
+      where: { published: true, category: { slug: categorySlug } },
+      select: { id: true },
+    });
+    return row !== null;
   },
 
   findBySlug(slug: string) {
