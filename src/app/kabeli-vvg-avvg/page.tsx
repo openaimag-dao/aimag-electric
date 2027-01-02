@@ -184,6 +184,10 @@ export default async function VvgAvvgPage() {
                 kind: "links",
                 items: [
                   {
+                    href: "/promyshlennye-kabeli/avvg",
+                    label: "Кабель АВВГ: цены и сечения",
+                  },
+                  {
                     href: "/blog/kupit-vvgng-kazakhstan",
                     label: "Как заказать ВВГнг: маркировка, цена и документы",
                   },

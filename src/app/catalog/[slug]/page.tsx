@@ -16,6 +16,7 @@ import { buildProductJsonLd, averageRating, productImageUrls } from "@/lib/produ
 import { formatTenge, tiynToTenge } from "@/lib/money";
 import { decodeMark, searchName } from "@/lib/mark-decoder";
 import { cableFamilyPage } from "@/lib/product-family";
+import { titleWithKind } from "@/lib/product-kind";
 import { productGuides } from "@/lib/product-guides";
 import { currentUser } from "@/server/auth/session";
 import { companyAdminRepository, companyPriceAdminRepository } from "@/server/repositories/admin";
@@ -51,12 +52,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await productService.getBySlug(slug);
   if (!product) return { title: "Товар не найден" };
 
-  const name = searchName(product.title);
+  const fullName = titleWithKind(product.title, product.categorySlug);
+  const name = searchName(fullName);
   // Two items with one name would be the same line in search results.
   const sameName = (await productService.repeatedTitles()).includes(product.title);
   const title = productSeoTitle(sameName ? `${name}, арт. ${product.sku}` : name);
   const description = productSeoDescription({
-    name: `${product.title}${brandSuffix(product.title, product.manufacturer)}`,
+    name: `${fullName}${brandSuffix(product.title, product.manufacturer)}`,
     price: product.price !== null ? `От ${formatTenge(product.price)} с НДС` : "Цена по запросу",
     availability: availabilityLabels[product.availability].toLowerCase(),
     sku: product.sku,
@@ -198,7 +200,7 @@ export default async function ProductPage({ params }: PageProps) {
               <span className="text-sm font-medium text-signal-700">{product.manufacturer}</span>
             )}
             <h1 className="mt-1 font-display text-xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
-              {product.title}
+              {titleWithKind(product.title, product.categorySlug)}
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
               Категория:{" "}

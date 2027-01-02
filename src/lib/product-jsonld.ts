@@ -1,4 +1,5 @@
 import { isStartingPrice } from "@/lib/starting-price";
+import { titleWithKind } from "@/lib/product-kind";
 import { siteConfig } from "@/config/site";
 import { ORGANIZATION_ID } from "@/lib/org-jsonld";
 import type { ProductDetailDTO } from "@/server/dto";
@@ -62,7 +63,7 @@ export function buildProductJsonLd(product: ProductDetailDTO, avgRating: number 
           "@type": "Product",
           "@id": `${url}#product`,
           url,
-          name: product.title,
+          name: titleWithKind(product.title, product.categorySlug),
           sku: product.sku,
           category: product.category,
           ...(brand && brand.toLocaleLowerCase() !== "без бренда"
